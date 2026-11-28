@@ -9,6 +9,7 @@ import com.pte.attempt.internal.dto.response.AttemptTaskResponse;
 import com.pte.attempt.internal.mapper.AttemptMapper;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.cache.ExamItemView;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import com.pte.shared.security.CurrentUser;
 import com.pte.session.SessionService;
 import com.pte.session.dto.response.AttemptRetryPolicyResponse;
@@ -71,6 +72,9 @@ class AttemptLifecycleServiceTest {
     @Mock
     private SessionService sessionService;
 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
+
     private AttemptLifecycleService attemptLifecycleService;
 
     private static final String TEST_PUBLIC_KEY_BASE64 =
@@ -97,7 +101,9 @@ class AttemptLifecycleServiceTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
     }
 
@@ -212,7 +218,9 @@ class AttemptLifecycleServiceTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
         assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> cutoffAwareService.startAttempt(
                 new StartAttemptRequest(sessionPublicId, true), new CurrentUser(studentPublicId, tenantId, List.of("STUDENT")))))

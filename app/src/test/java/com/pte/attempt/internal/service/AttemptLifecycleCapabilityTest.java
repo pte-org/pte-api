@@ -14,6 +14,7 @@ import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.session.SessionService;
 import com.pte.session.dto.response.AttemptRetryPolicyResponse;
 import com.pte.shared.security.CurrentUser;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,6 +64,9 @@ class AttemptLifecycleCapabilityTest {
     private HeartbeatService heartbeatService;
     @Mock
     private SessionService sessionService;
+ 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
     @Mock
     private CapabilityNegotiationService capabilityNegotiationService;
 
@@ -80,7 +84,9 @@ class AttemptLifecycleCapabilityTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
         lenient().when(sessionService.getAttemptRetryPolicy(any(), any()))
                 .thenReturn(new AttemptRetryPolicyResponse(0));
     }

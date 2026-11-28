@@ -37,17 +37,39 @@ public class SessionClosedAttemptSubmitter {
 
     @EventListener
     public void onSessionClosed(SessionClosedEvent event) {
+        // Submit all in-progress attempts
         List<ExamAttempt> open = attemptRepository
                 .findBySessionPublicIdAndTenantIdAndStatus(event.sessionPublicId(), event.tenantId(),
                         AttemptStatus.IN_PROGRESS)
                 .stream().filter(attempt -> !attempt.isDeleted()).toList();
-        if (open.isEmpty()) {
+        // Mark all CREATED attempts (never started) for exclusion
+        List<ExamAttempt> created = attemptRepository
+                .findBySessionPublicIdAndTenantIdAndStatus(event.sessionPublicId(), event.tenantId(),
+                        AttemptStatus.CREATED)
+                .stream().filter(attempt -> !attempt.isDeleted()).toList();
+
+        if (open.isEmpty() && created.isEmpty()) {
             return;
         }
+
         Instant now = clock.instant();
         open.forEach(attempt -> attempt.submit(now));
-        attemptRepository.saveAll(open);
-        log.info("Submitted {} attempt(s) still in progress when session {} closed", open.size(),
-                event.sessionPublicId());
+        created.forEach(attempt -> {
+            attempt.setGradingExcluded(true);
+            attempt.setGradingExclusionReason("NOT_STARTED");
+        });
+
+        List<ExamAttempt> toSave = new java.util.ArrayList<>(open);
+        toSave.addAll(created);
+        attemptRepository.saveAll(toSave);
+
+        if (!open.isEmpty()) {
+            log.info("Submitted {} attempt(s) still in progress when session {} closed", open.size(),
+                    event.sessionPublicId());
+        }
+        if (!created.isEmpty()) {
+            log.info("Marked {} attempt(s) as not started when session {} closed", created.size(),
+                    event.sessionPublicId());
+        }
     }
 }

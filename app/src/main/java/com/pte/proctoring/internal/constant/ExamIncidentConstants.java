@@ -42,6 +42,8 @@ public final class ExamIncidentConstants {
     public static final String OWNER_PLATFORM_ADMIN = "PLATFORM_ADMIN";
     public static final String OWNER_PROCTOR = "PROCTOR";
 
+    public static final String INCIDENT_TYPE_LATE_SYNC_REJECTED = "LATE_SYNC_REJECTED";
+
     public static final Set<String> VALID_STATUSES = Set.of(
             STATUS_NEW, STATUS_IN_PROGRESS, STATUS_ESCALATED, STATUS_RESOLVED, STATUS_CLOSED);
     public static final Set<String> ALLOWED_RECEIVER_ROLES = Set.of(

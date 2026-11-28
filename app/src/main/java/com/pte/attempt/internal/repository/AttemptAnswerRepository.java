@@ -54,4 +54,8 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
 
         UUID getEvaluationPublicId();
     }
+
+    /** The last time an answer was saved for the attempt, null if none saved. */
+    @Query("select max(a.updatedAt) from AttemptAnswer a where a.attempt.id = :attemptId")
+    Optional<java.time.Instant> findLastSavedAt(@Param("attemptId") Long attemptId);
 }

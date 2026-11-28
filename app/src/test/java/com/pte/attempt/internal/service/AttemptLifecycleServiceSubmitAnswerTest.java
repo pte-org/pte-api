@@ -10,6 +10,7 @@ import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.cache.ExamItemView;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,6 +61,9 @@ class AttemptLifecycleServiceSubmitAnswerTest {
     private CapabilityNegotiationService capabilityNegotiationService;
     @Mock
     private SessionService sessionService;
+ 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
 
     private AttemptLifecycleService attemptLifecycleService;
     private UUID studentPublicId;
@@ -82,7 +86,9 @@ class AttemptLifecycleServiceSubmitAnswerTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
         studentPublicId = UUID.randomUUID();
         caller = new CurrentUser(studentPublicId, UUID.randomUUID(), List.of("student"));

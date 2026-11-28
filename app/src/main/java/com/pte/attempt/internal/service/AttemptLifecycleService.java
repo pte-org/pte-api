@@ -16,6 +16,7 @@ import com.pte.attempt.internal.dto.response.AttemptPreflightResponse;
 import com.pte.attempt.internal.mapper.AttemptMapper;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.capability.CapabilityNegotiationService;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import com.pte.shared.security.CurrentUser;
 import com.pte.session.SessionService;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,7 @@ public class AttemptLifecycleService {
     private final AttemptStartFlow startFlow;
     private final AttemptAnswerRecorder answerRecorder;
     private final AttemptAudioPlayback audioPlayback;
+    private final AttemptSaveDeadlineGuard deadlineGuard;
 
     public AttemptLifecycleService(ExamAttemptRepository attemptRepository, ExamContentService contentService,
                           TimerService timerService, AnswerSubmitService answerSubmitService,
@@ -56,6 +58,7 @@ public class AttemptLifecycleService {
                           SubmissionDecryptionService submissionDecryptionService, HeartbeatService heartbeatService,
                           CapabilityNegotiationService capabilityNegotiationService,
                           SessionService sessionService,
+                          AttemptSaveDeadlineGuard deadlineGuard,
             Clock clock) {
         this.attemptRepository = attemptRepository;
         this.attemptMapper = attemptMapper;
@@ -63,6 +66,7 @@ public class AttemptLifecycleService {
         this.submissionDecryptionService = submissionDecryptionService;
         this.heartbeatService = heartbeatService;
         this.capabilityNegotiationService = capabilityNegotiationService;
+        this.deadlineGuard = deadlineGuard;
         this.access = new AttemptAccess(attemptRepository, sessionService, clock);
         this.progression = new AttemptTaskProgression(attemptRepository, contentService, timerService,
                 answerSubmitService, attemptMapper, encryptionKeyProvider, capabilityNegotiationService, access);
@@ -149,6 +153,7 @@ public class AttemptLifecycleService {
     public AttemptTaskResponse submitAnswer(UUID attemptPublicId, SubmitAnswerRequest request, CurrentUser caller) {
         ExamAttempt attempt = access.findOwned(attemptPublicId, caller);
         access.lockOpenSession(attempt);
+        deadlineGuard.requireWithinDeadline(attempt);
         answerRecorder.requireIntegrityLevel(attempt, "STANDARD");
         return answerRecorder.processAnswer(attempt, request.pinnedItemPublicId(), request.payload(),
                 request.confidence(), caller);
@@ -159,6 +164,7 @@ public class AttemptLifecycleService {
     public AttemptTaskResponse saveAnswer(UUID attemptPublicId, SubmitAnswerRequest request, CurrentUser caller) {
         ExamAttempt attempt = access.findOwned(attemptPublicId, caller);
         access.lockOpenSession(attempt);
+        deadlineGuard.requireWithinDeadline(attempt);
         answerRecorder.requireIntegrityLevel(attempt, "STANDARD");
         return answerRecorder.saveAnswerWithoutAdvance(attempt, request.pinnedItemPublicId(), request.payload(),
                 request.confidence(), caller);
@@ -176,6 +182,7 @@ public class AttemptLifecycleService {
                                                       CurrentUser caller) {
         ExamAttempt attempt = access.findOwned(attemptPublicId, caller);
         access.lockOpenSession(attempt);
+        deadlineGuard.requireWithinDeadline(attempt);
         answerRecorder.requireIntegrityLevel(attempt, "STRICT");
         String payload = submissionDecryptionService.decrypt(request, encryptionKeyProvider.getPrivateKey());
         return answerRecorder.processAnswer(attempt, request.pinnedItemPublicId(), payload, null, caller);
@@ -187,6 +194,7 @@ public class AttemptLifecycleService {
                                                     CurrentUser caller) {
         ExamAttempt attempt = access.findOwned(attemptPublicId, caller);
         access.lockOpenSession(attempt);
+        deadlineGuard.requireWithinDeadline(attempt);
         answerRecorder.requireIntegrityLevel(attempt, "STRICT");
         String payload = submissionDecryptionService.decrypt(request, encryptionKeyProvider.getPrivateKey());
         return answerRecorder.saveAnswerWithoutAdvance(attempt, request.pinnedItemPublicId(), payload, null, caller);

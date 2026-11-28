@@ -167,4 +167,9 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long>,
     /** Checks whether the target attempt exists and belongs to the given exam session and tenant. */
     boolean existsByPublicIdAndSessionPublicIdAndTenantId(
             UUID publicId, UUID sessionPublicId, UUID tenantId);
+
+    /** Find all in-progress attempts whose exam ended before the given instant (used for deadline sweeper). */
+    @Query("select a.id from ExamAttempt a where a.status = com.pte.attempt.domain.enums.AttemptStatus.IN_PROGRESS "
+            + "and a.deleted = false and a.examEndTime < :examEndBefore")
+    List<Long> findInProgressIdsWithExamEndBefore(@Param("examEndBefore") Instant examEndBefore);
 }

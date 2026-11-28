@@ -8,6 +8,7 @@ import com.pte.attempt.internal.exception.AttemptAlreadyCompleteException;
 import com.pte.attempt.internal.dto.response.AttemptTaskResponse;
 import com.pte.attempt.internal.mapper.AttemptMapper;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
 
@@ -64,6 +65,9 @@ class AttemptLifecycleServiceSubmitAttemptTest {
     @Mock
     private SessionService sessionService;
 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
+
     private AttemptLifecycleService attemptLifecycleService;
     private UUID studentPublicId;
     private CurrentUser caller;
@@ -83,7 +87,9 @@ class AttemptLifecycleServiceSubmitAttemptTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
         studentPublicId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();

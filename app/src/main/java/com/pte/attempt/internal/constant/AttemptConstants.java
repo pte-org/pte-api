@@ -64,6 +64,9 @@ public final class AttemptConstants {
     public static final String SNAPSHOT_TASK_TYPE_KEY_MISMATCH =
             "task type key does not match the frozen task type";
 
+    public static final String ATTEMPT_DEADLINE_PASSED = "ATTEMPT_DEADLINE_PASSED";
+    public static final int DEFAULT_EXAM_ANSWER_GRACE_SECONDS = 120;
+
     public static final String CACHE_KEY_PREFIX = "attempt:exam-content:";
     public static final String LOCK_KEY_PREFIX = "attempt:lock:exam-content:";
     /** Margin added to the session window when presigning media at attempt start. */
