@@ -1,5 +1,6 @@
 package com.pte.practice.internal.service.response;
 
+import com.pte.practice.internal.constant.PracticeConstants;
 import com.pte.practice.internal.dto.response.PracticeAnswerFeedback;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -71,25 +72,22 @@ public final class PracticeFeedbackReader {
         boolean singleSentence = check.path("requireSingleSentence").asBoolean(false);
         boolean mechanical = check.path("mechanicalRules").asBoolean(false);
         if (check.path("band").asInt(0) > 0) {
-            return "Form is met: " + words + " words" + (singleSentence ? " in one sentence." : ".");
+            return (singleSentence ? PracticeConstants.FORM_REASON_MET_ONE_SENTENCE : PracticeConstants.FORM_REASON_MET)
+                    .formatted(words);
         }
         if (mechanical && check.path("allCaps").asBoolean(false)) {
-            return "Form is 0 because the response is written entirely in capital letters. A Form of 0 makes the "
-                    + "whole score 0.";
+            return PracticeConstants.FORM_REASON_ALL_CAPS;
         }
         if (mechanical && !check.path("hasPunctuation").asBoolean(true)) {
-            return "Form is 0 because the response has no punctuation. A Form of 0 makes the whole score 0.";
+            return PracticeConstants.FORM_REASON_NO_PUNCTUATION;
         }
         if (mechanical && check.path("bulletOnly").asBoolean(false)) {
-            return "Form is 0 because the response is only bullet points or very short sentences. A Form of 0 makes "
-                    + "the whole score 0.";
+            return PracticeConstants.FORM_REASON_BULLETS;
         }
         if (singleSentence && sentences != 1) {
-            return "Form is 0 because the response must be one single sentence, but it has " + sentences
-                    + " sentences. A Form of 0 makes the whole score 0.";
+            return PracticeConstants.FORM_REASON_NOT_ONE_SENTENCE.formatted(sentences);
         }
-        return "Form is 0 because the response has " + words + " words, outside the allowed length. A Form of 0 "
-                + "makes the whole score 0.";
+        return PracticeConstants.FORM_REASON_LENGTH.formatted(words);
     }
 
     private static Map<String, String> reasons(JsonNode rationales) {
