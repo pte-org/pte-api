@@ -106,16 +106,15 @@ class SessionClassSourceServiceTest {
     }
 
     @Test
-    void assignAgain_enrollsNewMembersButDoesNotDuplicateTheSource() {
+    void assignAgain_onAScheduledExamIsRejectedSoLateJoinersAreNotEnrolled() {
         stubOwned(session(SessionStatus.SCHEDULED));
-        when(enrollmentModuleService.findActiveStudentPublicIds(tenantId, classPublicId))
-                .thenReturn(List.of(UUID.randomUUID()));
         when(sourceRepository.findBySessionIdAndSourceTypeAndSourcePublicId(1L, AudienceSourceType.CLASS,
                 classPublicId)).thenReturn(Optional.of(new ExamSessionAudienceSource()));
 
-        service.assign(sessionPublicId, classPublicId, hostAdmin);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.assign(sessionPublicId, classPublicId, hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.audience.ClassAlreadyAssignedException.class);
 
-        verify(enrollmentService).bulkEnroll(eq(sessionPublicId), any(), eq(hostAdmin));
+        verify(enrollmentService, never()).bulkEnroll(any(), any(), any());
         verify(sourceRepository, never()).save(any());
     }
 
