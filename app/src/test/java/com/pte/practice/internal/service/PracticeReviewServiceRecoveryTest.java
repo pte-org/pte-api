@@ -30,6 +30,7 @@ class PracticeReviewServiceRecoveryTest {
     private final PracticeSessionRepository sessionRepository = mock(PracticeSessionRepository.class);
     private final PracticeResponseRepository itemRepository = mock(PracticeResponseRepository.class);
     private final PracticeResponseService itemService = mock(PracticeResponseService.class);
+    private final PracticeEntitlementService entitlementService = mock(PracticeEntitlementService.class);
     private final CurrentUser caller = new CurrentUser(UUID.randomUUID(), null, List.of("STUDENT"));
     private final UUID sessionId = UUID.randomUUID();
     private PracticeReviewService service;
@@ -37,7 +38,7 @@ class PracticeReviewServiceRecoveryTest {
     @BeforeEach
     void setUp() {
         service = new PracticeReviewService(sessionRepository, itemRepository, JsonMapper.builder().build(),
-                itemService, Clock.fixed(NOW, ZoneOffset.UTC));
+                itemService, entitlementService, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

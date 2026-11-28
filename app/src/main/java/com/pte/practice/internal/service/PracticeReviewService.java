@@ -27,6 +27,7 @@ public class PracticeReviewService {
     private final PracticeResponseRepository itemRepository;
     private final JsonMapper jsonMapper;
     private final PracticeResponseService itemService;
+    private final PracticeEntitlementService entitlementService;
     private final Clock clock;
     /** Set by Spring; null in focused tests, where a mock test review simply has no estimate. */
     private PracticeMockTestService mockTestService;
@@ -46,11 +47,12 @@ public class PracticeReviewService {
 
     public PracticeReviewService(PracticeSessionRepository sessionRepository,
             PracticeResponseRepository itemRepository, JsonMapper jsonMapper,
-            PracticeResponseService itemService, Clock clock) {
+            PracticeResponseService itemService, PracticeEntitlementService entitlementService, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.itemRepository = itemRepository;
         this.jsonMapper = jsonMapper;
         this.itemService = itemService;
+        this.entitlementService = entitlementService;
         this.clock = clock;
     }
 
@@ -60,7 +62,12 @@ public class PracticeReviewService {
         PracticeSession session = sessionRepository
                 .findByPublicIdAndStudentPublicIdAndDeletedFalse(sessionPublicId, caller.userId())
                 .orElseThrow(com.pte.practice.internal.exception.PracticeSessionNotFoundException::new);
-        itemService.recoverScoring(session, clock.instant());
+        try {
+            entitlementService.assertUnlocked(caller, session.getTenantId());
+            itemService.recoverScoring(session, clock.instant());
+        } catch (com.pte.practice.internal.exception.PracticeNotEntitledException ex) {
+            // Skip recoverScoring when locked; session is still readable
+        }
         List<com.pte.practice.internal.domain.PracticeResponse> sessionItems = itemRepository
                 .findByPracticeSessionIdAndDeletedFalseOrderByOrderIndexAsc(session.getId());
         java.util.Map<UUID, String> cefrLevels = cefrLevelsOf(sessionItems);

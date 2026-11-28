@@ -16,6 +16,8 @@ import com.pte.practice.internal.service.mocktest.PracticeMockTestService;
 import com.pte.practice.internal.service.timing.PracticeTimingService;
 import com.pte.shared.security.CurrentUser;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,6 +44,8 @@ class PracticeSessionStarter {
     private PracticeMockTestService mockTestService;
 
     void setMockTestService(PracticeMockTestService service) { this.mockTestService = service; }
+
+    PracticeMockTestService getMockTestService() { return mockTestService; }
 
     PracticeSessionStarter(PracticeSessionRepository sessionRepository,
             PracticeSessionPersistenceService sessionPersistenceService, PracticeCatalogService catalogService,
@@ -180,5 +184,14 @@ class PracticeSessionStarter {
                     PracticeConstants.PRACTICE_TIMED_MODE_UNAVAILABLE_MESSAGE);
         }
         timingService.requireTimedAvailable(taskCodes);
+    }
+
+    /** Mock tests get their own length plus a buffer; free practice, or an unknown length, gets a day. */
+    Instant deadlineFor(PracticeSession session, Instant now) {
+        Integer minutes = session.effectiveKind() == PracticeSessionKind.MOCK_TEST && session.getMockTestId() != null
+                && mockTestService != null
+                ? mockTestService.estimatedMinutesOf(session.getMockTestId()) : null;
+        return minutes == null ? now.plus(PracticeConstants.FREE_PRACTICE_SESSION_LIFETIME)
+                : now.plus(Duration.ofMinutes(minutes)).plus(PracticeConstants.MOCK_TEST_DEADLINE_BUFFER);
     }
 }

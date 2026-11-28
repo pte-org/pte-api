@@ -4,6 +4,7 @@ import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.exception.PracticeSessionNotFoundException;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,14 @@ public class PracticeSessionDiscardService {
 
     private final PracticeSessionRepository sessionRepository;
     private final PracticeResponseService itemService;
+    private final PracticeEntitlementService entitlementService;
     private final Clock clock;
 
     public PracticeSessionDiscardService(PracticeSessionRepository sessionRepository,
-            PracticeResponseService itemService, Clock clock) {
+            PracticeResponseService itemService, PracticeEntitlementService entitlementService, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.itemService = itemService;
+        this.entitlementService = entitlementService;
         this.clock = clock;
     }
 
@@ -37,6 +40,7 @@ public class PracticeSessionDiscardService {
     public boolean exitWithoutSaving(UUID sessionPublicId, CurrentUser caller) {
         PracticeSession session = sessionRepository.findWithLockByPublicIdAndStudentPublicId(sessionPublicId, caller.userId())
                 .orElseThrow(PracticeSessionNotFoundException::new);
+        entitlementService.assertUnlocked(caller, session.getTenantId());
         boolean open = session.getStatus() == PracticeSessionStatus.OVERVIEW
                 || session.getStatus() == PracticeSessionStatus.IN_PROGRESS;
         if (!open || itemService.hasProgress(session)) {

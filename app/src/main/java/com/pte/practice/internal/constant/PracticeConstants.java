@@ -5,6 +5,11 @@ import java.util.Set;
 /** Stable practice catalog, session and validation constants. */
 public final class PracticeConstants {
 
+    /** How long a free-practice session stays open before the expiry sweeper closes it. */
+    public static final java.time.Duration FREE_PRACTICE_SESSION_LIFETIME = java.time.Duration.ofHours(24);
+    /** Slack added to a mock test's own length before its session expires. */
+    public static final java.time.Duration MOCK_TEST_DEADLINE_BUFFER = java.time.Duration.ofMinutes(30);
+
     public static final String PRACTICE_ENTITLEMENT_PATH = "/api/v1/student/practice/entitlement";
     public static final String PRACTICE_CATALOG_PATH = "/api/v1/student/practice/catalog";
     public static final String PRACTICE_PROGRESS_PATH = "/api/v1/student/practice/progress";

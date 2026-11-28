@@ -242,7 +242,7 @@ class PracticeSessionServiceTest {
     }
 
     @Test
-    void beginRequiresTheCurrentOptimisticVersionAndLeavesNoSessionDeadline() {
+    void beginRequiresTheCurrentOptimisticVersionAndSets24hDeadline() {
         PracticeSession session = savedSession();
         session.setVersion(2L);
         session.setSelectedTaskTypes("MC_READING_SINGLE");
@@ -260,8 +260,8 @@ class PracticeSessionServiceTest {
 
         assertThat(response.status()).isEqualTo(PracticeSessionStatus.IN_PROGRESS);
         assertThat(response.startedAt()).isEqualTo(now);
-        // V3: no session-wide limit; a null deadline never expires.
-        assertThat(response.deadlineAt()).isNull();
+        // A task/skill session gets a 24-hour deadline.
+        assertThat(response.deadlineAt()).isEqualTo(now.plusSeconds(24 * 60 * 60));
     }
 
     @Test

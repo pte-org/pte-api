@@ -5,9 +5,11 @@ import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
@@ -48,4 +50,15 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
             """)
     Optional<PracticeSession> findWithLockByPublicIdAndStudentPublicId(
             @Param("publicId") UUID publicId, @Param("studentPublicId") UUID studentPublicId);
+
+    @Modifying
+    @Query("""
+            update PracticeSession session
+             set session.status = com.pte.practice.internal.domain.enums.PracticeSessionStatus.EXPIRED
+             where session.status = com.pte.practice.internal.domain.enums.PracticeSessionStatus.IN_PROGRESS
+               and session.deadlineAt is not null
+               and session.deadlineAt < :now
+               and session.deleted = false
+            """)
+    int expireOverdue(@Param("now") Instant now);
 }

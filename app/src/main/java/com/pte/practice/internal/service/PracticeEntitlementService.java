@@ -5,6 +5,7 @@ import com.pte.identity.IdentityService;
 import com.pte.identity.domain.Role;
 import com.pte.identity.domain.User;
 import com.pte.practice.PracticeEntitlementGate;
+import com.pte.practice.PracticeEntitlementReason;
 import com.pte.practice.PracticeEntitlementState;
 import com.pte.practice.PracticeObservability;
 import com.pte.practice.internal.constant.PracticeConstants;
@@ -77,34 +78,48 @@ public class PracticeEntitlementService implements PracticeEntitlementGate {
         if (caller == null || caller.userId() == null || caller.tenantId() == null
                 || !caller.hasRole(Role.STUDENT.name())) {
             return response(caller == null ? null : caller.userId(), UNKNOWN_STATUS, null, null,
-                    PracticeEntitlementState.UNAVAILABLE);
+                    PracticeEntitlementState.UNAVAILABLE, PracticeEntitlementReason.NOT_STUDENT);
         }
         UUID tenantId = caller.tenantId();
         Optional<User> student = identityService.findActiveStudentInTenant(caller.userId(), tenantId);
         if (student.isEmpty()) {
-            return response(caller.userId(), UNKNOWN_STATUS, null, null, PracticeEntitlementState.UNAVAILABLE);
+            return response(caller.userId(), UNKNOWN_STATUS, null, null, PracticeEntitlementState.UNAVAILABLE,
+                    PracticeEntitlementReason.STUDENT_INACTIVE);
         }
         String studentStatus = student.get().getStatus().name();
         Account account = new Account(student.get().getFullName(), student.get().getEmail());
         if (!tenancyService.findActiveTenantIds(List.of(tenantId)).contains(tenantId)) {
-            return response(caller.userId(), studentStatus, account, null, PracticeEntitlementState.UNAVAILABLE);
+            return response(caller.userId(), studentStatus, account, null, PracticeEntitlementState.UNAVAILABLE,
+                    PracticeEntitlementReason.ORG_SUSPENDED);
         }
         TenantOrganizationSummary summary = tenancyService.findTenantOrganizationSummaries(List.of(tenantId))
                 .get(tenantId);
         if (summary == null || summary.deleted()) {
-            return response(caller.userId(), studentStatus, account, null, PracticeEntitlementState.UNAVAILABLE);
+            return response(caller.userId(), studentStatus, account, null, PracticeEntitlementState.UNAVAILABLE,
+                    PracticeEntitlementReason.ORG_SUSPENDED);
         }
         PracticeEntitlementResponse.OrganizationContext organization =
                 new PracticeEntitlementResponse.OrganizationContext(
                         tenantId, summary.name(), summary.organizationType());
         // A student account belongs to exactly one organization; asking for another one never unlocks it.
         if (requestedOrganizationId != null && !requestedOrganizationId.equals(tenantId)) {
-            return response(caller.userId(), studentStatus, account, organization, PracticeEntitlementState.LOCKED);
+            return response(caller.userId(), studentStatus, account, organization, PracticeEntitlementState.LOCKED,
+                    null);
         }
-        PracticeEntitlementState state = isEligible(tenantId)
-                ? PracticeEntitlementState.UNLOCKED
-                : PracticeEntitlementState.LOCKED;
-        return response(caller.userId(), studentStatus, account, organization, state);
+        PracticeEntitlementState state;
+        PracticeEntitlementReason reason;
+        StudentQuota quota = tenancyService.getStudentQuota(tenantId);
+        if (quota.current() > quota.limit()) {
+            state = PracticeEntitlementState.LOCKED;
+            reason = PracticeEntitlementReason.QUOTA_EXCEEDED;
+        } else if (!billingService.hasActiveExamPackageSubscription(tenantId)) {
+            state = PracticeEntitlementState.LOCKED;
+            reason = PracticeEntitlementReason.NO_SUBSCRIPTION;
+        } else {
+            state = PracticeEntitlementState.UNLOCKED;
+            reason = null;
+        }
+        return response(caller.userId(), studentStatus, account, organization, state, reason);
     }
 
     /** Reusable server check for session/task/media/answer mutations. */
@@ -122,24 +137,20 @@ public class PracticeEntitlementService implements PracticeEntitlementGate {
         }
     }
 
-    private boolean isEligible(UUID tenantId) {
-        StudentQuota quota = tenancyService.getStudentQuota(tenantId);
-        return quota.current() <= quota.limit() && billingService.hasActiveExamPackageSubscription(tenantId);
-    }
-
     /** Who the account belongs to, carried together so the response builder keeps a short argument list. */
     private record Account(String fullName, String email) {
     }
 
     private PracticeEntitlementResponse response(UUID userPublicId, String status, Account account,
-            PracticeEntitlementResponse.OrganizationContext organization, PracticeEntitlementState state) {
+            PracticeEntitlementResponse.OrganizationContext organization, PracticeEntitlementState state,
+            PracticeEntitlementReason reason) {
         observability.entitlementEvaluated(state);
         return new PracticeEntitlementResponse(
                 new PracticeEntitlementResponse.Student(userPublicId, status,
                         account == null ? null : account.fullName(), account == null ? null : account.email()),
                 organization,
                 organization == null ? List.of() : List.of(organization),
-                new PracticeEntitlementResponse.PracticeStatus(state),
+                new PracticeEntitlementResponse.PracticeStatus(state, reason),
                 clock.instant().plus(refreshSeconds, ChronoUnit.SECONDS));
     }
 }

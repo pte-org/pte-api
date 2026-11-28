@@ -6,6 +6,7 @@ import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.Test;
@@ -30,10 +31,11 @@ class PracticeSessionFinishServiceTest {
 
     private final PracticeSessionRepository sessions = mock(PracticeSessionRepository.class);
     private final PracticeResponseService items = mock(PracticeResponseService.class);
+    private final PracticeEntitlementService entitlement = mock(PracticeEntitlementService.class);
     private final CurrentUser caller = mock(CurrentUser.class);
     private final UUID studentId = UUID.randomUUID();
     private final UUID sessionId = UUID.randomUUID();
-    private final PracticeSessionFinishService service = new PracticeSessionFinishService(sessions, items,
+    private final PracticeSessionFinishService service = new PracticeSessionFinishService(sessions, items, entitlement,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     private PracticeSession session(PracticeSessionStatus status, PracticeSessionKind kind) {

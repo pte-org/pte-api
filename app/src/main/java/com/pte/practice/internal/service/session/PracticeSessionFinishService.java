@@ -5,8 +5,11 @@ import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
+import com.pte.practice.internal.exception.PracticeSessionException;
 import com.pte.practice.internal.exception.PracticeSessionNotFoundException;
+import com.pte.practice.internal.exception.PracticeSessionExpiredException;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Service;
@@ -27,22 +30,32 @@ public class PracticeSessionFinishService {
 
     private final PracticeSessionRepository sessionRepository;
     private final PracticeResponseService itemService;
+    private final PracticeEntitlementService entitlementService;
     private final Clock clock;
 
     public PracticeSessionFinishService(PracticeSessionRepository sessionRepository,
-            PracticeResponseService itemService, Clock clock) {
+            PracticeResponseService itemService, PracticeEntitlementService entitlementService, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.itemService = itemService;
+        this.entitlementService = entitlementService;
         this.clock = clock;
     }
 
     /** True when the session is now completed; false when it cannot be submitted (mock test, nothing answered). */
-    @Transactional
+    @Transactional(noRollbackFor = PracticeSessionExpiredException.class)
     public boolean finish(UUID sessionPublicId, CurrentUser caller) {
         PracticeSession session = sessionRepository.findWithLockByPublicIdAndStudentPublicId(sessionPublicId, caller.userId())
                 .orElseThrow(PracticeSessionNotFoundException::new);
+        entitlementService.assertUnlocked(caller, session.getTenantId());
         if (session.getStatus() == PracticeSessionStatus.COMPLETED) {
             return true;
+        }
+        // Check if past deadline
+        Instant now = clock.instant();
+        if (isPastDeadline(session, now) || session.getStatus() == PracticeSessionStatus.EXPIRED) {
+            session.setStatus(PracticeSessionStatus.EXPIRED);
+            sessionRepository.saveAndFlush(session);
+            throw new PracticeSessionExpiredException();
         }
         boolean open = session.getStatus() == PracticeSessionStatus.IN_PROGRESS;
         boolean answered = itemService.itemsFor(session).stream()
@@ -50,7 +63,6 @@ public class PracticeSessionFinishService {
         if (!open || session.effectiveKind() == PracticeSessionKind.MOCK_TEST || !answered) {
             return false;
         }
-        Instant now = clock.instant();
         for (PracticeResponse item : itemService.itemsFor(session)) {
             if (item.getStatus() == PracticeResponseStatus.PENDING) {
                 itemService.skip(item, now);
@@ -61,5 +73,10 @@ public class PracticeSessionFinishService {
         session.setLastActivityAt(now);
         sessionRepository.saveAndFlush(session);
         return true;
+    }
+
+    private boolean isPastDeadline(PracticeSession session, Instant now) {
+        Instant deadline = session.getDeadlineAt();
+        return deadline != null && !now.isBefore(deadline);
     }
 }

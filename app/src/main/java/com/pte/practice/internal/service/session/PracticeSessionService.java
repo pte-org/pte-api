@@ -13,6 +13,7 @@ import com.pte.practice.internal.dto.request.PracticeSessionActionRequest;
 import com.pte.practice.internal.dto.request.PracticeSessionStartRequest;
 import com.pte.practice.internal.dto.response.PracticeItemResultResponse;
 import com.pte.practice.internal.dto.response.PracticeSessionResponse;
+import com.pte.practice.internal.exception.PracticeNotEntitledException;
 import com.pte.practice.internal.exception.PracticeSessionExpiredException;
 import com.pte.practice.internal.mapper.PracticeSessionResponseMapper;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
@@ -96,7 +97,12 @@ public class PracticeSessionService {
     public PracticeSessionResponse get(UUID publicId, CurrentUser caller) {
         PracticeSession session = stateGuard.findOwned(publicId, caller.userId());
         stateGuard.expireIfNeeded(session);
-        itemService.recoverScoring(session, clock.instant());
+        try {
+            entitlementService.assertUnlocked(caller, session.getTenantId());
+            itemService.recoverScoring(session, clock.instant());
+        } catch (PracticeNotEntitledException locked) {
+            // A locked organization may still read the session, but must not trigger paid AI scoring.
+        }
         return responseMapper.toResponse(session);
     }
 
@@ -123,7 +129,7 @@ public class PracticeSessionService {
         itemService.createItemsIfNeeded(session);
         session.setStatus(PracticeSessionStatus.IN_PROGRESS);
         session.setStartedAt(now);
-        session.setDeadlineAt(null);
+        session.setDeadlineAt(sessionStarter.deadlineFor(session, now));
         session.setLastActivityAt(now);
         operationLedger.recordOperation(session, PracticeSessionOperationType.BEGIN, idempotencyKey);
         return stateGuard.saveAndMap(session);
@@ -185,7 +191,12 @@ public class PracticeSessionService {
     public PracticeItemResultResponse itemResult(UUID publicId, UUID itemPublicId, CurrentUser caller) {
         PracticeSession session = stateGuard.findOwned(publicId, caller.userId());
         PracticeResponse item = itemService.findForUpdate(session, itemPublicId);
-        itemService.recoverScoring(session, item, clock.instant());
+        try {
+            entitlementService.assertUnlocked(caller, session.getTenantId());
+            itemService.recoverScoring(session, item, clock.instant());
+        } catch (PracticeNotEntitledException locked) {
+            // Same as above: the result stays readable, no new AI job is dispatched.
+        }
         return itemService.resultOf(session, item);
     }
 
