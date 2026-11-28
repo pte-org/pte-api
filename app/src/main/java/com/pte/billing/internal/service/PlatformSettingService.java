@@ -161,6 +161,17 @@ public class PlatformSettingService {
             throw new PlatformSettingValidationException(BillingConstants.PLATFORM_SETTING_VALUE_INVALID);
         }
         String normalizedValue = rawValue.trim();
+
+        if (PlatformSettingCatalog.TYPE_BOOLEAN.equals(definition.type())) {
+            if ("true".equalsIgnoreCase(normalizedValue)) {
+                return "true";
+            } else if ("false".equalsIgnoreCase(normalizedValue)) {
+                return "false";
+            } else {
+                throw new PlatformSettingValidationException(BillingConstants.PLATFORM_SETTING_VALUE_INVALID);
+            }
+        }
+
         if (!PlatformSettingCatalog.TYPE_INTEGER.equals(definition.type())
                 && !PlatformSettingCatalog.TYPE_DURATION_HOURS.equals(definition.type())) {
             throw new PlatformSettingValidationException(BillingConstants.PLATFORM_SETTING_VALUE_INVALID);

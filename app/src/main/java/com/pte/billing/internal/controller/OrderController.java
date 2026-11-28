@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,5 +61,18 @@ public class OrderController {
     public ApiResponse<OrderResponse> get(@PathVariable UUID publicId) {
         CurrentUser caller = CurrentUserContext.required();
         return ApiResponse.success(orderService.getOrder(publicId, caller.tenantId()));
+    }
+
+    @PatchMapping("/{publicId}/status")
+    public ApiResponse<OrderResponse> updateStatus(@PathVariable UUID publicId,
+            @Valid @RequestBody OrderStatusUpdateRequest request) {
+        CurrentUser caller = CurrentUserContext.required();
+        if ("CANCEL".equals(request.action())) {
+            return ApiResponse.success(orderService.cancelOrder(publicId, caller.tenantId(), caller));
+        }
+        throw new IllegalArgumentException("Unsupported action: " + request.action());
+    }
+
+    public record OrderStatusUpdateRequest(String action) {
     }
 }
