@@ -3,6 +3,7 @@ package com.pte.practice.internal.service.session.expiry;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 
@@ -21,7 +22,9 @@ public class PracticeSessionExpirySweeper {
         this.clock = clock;
     }
 
+    /** A bulk UPDATE needs a transaction; a scheduled call has none of its own. */
     @Scheduled(fixedDelayString = "${practice.session.expiry.sweep-delay-ms:60000}")
+    @Transactional
     public int sweep() {
         return sessionRepository.expireOverdue(clock.instant());
     }
