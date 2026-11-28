@@ -90,9 +90,15 @@ public class ScoringIngestService {
         }
     }
 
-    /** A rule that cannot score this answer leaves it PENDING for the host's scoring request to retry. */
+    /** A rule that cannot score this answer leaves it PENDING for the host's scoring request to retry.
+     * Blank objective answers are always scored 0 even if the scorer throws. */
     private void scoreIfObjective(AiEvaluation evaluation, SubmittedAnswerView view) {
         if (!objectiveScoringService.supports(evaluation.getScoringMethod())) {
+            return;
+        }
+        // Blank objective payloads are scored 0 even if the scorer throws
+        if (view.payload() == null || view.payload().isBlank()) {
+            evaluation.markScored(0, clock.instant());
             return;
         }
         try {

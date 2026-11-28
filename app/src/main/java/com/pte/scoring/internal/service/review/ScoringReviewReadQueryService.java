@@ -216,8 +216,10 @@ public class ScoringReviewReadQueryService {
             return null;
         }
         if (method == ScoringMethod.OBJECTIVE) {
-            // Preserve the existing report contract: objective answers with no score are excluded from
-            // aggregation, rather than blocking publication. AI-eligible answers still require a selection.
+            // Block publication if objective answer is not scored (but allow if explicitly scored 0)
+            if (answer.getStatus() != ScoringAnswerStatus.SCORED) {
+                return ScoreReviewConstants.REASON_OBJECTIVE_NOT_SCORED;
+            }
             return null;
         }
         if (!isAiScored(method)) {

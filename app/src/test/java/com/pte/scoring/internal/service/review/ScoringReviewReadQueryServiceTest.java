@@ -77,7 +77,7 @@ class ScoringReviewReadQueryServiceTest {
     }
 
     @Test
-    void reportInputs_excludeUnscoredObjectiveWithoutBlockingPublication() {
+    void reportInputs_blockPublicationWhileAnObjectiveAnswerIsUnscored() {
         AiEvaluation answer = answer("MC_READING_SINGLE");
         when(answerRepository.findByAttemptPublicIdAndTenantId(attemptId, tenantId)).thenReturn(List.of(answer));
         when(examinerScoreRepository.findSubmittedBySession(tenantId, sessionId)).thenReturn(List.of());
@@ -85,8 +85,8 @@ class ScoringReviewReadQueryServiceTest {
         var input = service.findReportInputsForAttempt(tenantId, attemptId).getFirst();
 
         assertThat(input.selectedScore()).isNull();
-        assertThat(input.publishable()).isTrue();
-        assertThat(input.blockingReason()).isNull();
+        assertThat(input.publishable()).isFalse();
+        assertThat(input.blockingReason()).isEqualTo("OBJECTIVE_NOT_SCORED");
     }
 
     @Test
