@@ -99,6 +99,8 @@ public class QuestionValidationHelper {
                     && question.getOptions().stream().filter(QuestionOption::isCorrect).count() != 1) {
                 throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
             }
+            // Phase 02 (RF-08): Validate option/blank counts for authored questions (same as AI validators)
+            validateOptionAndBlankCounts(question, type);
         } else if (requiresCorrectAnswer && !StringUtils.hasText(question.getCorrectAnswerText())) {
             throw new QuestionValidationException(ItembankConstants.CORRECT_ANSWER_REQUIRED);
         }
@@ -106,6 +108,71 @@ public class QuestionValidationHelper {
         if (!requiresOptions && StringUtils.hasText(question.getCorrectAnswerText())
                 && !CorrectAnswerFormat.isValid(taskKey(question), question.getCorrectAnswerText())) {
             throw new QuestionValidationException(ItembankConstants.INVALID_CORRECT_ANSWER_FORMAT);
+        }
+    }
+
+    /** Phase 02 (RF-08): Option/blank count rules for authored questions match the AI generation validators. */
+    private void validateOptionAndBlankCounts(Question question, PteTaskType type) {
+        if (type == null) return;
+
+        switch (type) {
+            case MC_READING_SINGLE, MC_LISTENING_SINGLE -> {
+                int optionCount = question.getOptions().size();
+                if (optionCount < 4 || optionCount > 5) {
+                    throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
+                }
+            }
+            case MC_READING_MULTIPLE, MC_LISTENING_MULTIPLE -> {
+                int optionCount = question.getOptions().size();
+                if (optionCount < 5 || optionCount > 7) {
+                    throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
+                }
+                long correctCount = question.getOptions().stream().filter(QuestionOption::isCorrect).count();
+                if (correctCount < 2 || correctCount > 3) {
+                    throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
+                }
+            }
+            case FILL_IN_THE_BLANKS_DROPDOWN -> validateDropdownBlanks(question);
+            case FILL_IN_THE_BLANKS_DRAG_AND_DROP -> validateDragDropGaps(question);
+            default -> {
+                // Other task types have no specific count rules
+            }
+        }
+    }
+
+    private void validateDropdownBlanks(Question question) {
+        int blankCount = (int) question.getOptions().stream()
+                .map(QuestionOption::getBlankIndex)
+                .filter(idx -> idx != null)
+                .distinct()
+                .count();
+        if (blankCount < 4 || blankCount > 6) {
+            throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
+        }
+
+        // Each blank must have 1 answer + at least 3 distractors
+        for (int blankIdx = 0; blankIdx < blankCount; blankIdx++) {
+            int finalBlankIdx = blankIdx;
+            long answerCount = question.getOptions().stream()
+                    .filter(opt -> finalBlankIdx == opt.getBlankIndex() && opt.isCorrect())
+                    .count();
+            long distractorCount = question.getOptions().stream()
+                    .filter(opt -> finalBlankIdx == opt.getBlankIndex() && !opt.isCorrect())
+                    .count();
+            if (answerCount != 1 || distractorCount < 3) {
+                throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
+            }
+        }
+    }
+
+    private void validateDragDropGaps(Question question) {
+        long gapCount = question.getOptions().stream()
+                .map(QuestionOption::getCorrectGapIndex)
+                .filter(idx -> idx != null)
+                .distinct()
+                .count();
+        if (gapCount < 3 || gapCount > 5) {
+            throw new QuestionValidationException(ItembankConstants.INVALID_QUESTION_FIELDS);
         }
     }
 
