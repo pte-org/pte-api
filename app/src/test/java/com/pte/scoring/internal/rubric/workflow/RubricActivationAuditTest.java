@@ -17,12 +17,13 @@ class RubricActivationAuditTest {
     private final RubricWorkflowFixture f = new RubricWorkflowFixture();
 
     @ParameterizedTest @EnumSource(RubricVersionStatus.class)
-    void onlyDraftAndPendingActivateAndEverySuccessHasOneAudit(RubricVersionStatus status) {
+    void onlyPendingActivatesAndEverySuccessHasOneAudit(RubricVersionStatus status) {
         var candidate = f.add(status);
         var manager = f.caller("ACADEMIC_MANAGER");
         var diff = f.diffs.read(candidate.getPublicId());
         var request = new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null, diff.expectedActiveVersionPublicId(), diff.diffDigest());
-        if (status != RubricVersionStatus.DRAFT && status != RubricVersionStatus.PENDING) {
+        // FR-04: Only PENDING can be activated
+        if (status != RubricVersionStatus.PENDING) {
             assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), request, manager)).isInstanceOf(RuntimeException.class);
             assertThat(f.auditRows).isEmpty();
             return;
@@ -44,7 +45,7 @@ class RubricActivationAuditTest {
 
     @ParameterizedTest @ValueSource(strings = {"DIGEST", "ACTIVE", "LOCK", "ABSENT"})
     void staleOrMissingConfirmationNeverWrites(String kind) {
-        var candidate = f.add(RubricVersionStatus.DRAFT);
+        var candidate = f.add(RubricVersionStatus.PENDING);
         var diff = f.diffs.read(candidate.getPublicId());
         if (kind.equals("LOCK")) ReflectionTestUtils.setField(candidate, "lockVersion", 2L);
         var request = new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null,
@@ -56,27 +57,21 @@ class RubricActivationAuditTest {
         assertThat(f.auditRows).isEmpty();
     }
 
-    @Test void managerCannotApproveOwnPendingButAdminCanAndDirectManagerEditsActivate() {
+    @Test void noRoleCanApproveOwnVersion_selfApprovalForbiddenForAllRoles() {
+        // FR-04: Self-approval is forbidden for ALL roles including PLATFORM_ADMIN
         for (String role : List.of("ACADEMIC_MANAGER", "PLATFORM_ADMIN")) {
             var candidate = f.add(RubricVersionStatus.PENDING);
             var caller = new CurrentUser(candidate.getAuthorUserPublicId(), null, List.of(role));
             var diff = f.diffs.read(candidate.getPublicId());
             var request = new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null, diff.expectedActiveVersionPublicId(), diff.diffDigest());
-            if (role.equals("ACADEMIC_MANAGER")) assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), request, caller))
+            assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), request, caller))
                     .hasMessage("RUBRIC_SELF_APPROVAL_FORBIDDEN");
-            else f.commands.activate(candidate.getPublicId(), request, caller);
         }
-        var direct = f.add(RubricVersionStatus.DRAFT);
-        var manager = new CurrentUser(direct.getAuthorUserPublicId(), null, List.of("ACADEMIC_MANAGER"));
-        var diff = f.diffs.read(direct.getPublicId());
-        f.commands.activate(direct.getPublicId(), new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null,
-                diff.expectedActiveVersionPublicId(), diff.diffDigest()), manager);
-        assertThat(direct.getStatus()).isEqualTo(RubricVersionStatus.ACTIVE);
     }
 
     @Test void transientLockFailureRetriesAtMostTwice() {
         when(f.versions.lockActive(RubricVersionStatus.ACTIVE)).thenThrow(new CannotAcquireLockException("synthetic"));
-        var candidate = f.add(RubricVersionStatus.DRAFT);
+        var candidate = f.add(RubricVersionStatus.PENDING);
         assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), new RubricStatusRequest(
                 RubricStatusRequest.Action.ACTIVATE, null, f.active.getPublicId(), "digest"), f.caller("ACADEMIC_MANAGER")))
                 .hasMessage("RUBRIC_VERSION_CONCURRENT_CHANGE");
@@ -86,7 +81,7 @@ class RubricActivationAuditTest {
 
     @ParameterizedTest @ValueSource(strings = {"ACADEMIC_STAFF", "PLATFORM_AUTHOR", "HOST_ADMIN", "EXAMINER"})
     void confirmationDoesNotGiveActivationRightsToOtherRoles(String role) {
-        var candidate = f.add(RubricVersionStatus.DRAFT);
+        var candidate = f.add(RubricVersionStatus.PENDING);
         var diff = f.diffs.read(candidate.getPublicId());
         assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), new RubricStatusRequest(
                 RubricStatusRequest.Action.ACTIVATE, null, diff.expectedActiveVersionPublicId(), diff.diffDigest()), f.caller(role)))

@@ -100,6 +100,14 @@ public final class RubricConstants {
     public static final String OBJECTIVE_PER_BLANK = "PER_BLANK";
     public static final String OBJECTIVE_LCS_WORDS = "LCS_WORDS";
 
+    public static final String RUBRIC_AUDIT_AGGREGATE = "RubricVersion";
+    public static final String RUBRIC_AUDIT_SUBMIT_SUMMARY = "Rubric version submitted";
+    public static final String RUBRIC_AUDIT_REJECT_SUMMARY = "Rubric version rejected";
+    public static final String RUBRIC_AUDIT_ACTIVATE_SUMMARY = "Rubric version activated";
+    public static final String RUBRIC_AUDIT_SUBMIT = "RUBRIC_SUBMIT";
+    public static final String RUBRIC_AUDIT_REJECT = "RUBRIC_REJECT";
+    public static final String RUBRIC_AUDIT_ACTIVATE = "RUBRIC_ACTIVATE";
+
     private RubricConstants() {
     }
 }

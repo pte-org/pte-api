@@ -174,16 +174,16 @@ class RubricVersionServiceTest {
     }
 
     @Test
-    void aDraftCanBeActivatedDirectlyAndTheFirstActivationHasNoPrevious() {
-        ScoringRubricVersion draft = stored(RubricVersionStatus.DRAFT);
+    void aPendingVersionCanBeActivatedAndTheFirstActivationHasNoPrevious() {
+        ScoringRubricVersion pending = stored(RubricVersionStatus.PENDING);
         when(versions.findPublicIdByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.empty());
 
-        service.activate(draft.getPublicId(), APPROVER, null);
+        service.activate(pending.getPublicId(), APPROVER, null);
 
         ArgumentCaptor<ScoringRubricActivationAudit> captor = ArgumentCaptor.forClass(ScoringRubricActivationAudit.class);
         verify(audits).save(captor.capture());
         assertThat(captor.getValue().getPreviousActivePublicId()).isNull();
-        assertThat(draft.getStatus()).isEqualTo(RubricVersionStatus.ACTIVE);
+        assertThat(pending.getStatus()).isEqualTo(RubricVersionStatus.ACTIVE);
     }
 
     /** A draft edited after creation (or validated against an older catalog) must not become the platform rubric. */
@@ -205,7 +205,7 @@ class RubricVersionServiceTest {
     void activateRejectsACandidateWhoseScalesNoLongerMatchTheCatalog() {
         String drifted = RubricVersionFixtures.editTask("DESCRIBE_IMAGE", task -> RubricVersionFixtures
                 .child(task, RubricConstants.PARAM_TRAIT_SCALES).put("CONTENT", 5));
-        ScoringRubricVersion candidate = version(RubricVersionStatus.DRAFT, drifted);
+        ScoringRubricVersion candidate = version(RubricVersionStatus.PENDING, drifted);
         when(versions.findByPublicId(candidate.getPublicId())).thenReturn(Optional.of(candidate));
 
         assertRubricVersionError(() -> service.activate(candidate.getPublicId(), APPROVER, null),

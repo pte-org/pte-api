@@ -6,6 +6,7 @@ import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
 import com.pte.scoring.internal.rubric.repository.*;
 import com.pte.scoring.internal.rubric.service.*;
 import com.pte.scoring.internal.rubric.workflow.dto.RubricStatusRequest;
+import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.flywaydb.core.Flyway;
 import org.hibernate.SessionFactory;
@@ -63,7 +64,8 @@ class RubricVersionConcurrencyIT {
         lifecycle = new RubricVersionService(versions, audits, new RubricParametersValidator(CATALOG, CODEC),
                 Clock.fixed(RubricWorkflowFixture.NOW, ZoneOffset.UTC));
         diffs = new RubricDiffService(versions);
-        activation = new RubricActivationWorkflow(versions, lifecycle, diffs, transactions);
+        AuditLogService auditLogService = org.mockito.Mockito.mock(AuditLogService.class);
+        activation = new RubricActivationWorkflow(versions, lifecycle, diffs, transactions, auditLogService);
     }
 
     @Test void nativeRetireFlushPrecedesActivationAndWritesOneAudit() {

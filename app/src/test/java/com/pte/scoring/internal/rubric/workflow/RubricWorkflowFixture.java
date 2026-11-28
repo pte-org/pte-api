@@ -5,6 +5,7 @@ import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
 import com.pte.scoring.domain.ScoringRubricActivationAudit;
 import com.pte.scoring.internal.rubric.repository.*;
 import com.pte.scoring.internal.rubric.service.*;
+import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -43,10 +44,11 @@ public class RubricWorkflowFixture {
         when(audits.save(any())).thenAnswer(call -> { auditRows.add(call.getArgument(0)); return call.getArgument(0); });
         var manager = mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());
+        AuditLogService auditLogService = mock(AuditLogService.class);
         lifecycle = new RubricVersionService(versions, audits, validator, Clock.fixed(NOW, ZoneOffset.UTC));
         diffs = new RubricDiffService(versions);
-        activation = new RubricActivationWorkflow(versions, lifecycle, diffs, manager);
-        commands = new RubricVersionCommandService(versions, lifecycle, validator, activation);
+        activation = new RubricActivationWorkflow(versions, lifecycle, diffs, manager, auditLogService);
+        commands = new RubricVersionCommandService(versions, lifecycle, validator, activation, auditLogService);
     }
 
     public ScoringRubricVersion add(RubricVersionStatus status) {
