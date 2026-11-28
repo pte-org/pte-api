@@ -1,5 +1,6 @@
 package com.pte.identity.internal.controller;
 
+import com.pte.identity.internal.dto.request.user.BulkCreateStaffRequest;
 import com.pte.identity.internal.dto.request.user.BulkCreateUsersRequest;
 import com.pte.identity.internal.dto.request.user.CreateUserRequest;
 import com.pte.identity.internal.dto.request.auth.ResetPasswordRequest;
@@ -57,6 +58,12 @@ public class UserController {
     @PreAuthorize("hasRole('HOST_ADMIN')")
     public ApiResponse<BulkCreateUsersResponse> createBulk(@Valid @RequestBody BulkCreateUsersRequest request) {
         return ApiResponse.success(userService.createBulk(request, currentUser()));
+    }
+
+    @PostMapping("/bulk-staff")
+    @PreAuthorize("hasRole('HOST_ADMIN')")
+    public ApiResponse<BulkCreateUsersResponse> createBulkStaff(@Valid @RequestBody BulkCreateStaffRequest request) {
+        return ApiResponse.success(userService.createBulkStaff(request, currentUser()));
     }
 
     @GetMapping("/{publicId}")

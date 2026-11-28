@@ -2,6 +2,7 @@ package com.pte.identity.internal.service;
 
 import com.pte.identity.domain.Role;
 import com.pte.identity.domain.User;
+import com.pte.identity.internal.dto.request.user.BulkCreateStaffRequest;
 import com.pte.identity.internal.dto.request.user.BulkCreateUsersRequest;
 import com.pte.identity.internal.dto.request.auth.ChangePasswordRequest;
 import com.pte.identity.internal.dto.request.user.CreateUserRequest;
@@ -19,7 +20,9 @@ import com.pte.identity.internal.mapper.UserMapper;
 import com.pte.identity.internal.repository.UserRepository;
 import com.pte.identity.internal.service.user.ManagedUserResolver;
 import com.pte.identity.internal.service.user.ManagedUserResolver.Target;
+import com.pte.identity.internal.service.user.StaffBulkProvisioner;
 import com.pte.identity.internal.service.user.UserAccountProvisioner;
+import com.pte.identity.internal.constant.IdentityConstants;
 import com.pte.identity.internal.service.user.UserCredentialRotation;
 import com.pte.shared.StartedAttemptLookup;
 import com.pte.shared.audit.AuditLogService;
@@ -48,8 +51,10 @@ public class UserService {
     private final UserProvisioningHelper provisioningHelper;
     private final TenancyService tenancyService;
     private final RefreshTokenService refreshTokenService;
+    private final AuditLogService auditLogService;
     private final ManagedUserResolver targetResolver;
     private final UserAccountProvisioner accountProvisioner;
+    private final StaffBulkProvisioner staffProvisioner;
     private final UserCredentialRotation credentialRotation;
 
     public UserService(UserRepository userRepository,
@@ -63,9 +68,12 @@ public class UserService {
         this.provisioningHelper = provisioningHelper;
         this.tenancyService = tenancyService;
         this.refreshTokenService = refreshTokenService;
+        this.auditLogService = auditLogService;
         this.targetResolver = new ManagedUserResolver(userRepository, memberDirectory, provisioningHelper);
         this.accountProvisioner = new UserAccountProvisioner(userRepository, passwordEncoder,
-                provisioningHelper, bulkCreateWriter, tenancyService, eventPublisher, clock);
+                provisioningHelper, bulkCreateWriter, tenancyService, eventPublisher, auditLogService, clock);
+        this.staffProvisioner = new StaffBulkProvisioner(userRepository, provisioningHelper, bulkCreateWriter,
+                tenancyService, eventPublisher, auditLogService, clock);
         this.credentialRotation = new UserCredentialRotation(userRepository, passwordEncoder,
                 provisioningHelper, targetResolver, eventPublisher, auditLogService, refreshTokenService,
                 startedAttemptLookup);
@@ -84,6 +92,11 @@ public class UserService {
     @Transactional
     public BulkCreateUsersResponse createBulk(BulkCreateUsersRequest request, CurrentUser caller) {
         return accountProvisioner.createBulk(request, caller);
+    }
+
+    @Transactional
+    public BulkCreateUsersResponse createBulkStaff(BulkCreateStaffRequest request, CurrentUser caller) {
+        return staffProvisioner.create(request, caller);
     }
 
     @Transactional(readOnly = true)
@@ -173,7 +186,12 @@ public class UserService {
     @Transactional
     public UserResponse reactivate(UUID publicId, CurrentUser caller) {
         Target target = targetResolver.findScoped(publicId, caller, true);
+        boolean wasSuspended = target.user().isSuspended();
         target.reactivate();
+        if (wasSuspended) {
+            auditLogService.record(caller, IdentityConstants.USER_AGGREGATE, publicId.toString(),
+                    IdentityConstants.USER_REACTIVATED, IdentityConstants.USER_REACTIVATED_SUMMARY);
+        }
         return target.toResponse();
     }
 
