@@ -64,19 +64,23 @@ public final class SecurityPolicy {
     }
 
     /**
-     * Academic managers review another user's owned draft. Ownerless legacy
-     * resources and a manager's own resource require the admin override.
+     * Academic managers and admins may review another user's owned draft.
+     * FR-04: Self-approval is forbidden for all roles including PLATFORM_ADMIN.
+     * Ownerless legacy resources may be reviewed by managers and admins.
      */
     public static boolean canReviewAcademic(CurrentUser caller, java.util.UUID authorUserPublicId) {
         if (!hasValidScope(caller)) {
             return false;
         }
+        // FR-04: Deny self-review for all roles
+        if (authorUserPublicId != null && authorUserPublicId.equals(caller.userId())) {
+            return false;
+        }
         if (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)) {
-            return true;
+            return authorUserPublicId == null || hasCapability(caller, SecurityCapability.ACADEMIC_REVIEW);
         }
         return caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)
-                && authorUserPublicId != null
-                && !authorUserPublicId.equals(caller.userId())
+                && (authorUserPublicId == null || !authorUserPublicId.equals(caller.userId()))
                 && hasCapability(caller, SecurityCapability.ACADEMIC_REVIEW);
     }
 
@@ -85,12 +89,15 @@ public final class SecurityPolicy {
         if (!hasValidScope(caller)) {
             return false;
         }
+        // FR-04: Deny self-publish for all roles
+        if (authorUserPublicId != null && authorUserPublicId.equals(caller.userId())) {
+            return false;
+        }
         if (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)) {
-            return true;
+            return authorUserPublicId == null || hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);
         }
         return caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)
-                && authorUserPublicId != null
-                && !authorUserPublicId.equals(caller.userId())
+                && (authorUserPublicId == null || !authorUserPublicId.equals(caller.userId()))
                 && hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);
     }
 
