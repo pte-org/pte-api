@@ -3,6 +3,7 @@ package com.pte.assessment.internal.service.definition;
 import com.pte.assessment.domain.ExamDefinition;
 import com.pte.assessment.domain.ExamDefinitionItem;
 import com.pte.assessment.domain.enums.ExamDefinitionStatus;
+import com.pte.assessment.internal.exception.ExamDefinitionNotApprovedException;
 import com.pte.itembank.TaskTypeCodeCompatibility;
 import com.pte.assessment.dto.request.RejectExamDefinitionRequest;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
@@ -96,6 +97,8 @@ class ExamDefinitionApprovalWorkflow {
         }
         template.setRejectionReason(null);
         template.setStatus(ExamDefinitionStatus.DRAFT);
+        template.setApprovedAt(clock.instant());
+        template.setApprovedBy(caller == null ? null : caller.userId());
         ExamDefinitionResponse response = ExamDefinitionMapper.toResponse(repository.save(template));
         audit(caller, ExamDefinitionConstants.AUDIT_APPROVED, template,
                 "Approved version " + template.getVersion() + " for activation");
@@ -125,8 +128,8 @@ class ExamDefinitionApprovalWorkflow {
 
     /** Activates approved draft, retires previous active version. */
     ExamDefinitionResponse activate(ExamDefinition target, CurrentUser caller) {
-        requireActivatable(target);
         requirePublish(caller, target);
+        requireActivatable(target);
         try {
             validator.validateCatalog(target, true);
             validator.validateIncludesWholeCatalog(target);
@@ -169,11 +172,16 @@ class ExamDefinitionApprovalWorkflow {
         }
     }
 
-    /** A DRAFT goes live, or a RETIRED version is switched back on; ACTIVE and PENDING_APPROVAL are not activatable. */
+    /** A DRAFT goes live, or a RETIRED version is switched back on; ACTIVE and PENDING_APPROVAL are not activatable.
+     * Either one needs a current approval mark: any edit after approval clears it.
+     * Note: Authorization check (requirePublish) must come BEFORE this check to give auth errors priority. */
     private void requireActivatable(ExamDefinition template) {
         if (template.getStatus() != ExamDefinitionStatus.DRAFT
                 && template.getStatus() != ExamDefinitionStatus.RETIRED) {
             throw new ExamDefinitionNotDraftException();
+        }
+        if (template.getApprovedAt() == null) {
+            throw new ExamDefinitionNotApprovedException();
         }
     }
 

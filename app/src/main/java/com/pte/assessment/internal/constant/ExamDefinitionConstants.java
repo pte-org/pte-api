@@ -10,6 +10,7 @@ public final class ExamDefinitionConstants {
     public static final String TEMPLATE_NOT_DRAFT_CODE = "SCORE_TEMPLATE_NOT_DRAFT";
     public static final String TEMPLATE_NOT_DRAFT = "This template version is locked and cannot be edited. Clone it to create a new editable version.";
     public static final String CONCURRENT_MODIFICATION = "SCORE_TEMPLATE_CONCURRENT_MODIFICATION";
+    public static final String TEMPLATE_NOT_APPROVED = "SCORE_TEMPLATE_NOT_APPROVED";
     public static final String TEMPLATE_PENDING_APPROVAL = "SCORE_TEMPLATE_PENDING_APPROVAL";
     public static final String TEMPLATE_NOT_PENDING_APPROVAL = "SCORE_TEMPLATE_NOT_PENDING_APPROVAL";
     public static final String TEMPLATE_APPROVAL_REASON_REQUIRED = "Approval decision reason is required";
@@ -50,6 +51,8 @@ public final class ExamDefinitionConstants {
             "Task type is not part of the default template this template was created from: ";
     public static final String HOST_TEMPLATE_NO_BASE =
             "The default template this template was created from is no longer available";
+    public static final String HOST_TEMPLATE_CANNOT_RAISE_LIMITS =
+            "Host template cannot raise counts or timing above the base template: ";
     public static final String HOST_TEMPLATE_NOT_ACTIVE = "Only an active template can be retired";
     public static final String HOST_TEMPLATE_TENANT_REQUIRED = "Only a tenant host can manage its own score templates";
     public static final String DUPLICATE_TASK_TYPES = "Duplicate task types: ";

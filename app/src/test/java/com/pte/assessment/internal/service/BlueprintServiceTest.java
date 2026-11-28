@@ -2,7 +2,7 @@ package com.pte.assessment.internal.service;
 
 import com.pte.assessment.domain.ExamBlueprint;
 import com.pte.assessment.internal.dto.response.BlueprintResponse;
-import com.pte.assessment.internal.exception.BlueprintNotFoundException;
+import com.pte.assessment.internal.exception.blueprint.BlueprintNotFoundException;
 import com.pte.assessment.internal.repository.ExamBlueprintRepository;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;

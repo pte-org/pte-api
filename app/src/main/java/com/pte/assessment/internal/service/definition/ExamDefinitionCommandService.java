@@ -112,6 +112,9 @@ class ExamDefinitionCommandService {
             auditValidationFailure(caller, template, ex);
             throw ex;
         }
+        // An edit invalidates the review, so the template must be approved again.
+        template.setApprovedAt(null);
+        template.setApprovedBy(null);
         ExamDefinition saved = repository.save(template);
         auditState(caller, ExamDefinitionConstants.AUDIT_CEFR_TARGETS_UPDATED, saved,
                 "Updated CEFR mix of draft version " + saved.getVersion(), before);
@@ -130,6 +133,9 @@ class ExamDefinitionCommandService {
             auditValidationFailure(caller, template, ex);
             throw ex;
         }
+        // An edit invalidates the review, so the template must be approved again.
+        template.setApprovedAt(null);
+        template.setApprovedBy(null);
         ExamDefinition saved = repository.save(template);
         auditState(caller, ExamDefinitionConstants.AUDIT_TIME_FRAME_UPDATED, saved,
                 "Updated time frame of draft version " + saved.getVersion(), before);
@@ -153,6 +159,9 @@ class ExamDefinitionCommandService {
                 ExamDefinitionActivationValidator.validateSkillWeightTotals(template);
             }
             validator.validateCatalog(template, false);
+            // An edit invalidates the review, so the template must be approved again.
+            template.setApprovedAt(null);
+            template.setApprovedBy(null);
             ExamDefinition saved = repository.save(template);
             auditState(caller, ExamDefinitionConstants.AUDIT_UPDATED, saved,
                     "Updated draft version " + saved.getVersion(), before);

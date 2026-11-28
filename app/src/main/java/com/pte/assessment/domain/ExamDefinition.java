@@ -22,8 +22,10 @@ import org.hibernate.annotations.FetchMode;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A versioned PTE scoring scheme (e.g. "PTE_Score_Template"): which task types exist,
@@ -36,6 +38,10 @@ import java.util.List;
  * see {@code ScoreTemplateAdminService#activate}) -> RETIRED. ACTIVE/RETIRED
  * are immutable once reached — enforced in the service layer, mirroring
  * {@code ExamSnapshot}'s own write-once convention, not a DB trigger.
+ *
+ * <p>Approval mark: {@code approvedAt}/{@code approvedBy} track when an ACADEMIC_MANAGER
+ * approves a template, enabling conditional activation (phase 02). The mark is cleared
+ * when the template is edited.
  */
 @Entity
 @Table(name = "exam_definitions", indexes = {
@@ -101,6 +107,14 @@ public class ExamDefinition extends BaseEntity {
     @CollectionTable(name = "exam_definition_items", joinColumns = @JoinColumn(name = "exam_definition_id"))
     @OrderBy("sequence ASC")
     private List<ExamDefinitionItem> items = new ArrayList<>();
+
+    /** When this template was approved by an ACADEMIC_MANAGER (phase 02, FR-05). Null for unapproved drafts. */
+    @Column(name = "approved_at")
+    private Instant approvedAt;
+
+    /** Who approved this template. Null for legacy templates or those approved before system change. */
+    @Column(name = "approved_by")
+    private UUID approvedBy;
 
     public void addItem(ExamDefinitionItem item) {
         items.add(item);

@@ -1,4 +1,4 @@
-package com.pte.assessment.internal.exception;
+package com.pte.assessment.internal.exception.blueprint;
 
 import com.pte.assessment.internal.constant.AssessmentConstants;
 import com.pte.shared.exception.DomainException;
