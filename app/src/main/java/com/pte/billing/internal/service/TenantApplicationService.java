@@ -25,6 +25,7 @@ import com.pte.shared.security.PlatformOperation;
 import com.pte.shared.security.PlatformOperationPolicy;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.constant.SharedConstants;
+import com.pte.tenancy.TaxCode;
 import com.pte.tenancy.TenancyService;
 import com.pte.tenancy.domain.Organization;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -77,7 +78,7 @@ public class TenantApplicationService {
         if (tenancyService.existsByCode(request.requestedCode())) {
             throw new RequestedCodeAlreadyUsedException();
         }
-        String taxCode = request.taxCode().trim();
+        String taxCode = TaxCode.normalize(request.taxCode());
         if (tenancyService.existsByTaxCode(taxCode)) {
             throw new RequestedTaxCodeAlreadyUsedException();
         }
@@ -158,11 +159,11 @@ public class TenantApplicationService {
         if (tenancyService.existsByCode(request.code())) {
             throw new RequestedCodeAlreadyUsedException();
         }
-        if (tenancyService.existsByTaxCode(request.taxCode().trim())) {
+        if (tenancyService.existsByTaxCode(TaxCode.normalize(request.taxCode()))) {
             throw new RequestedTaxCodeAlreadyUsedException();
         }
         Organization application = tenancyService.submitApplication(organizationName, request.organizationType(),
-                request.code(), request.taxCode().trim(), request.hostEmail().trim(), null);
+                request.code(), TaxCode.normalize(request.taxCode()), request.hostEmail().trim(), null);
         HostAdminCreated hostAdmin = approvePending(application, caller);
         return new DirectOnboardResponse(application.getPublicId(), application.getCode(), application.getName(),
                 hostAdmin.user().getUsername());
