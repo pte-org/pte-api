@@ -14,12 +14,15 @@ import com.pte.itembank.internal.generation.domain.JobStatus;
 import com.pte.itembank.internal.generation.domain.QuestionGenerationBatch;
 import com.pte.itembank.internal.generation.domain.QuestionGenerationJob;
 import com.pte.itembank.internal.generation.domain.QuestionGenerationJobItem;
+import com.pte.itembank.internal.generation.exception.GenerationDisabledException;
 import com.pte.itembank.internal.generation.exception.GenerationJobConflictException;
 import com.pte.itembank.internal.generation.job.GenerationQuotaGuard;
 import com.pte.itembank.internal.generation.repository.GenerationBatchRepository;
 import com.pte.itembank.internal.generation.repository.GenerationJobItemRepository;
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
 import com.pte.itembank.internal.generation.worker.GenerationCancelRequested;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.context.ApplicationEventPublisher;
@@ -52,12 +55,13 @@ public class QuestionGenerationBatchService {
     private final QuestionGenerationBatchQueryService queries;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final AiCapabilityGate aiCapabilityGate;
 
     public QuestionGenerationBatchService(BatchRequestValidator validator, GenerationJobRepository jobs,
                                           GenerationJobItemRepository items, GenerationBatchRepository batches,
                                           GenerationLimits limits, AuditLogService audit,
                                           QuestionGenerationBatchQueryService queries, GenerationQuotaGuard quota,
-                                          ApplicationEventPublisher events, Clock clock) {
+                                          ApplicationEventPublisher events, Clock clock, AiCapabilityGate aiCapabilityGate) {
         this.events = events;
         this.quota = quota;
         this.queries = queries;
@@ -68,10 +72,15 @@ public class QuestionGenerationBatchService {
         this.limits = limits;
         this.audit = audit;
         this.clock = clock;
+        this.aiCapabilityGate = aiCapabilityGate;
     }
 
     @Transactional
     public GenerationBatchResponse submit(SubmitGenerationBatchRequest request, CurrentUser caller) {
+        if (!aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION)) {
+            throw new GenerationDisabledException(QuestionGenerationConstants.AI_GENERATION_DISABLED,
+                    "AI question generation is temporarily disabled.");
+        }
         ValidatedBatch valid = validator.validate(request, caller);
 
         jobs.lockSubmissions(QuestionGenerationConstants.SUBMIT_ADVISORY_LOCK_KEY);

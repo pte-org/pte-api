@@ -61,6 +61,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -93,6 +95,7 @@ class AiScoringPipelineDatabaseTest {
      */
     private static final String CUSTOM_SPEECH_TASK = "CUSTOM_SPEECH";
     private final AnswerContentReader contentReader = mock(AnswerContentReader.class);
+    private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private AiScoringResultPersistenceService persistence;
     private AiScoringWorker worker;
 
@@ -105,9 +108,10 @@ class AiScoringPipelineDatabaseTest {
                         null, null, null, "SPEAKING", null, null, null, null, null)));
         persistence = new AiScoringResultPersistenceService(answerRepository, gateway,
                 JsonMapper.builder().build(), mock(ApplicationEventPublisher.class), null, com.pte.TestClocks.fixed());
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 java.util.List.of(), persistence, Clock.fixed(T0, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                mock(com.pte.scoring.internal.rubric.service.RubricResolver.class));
+                mock(com.pte.scoring.internal.rubric.service.RubricResolver.class), aiCapabilityGate);
     }
 
     @Test

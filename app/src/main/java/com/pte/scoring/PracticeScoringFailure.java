@@ -15,6 +15,8 @@ public enum PracticeScoringFailure {
     INVALID_PAYLOAD(false),
     /** The task type does not exist or has no score (Personal Introduction). */
     UNSUPPORTED_TASK_TYPE(false),
+    /** AI capability is disabled via platform setting; a later retry may succeed. */
+    AI_DISABLED(true),
     /** A failure outside a vendor call, or one the vendor gave no reason for. */
     INTERNAL(false);
 

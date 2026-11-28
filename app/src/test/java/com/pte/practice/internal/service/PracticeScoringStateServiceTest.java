@@ -11,6 +11,7 @@ import com.pte.practice.internal.messaging.PracticeScoringJob;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.scoring.PracticeAiEvaluation;
 import com.pte.scoring.PracticeScoringFailure;
+import com.pte.billing.BillingSettingsService;
 import com.pte.scoring.RubricScaleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +47,8 @@ class PracticeScoringStateServiceTest {
     private PracticeScoringDispatcher dispatcher;
     @Mock
     private RubricScaleService rubricScales;
+    @Mock
+    private BillingSettingsService billingSettingsService;
 
     private PracticeScoringProperties properties;
     private PracticeScoringStateService service;
@@ -53,9 +57,13 @@ class PracticeScoringStateServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(billingSettingsService.practiceScoringRateLimitPerMinute(any(Integer.class)))
+                .thenAnswer(call -> call.getArgument(0));
+        lenient().when(billingSettingsService.practiceScoringMaxRetries(any(Integer.class)))
+                .thenAnswer(call -> call.getArgument(0));
         properties = new PracticeScoringProperties();
         service = new PracticeScoringStateService(itemRepository, dispatcher, properties,
-                JsonMapper.builder().build(), rubricScales);
+                JsonMapper.builder().build(), rubricScales, billingSettingsService);
         session = new PracticeSession();
         session.setStudentPublicId(UUID.randomUUID());
         session.setTenantId(UUID.randomUUID());

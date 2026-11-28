@@ -56,6 +56,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -107,7 +108,7 @@ class SchemaViolationRescoreDatabaseTest {
                 com.pte.TestClocks.fixed());
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 List.of(new WriteEssayScorer(gemini, JSON)), persistence, Clock.fixed(T0, ZoneOffset.UTC),
-                new AiProviderProperties(), contentReader, rubricResolver);
+                new AiProviderProperties(), contentReader, rubricResolver, capability -> true);
     }
 
     @Test

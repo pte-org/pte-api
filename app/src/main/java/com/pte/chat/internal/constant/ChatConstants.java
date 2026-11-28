@@ -54,6 +54,7 @@ public final class ChatConstants {
     public static final String ERR_REQUEST_IN_FLIGHT = "CHAT_REQUEST_IN_FLIGHT";
     public static final String ERR_BUSY = "CHAT_BUSY";
     public static final String ERR_INVALID_REQUEST = "CHAT_INVALID_REQUEST";
+    public static final String ERR_AI_DISABLED = "AI_CHAT_DISABLED";
 
     /** Defaults for {@code chat.ai.retention-*}; the privacy hand-off fixes 12 months of text and 30 days of cache. */
     public static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";

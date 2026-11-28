@@ -26,6 +26,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import com.pte.shared.ai.AiCapabilityGate;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+
 /**
  * The chat stack of {@link ChatFlowHarness} (real SQL, the real {@link GeminiChatClient} over
  * HTTP to a loopback fake provider) with the pieces a load test must look at exposed: the concurrency gate,
@@ -65,10 +70,12 @@ final class ChatLoadStack implements AutoCloseable {
                 HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(), server,
                 properties, Duration.ofSeconds(10));
         gate = new ChatConcurrencyGate(properties, observability);
+        AiCapabilityGate aiGate = mock(AiCapabilityGate.class);
+        when(aiGate.isEnabled(any())).thenReturn(true);
         service = new ChatService((caller, organization) -> { }, properties,
                 new ChatQuotaService(new ChatQuotaRepository(jdbc), properties, clock, observability), gate, client,
                 new ChatUsageRecorder(new ChatUsageDailyRepository(jdbc), properties, clock, observability),
-                observability, ChatPromptTexts.builtIn());
+                observability, ChatPromptTexts.builtIn(), aiGate);
     }
 
     private void script(long latencyMs, int length) {

@@ -10,6 +10,7 @@ import com.pte.chat.internal.service.usage.ChatUsageDailyRepository;
 import com.pte.chat.internal.service.usage.ChatUsageRecorder;
 import com.pte.chat.support.ChatTestData;
 import com.pte.chat.support.FakeGeminiServer;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.chat.support.MutableClock;
 import com.pte.shared.security.CurrentUser;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -24,6 +25,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 /**
  * The real chat stack on a real Postgres with only the provider faked: real SQL, the real
@@ -61,9 +66,11 @@ final class ChatFlowHarness implements AutoCloseable {
         quota = new ChatQuotaService(new ChatQuotaRepository(jdbc), properties, clock, observability);
         ChatUsageRecorder recorder = new ChatUsageRecorder(new ChatUsageDailyRepository(jdbc), properties, clock,
                 observability);
+        AiCapabilityGate aiGate = mock(AiCapabilityGate.class);
+        when(aiGate.isEnabled(any())).thenReturn(true);
         service = new ChatService((caller, organization) -> { }, properties, quota,
                 new ChatConcurrencyGate(properties, observability), client, recorder, observability,
-                ChatPromptTexts.builtIn());
+                ChatPromptTexts.builtIn(), aiGate);
     }
 
     /** A harness whose entitlement gate lets everyone in. */

@@ -11,6 +11,7 @@ import com.pte.chat.internal.service.quota.ChatQuotaTicket;
 import com.pte.chat.internal.service.session.ChatConcurrencyGate;
 import com.pte.chat.internal.service.session.ChatConcurrencyGate.Lease;
 import com.pte.chat.internal.service.usage.ChatUsageRecorder;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.practice.PracticeEntitlementGate;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,7 @@ abstract class ChatServiceTestSupport {
     final GeminiChatClient client = mock(GeminiChatClient.class);
     final ChatUsageRecorder usageRecorder = mock(ChatUsageRecorder.class);
     final ChatObservability observability = mock(ChatObservability.class);
+    final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     final Lease studentLease = mock(Lease.class);
     final Lease slotLease = mock(Lease.class);
 
@@ -66,6 +68,7 @@ abstract class ChatServiceTestSupport {
         properties.setHistorySize(6);
         when(gate.lockStudent(STUDENT)).thenReturn(studentLease);
         when(gate.acquireSlot()).thenReturn(slotLease);
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         when(quotaService.consume(STUDENT)).thenReturn(ticket);
         when(quotaService.snapshot(ticket)).thenReturn(chargedSnapshot);
         when(quotaService.snapshot(STUDENT)).thenReturn(todaySnapshot);
@@ -75,7 +78,7 @@ abstract class ChatServiceTestSupport {
 
     ChatService newService() {
         return new ChatService(entitlementGate, properties, quotaService, gate, client, usageRecorder, observability,
-                ChatPromptTexts.builtIn());
+                ChatPromptTexts.builtIn(), aiCapabilityGate);
     }
 
     ChatSendCommand command(String message) {

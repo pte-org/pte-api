@@ -29,7 +29,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.mock;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -101,7 +105,8 @@ class PracticeAudioScorerRoutingTest {
         };
         return new PracticeAiScoringService(List.of(examScorer), List.of(audioScorer),
                 (media, ref, tenant) -> result("generic"), (text, prompt) -> result("generic"),
-                new ObjectiveScoringService(JsonMapper.builder().build()), CLOCK, properties, activeRubric());
+                new ObjectiveScoringService(JsonMapper.builder().build()), CLOCK, properties, activeRubric(),
+                capability -> true);
     }
 
     private static AiScoreResult result(String provider) {

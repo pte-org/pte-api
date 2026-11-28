@@ -19,6 +19,7 @@ import com.pte.itembank.internal.generation.repository.GenerationBatchRepository
 import com.pte.itembank.internal.generation.repository.GenerationJobItemRepository;
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
 import com.pte.itembank.internal.generation.worker.GenerationCancelRequested;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,7 @@ class QuestionGenerationJobServiceTest {
     private final GenerationTaskTypeCatalog catalog = mock(GenerationTaskTypeCatalog.class);
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private final CurrentUser admin = new CurrentUser(UUID.randomUUID(), null, List.of("PLATFORM_ADMIN"));
     private QuestionGenerationJobService service;
 
@@ -64,10 +66,11 @@ class QuestionGenerationJobServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         properties.setEnabled(true);
         GenerationLimits limits = new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties);
         service = new QuestionGenerationJobService(jobs, items, batches, catalog, properties, limits,
-                new GenerationQuotaGuard(jobs, limits, clock), events, clock);
+                new GenerationQuotaGuard(jobs, limits, clock), events, clock, aiCapabilityGate);
         when(catalog.find("MC_READING_SINGLE")).thenReturn(Optional.of(PteTaskType.MC_READING_SINGLE));
         when(jobs.saveAndFlush(any())).thenAnswer(call -> {
             QuestionGenerationJob job = call.getArgument(0);

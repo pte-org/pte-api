@@ -69,6 +69,7 @@ class ChatBeanGatingTest {
                 .withBean(Clock.class, Clock::systemUTC)
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(PracticeEntitlementGate.class, () -> mock(PracticeEntitlementGate.class))
+                .withBean(com.pte.shared.ai.AiCapabilityGate.class, () -> capability -> true)
                 .withBean(ChatPromptTexts.class, ChatPromptTexts::builtIn)
                 .withBean(NamedParameterJdbcTemplate.class, () -> mock(NamedParameterJdbcTemplate.class));
     }

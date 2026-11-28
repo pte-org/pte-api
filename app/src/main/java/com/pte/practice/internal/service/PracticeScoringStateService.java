@@ -1,5 +1,6 @@
 package com.pte.practice.internal.service;
 
+import com.pte.billing.BillingSettingsService;
 import com.pte.practice.internal.config.PracticeScoringProperties;
 import com.pte.practice.internal.constant.PracticeConstants;
 import com.pte.practice.internal.domain.PracticeSession;
@@ -13,6 +14,7 @@ import com.pte.practice.internal.messaging.PracticeScoringJob;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.service.response.PracticeFeedbackReader;
 import com.pte.practice.internal.service.response.PracticeOptionVerdictReader;
+import com.pte.practice.internal.service.response.PracticeScoringLimits;
 import com.pte.scoring.CriteriaScores;
 import com.pte.scoring.PracticeAiEvaluation;
 import com.pte.scoring.PracticeScoringFailure;
@@ -45,15 +47,17 @@ public class PracticeScoringStateService {
     private final PracticeScoringProperties properties;
     private final JsonMapper jsonMapper;
     private final RubricScaleService rubricScales;
+    private final PracticeScoringLimits limits;
 
     public PracticeScoringStateService(PracticeResponseRepository itemRepository,
             PracticeScoringDispatcher dispatcher, PracticeScoringProperties properties, JsonMapper jsonMapper,
-            RubricScaleService rubricScales) {
+            RubricScaleService rubricScales, BillingSettingsService billingSettingsService) {
         this.itemRepository = itemRepository;
         this.dispatcher = dispatcher;
         this.properties = properties;
         this.jsonMapper = jsonMapper;
         this.rubricScales = rubricScales;
+        this.limits = new PracticeScoringLimits(billingSettingsService, properties, FAILURE_TIMED_OUT);
     }
 
     /** The student asks for an answer's AI score: enforce the rate limit, mark SCORING and queue it after commit. */
@@ -121,7 +125,7 @@ public class PracticeScoringStateService {
         if (item.getScoringStatus() == PracticeScoringStatus.SCORING) {
             return resultOf(item);
         }
-        if (!isRetryable(item)) {
+        if (!limits.isRetryable(item)) {
             throw new PracticeSessionException(HttpStatus.CONFLICT,
                     PracticeConstants.PRACTICE_SCORING_RETRY_NOT_ALLOWED,
                     PracticeConstants.PRACTICE_SCORING_RETRY_NOT_ALLOWED_MESSAGE);
@@ -198,7 +202,7 @@ public class PracticeScoringStateService {
                 scored ? item.getAiFeedback() : null,
                 scored ? item.getAiTranscript() : null,
                 state == PracticeScoringStatus.FAILED ? item.getScoringFailureCode() : null,
-                isRetryable(item),
+                limits.isRetryable(item),
                 scored ? item.getAiScoredAt() : null,
                 maximaOf(criteria, item.getTaskCode()),
                 item.getStatus() == PracticeResponseStatus.ANSWERED ? item.getPromptText() : null,
@@ -219,22 +223,6 @@ public class PracticeScoringStateService {
         return item.getAiScore() != null ? item.getAiScore() : item.getObjectiveScore();
     }
 
-    private boolean isRetryable(PracticeResponse item) {
-        if (item.getScoringStatus() != PracticeScoringStatus.FAILED
-                || item.getScoringAttempts() >= 1 + properties.getMaxRetries()) {
-            return false;
-        }
-        String code = item.getScoringFailureCode();
-        if (FAILURE_TIMED_OUT.equals(code)) {
-            return true;
-        }
-        try {
-            return code != null && PracticeScoringFailure.valueOf(code).isRetryable();
-        } catch (IllegalArgumentException unknownCode) {
-            return false;
-        }
-    }
-
     private static Instant latest(Instant first, Instant second) {
         return first == null || (second != null && second.isAfter(first)) ? second : first;
     }
@@ -250,7 +238,7 @@ public class PracticeScoringStateService {
     private void requireWithinRateLimit(PracticeSession session, Instant now) {
         long recent = itemRepository.countScoringRequestsSince(session.getStudentPublicId(),
                 now.minus(RATE_LIMIT_WINDOW));
-        if (recent >= properties.getRateLimitPerMinute()) {
+        if (recent >= limits.requestsPerMinute()) {
             throw new PracticeSessionException(HttpStatus.TOO_MANY_REQUESTS,
                     PracticeConstants.PRACTICE_SCORING_RATE_LIMITED,
                     PracticeConstants.PRACTICE_SCORING_RATE_LIMITED_MESSAGE);

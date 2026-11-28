@@ -23,6 +23,8 @@ import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioScorer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,20 +71,21 @@ public class PracticeAiScoringService {
     private final Clock clock;
     private final AiProviderProperties properties;
     private final RubricResolver rubricResolver;
+    private final AiCapabilityGate aiCapabilityGate;
 
     @Autowired
     public PracticeAiScoringService(ObjectProvider<AiAnswerScorer> scorers,
             ObjectProvider<PracticeAudioScorer> audioScorers, SpeechScoringClient speechScoringClient,
             EssayScoringClient essayScoringClient, ObjectiveScoringService objectiveScoringService, Clock clock,
-            AiProviderProperties properties, RubricResolver rubricResolver) {
+            AiProviderProperties properties, RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
         this(scorers.orderedStream().toList(), audioScorers.orderedStream().toList(), speechScoringClient,
-                essayScoringClient, objectiveScoringService, clock, properties, rubricResolver);
+                essayScoringClient, objectiveScoringService, clock, properties, rubricResolver, aiCapabilityGate);
     }
 
     PracticeAiScoringService(List<AiAnswerScorer> scorers, List<PracticeAudioScorer> audioScorers,
             SpeechScoringClient speechScoringClient, EssayScoringClient essayScoringClient,
             ObjectiveScoringService objectiveScoringService, Clock clock, AiProviderProperties properties,
-            RubricResolver rubricResolver) {
+            RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
         this.scorersByTaskType = byTaskType(scorers);
         this.audioScorersByTaskType = audioByTaskType(audioScorers);
         this.speechScoringClient = speechScoringClient;
@@ -91,6 +94,7 @@ public class PracticeAiScoringService {
         this.clock = clock;
         this.properties = properties;
         this.rubricResolver = rubricResolver;
+        this.aiCapabilityGate = aiCapabilityGate;
     }
 
     /** Classifies a task type from the exam's runtime profile table; unknown codes are UNSUPPORTED. */
@@ -137,6 +141,9 @@ public class PracticeAiScoringService {
 
     private PracticeAiEvaluation scoreAi(String taskType, PracticeScoringRoute route,
             PracticeScoringRequest request) {
+        if (!aiCapabilityGate.isEnabled(AiCapability.PRACTICE_SCORING)) {
+            throw new PracticeScoringException(PracticeScoringFailure.AI_DISABLED);
+        }
         if (request.payload() == null || request.payload().isBlank()) {
             throw new PracticeScoringException(PracticeScoringFailure.INVALID_PAYLOAD);
         }
@@ -172,7 +179,8 @@ public class PracticeAiScoringService {
         AiAnswerScorer scorer = scorersByTaskType.get(request.taskType());
         if (ScoringConstants.RUBRIC_SCORED_TASK_TYPES.contains(request.taskType())) {
             if (scorer == null) {
-                throw new AiProviderException(ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
+                throw new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE,
+                        ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
             }
             return scorer.score(withActiveRubric(request));
         }
@@ -227,6 +235,7 @@ public class PracticeAiScoringService {
             case PROVIDER_AUTH_FAILED, PROVIDER_BAD_REQUEST, PROVIDER_RESPONSE_INVALID,
                     PROVIDER_CONTENT_BLOCKED -> PracticeScoringFailure.PROVIDER_REJECTED;
             case AUDIO_UNSUPPORTED, AUDIO_TOO_LONG -> PracticeScoringFailure.INVALID_PAYLOAD;
+            case AI_DISABLED -> PracticeScoringFailure.AI_DISABLED;
             case INTERNAL_ERROR -> PracticeScoringFailure.INTERNAL;
         };
     }
