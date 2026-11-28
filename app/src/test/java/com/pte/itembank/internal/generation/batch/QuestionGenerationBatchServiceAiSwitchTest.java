@@ -47,7 +47,7 @@ class QuestionGenerationBatchServiceAiSwitchTest {
             new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties);
     private final QuestionGenerationBatchService service = new QuestionGenerationBatchService(validator, jobs,
             mock(GenerationJobItemRepository.class), batches, limits, mock(AuditLogService.class),
-            mock(QuestionGenerationBatchQueryService.class), new GenerationQuotaGuard(jobs, limits, CLOCK),
+            mock(QuestionGenerationBatchQueryService.class), new GenerationQuotaGuard(jobs, limits, CLOCK, gate),
             mock(ApplicationEventPublisher.class), CLOCK, gate);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
 

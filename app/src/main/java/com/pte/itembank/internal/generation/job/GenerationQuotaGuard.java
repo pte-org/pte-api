@@ -6,6 +6,8 @@ import com.pte.itembank.internal.generation.dto.GenerationQuotaResponse;
 import com.pte.itembank.internal.generation.dto.QuotaScope;
 import com.pte.itembank.internal.generation.exception.GenerationLimitException;
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +26,11 @@ public class GenerationQuotaGuard {
     private final GenerationJobRepository jobs;
     private final GenerationLimits limits;
     private final Clock clock;
+    private final AiCapabilityGate aiCapabilityGate;
 
-    public GenerationQuotaGuard(GenerationJobRepository jobs, GenerationLimits limits, Clock clock) {
+    public GenerationQuotaGuard(GenerationJobRepository jobs, GenerationLimits limits, Clock clock,
+                                AiCapabilityGate aiCapabilityGate) {
+        this.aiCapabilityGate = aiCapabilityGate;
         this.jobs = jobs;
         this.limits = limits;
         this.clock = clock;
@@ -67,7 +72,8 @@ public class GenerationQuotaGuard {
             remaining = globalLeft;
         }
         return new GenerationQuotaResponse(used, userLimit, remaining == null ? null : remaining.intValue(),
-                scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled());
+                scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled(),
+                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION));
     }
 
     private Instant dayStart() {

@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.generation.job;
 
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.itembank.internal.generation.config.GenerationLimits;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.dto.GenerationQuotaResponse;
@@ -31,8 +32,9 @@ class GenerationQuotaGuardTest {
     private final GenerationJobRepository jobs = mock(GenerationJobRepository.class);
     private final GenerationLimits limits = mock(GenerationLimits.class);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
+    private final AiCapabilityGate gate = mock(AiCapabilityGate.class);
     private final GenerationQuotaGuard guard = new GenerationQuotaGuard(jobs, limits,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC), gate);
 
     private void limits(int user, int global, int batchCap) {
         when(limits.maxItemsPerUserPerDay()).thenReturn(user);
@@ -51,7 +53,7 @@ class GenerationQuotaGuardTest {
         used(400, 9000);
 
         assertThatCode(() -> guard.requireWithin(staff, 70)).doesNotThrowAnyException();
-        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, 500, false));
+        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, 500, false, false));
     }
 
     @Test
@@ -102,5 +104,26 @@ class GenerationQuotaGuardTest {
         used(9, 9);
 
         assertThat(guard.snapshot(staff).remaining()).isZero();
+    }
+
+    @Test
+    void generationIsReportedOnOnlyWhenBothTheDeploymentAndTheAdminSwitchAllowIt() {
+        limits(0, 0, 500);
+        used(0, 0);
+        when(limits.generationEnabled()).thenReturn(true);
+        when(gate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)).thenReturn(true);
+        assertThat(guard.snapshot(staff).generationEnabled()).isTrue();
+
+        when(gate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)).thenReturn(false);
+        assertThat(guard.snapshot(staff).generationEnabled()).isFalse();
+    }
+
+    @Test
+    void generationIsReportedOffWhileTheDeploymentFlagIsOff() {
+        limits(0, 0, 500);
+        used(0, 0);
+        when(limits.generationEnabled()).thenReturn(false);
+        when(gate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)).thenReturn(true);
+        assertThat(guard.snapshot(staff).generationEnabled()).isFalse();
     }
 }

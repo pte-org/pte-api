@@ -72,4 +72,9 @@ public class GenerationLimits {
     public boolean pictureEnabled() {
         return properties.isPictureEnabled();
     }
+
+    /** Question generation is switched on in this deployment (the admin's AI switch is checked separately). */
+    public boolean generationEnabled() {
+        return properties.isEnabled();
+    }
 }

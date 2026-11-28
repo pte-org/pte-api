@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.generation.job;
 
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.billing.BillingSettingsService;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
@@ -39,7 +40,7 @@ class QuestionGenerationQueryServiceTest {
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
     private final QuestionGenerationQueryService service = new QuestionGenerationQueryService(jobs, items, batches,
             mock(GenerationTaskTypeCatalog.class), new GenerationQuotaGuard(jobs, new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties),
-            Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC)));
+            Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC), mock(AiCapabilityGate.class)));
     private final CurrentUser admin = new CurrentUser(UUID.randomUUID(), null, List.of("PLATFORM_ADMIN"));
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
 

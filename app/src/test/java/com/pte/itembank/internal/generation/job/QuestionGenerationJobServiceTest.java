@@ -70,7 +70,7 @@ class QuestionGenerationJobServiceTest {
         properties.setEnabled(true);
         GenerationLimits limits = new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties);
         service = new QuestionGenerationJobService(jobs, items, batches, catalog, properties, limits,
-                new GenerationQuotaGuard(jobs, limits, clock), events, clock, aiCapabilityGate);
+                new GenerationQuotaGuard(jobs, limits, clock, aiCapabilityGate), events, clock, aiCapabilityGate);
         when(catalog.find("MC_READING_SINGLE")).thenReturn(Optional.of(PteTaskType.MC_READING_SINGLE));
         when(jobs.saveAndFlush(any())).thenAnswer(call -> {
             QuestionGenerationJob job = call.getArgument(0);

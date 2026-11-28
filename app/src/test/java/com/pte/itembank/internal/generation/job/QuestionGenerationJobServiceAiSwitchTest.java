@@ -57,7 +57,7 @@ class QuestionGenerationJobServiceAiSwitchTest {
         GenerationLimits limits = new GenerationLimits(
                 mock(BillingSettingsService.class, call -> call.getArgument(1)), properties);
         service = new QuestionGenerationJobService(jobs, items, mock(GenerationBatchRepository.class), catalog,
-                properties, limits, new GenerationQuotaGuard(jobs, limits, clock),
+                properties, limits, new GenerationQuotaGuard(jobs, limits, clock, gate),
                 mock(ApplicationEventPublisher.class), clock, gate);
         when(catalog.find("MC_READING_SINGLE")).thenReturn(Optional.of(PteTaskType.MC_READING_SINGLE));
         when(jobs.saveAndFlush(any())).thenAnswer(call -> {

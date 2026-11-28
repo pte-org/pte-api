@@ -69,7 +69,7 @@ class QuestionGenerationBatchServiceTest {
     private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private final QuestionGenerationBatchService service = new QuestionGenerationBatchService(validator, jobs, items,
             batches, limits, audit, queries,
-            new GenerationQuotaGuard(jobs, limits, Clock.fixed(NOW, ZoneOffset.UTC)), events,
+            new GenerationQuotaGuard(jobs, limits, Clock.fixed(NOW, ZoneOffset.UTC), aiCapabilityGate), events,
             Clock.fixed(NOW, ZoneOffset.UTC), aiCapabilityGate);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
     private final SubmitGenerationBatchRequest request = new SubmitGenerationBatchRequest("PRACTICE", List.of());
