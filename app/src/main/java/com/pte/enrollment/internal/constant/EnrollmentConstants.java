@@ -10,6 +10,7 @@ public final class EnrollmentConstants {
     public static final String PROGRAM_HAS_ACTIVE_CLASSES = "PROGRAM_HAS_ACTIVE_CLASSES";
     public static final String ORGANIZATION_NOT_FOUND = "ORGANIZATION_NOT_FOUND";
     public static final String CLASS_NOT_FOUND = "CLASS_NOT_FOUND";
+    public static final String CLASS_NOT_ACTIVE = "CLASS_NOT_ACTIVE";
     public static final String CLASS_NAME_ALREADY_USED = "CLASS_NAME_ALREADY_USED";
     public static final String CLASS_HAS_ACTIVE_MEMBERS = "CLASS_HAS_ACTIVE_MEMBERS";
     public static final String STUDENT_ALREADY_IN_CLASS = "STUDENT_ALREADY_IN_CLASS";
