@@ -17,12 +17,15 @@ import com.pte.billing.internal.repository.LicenseCodeRepository;
 import com.pte.billing.internal.repository.ServicePlanRepository;
 import com.pte.billing.internal.repository.SubscriptionRepository;
 import com.pte.billing.internal.service.subscription.SubscriptionActivationService;
+import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.security.CurrentUser;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 /** Claims a bearer for a tenant with a conditional update, then activates its plan through the shared path. */
@@ -33,21 +36,24 @@ class LicenseCodeRedeemer {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionActivationService subscriptionActivationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     LicenseCodeRedeemer(LicenseCodeRepository licenseCodeRepository, ServicePlanRepository planRepository,
             SubscriptionRepository subscriptionRepository,
             SubscriptionActivationService subscriptionActivationService,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+            ApplicationEventPublisher eventPublisher, AuditLogService auditLogService,
+            Clock clock) {
         this.licenseCodeRepository = licenseCodeRepository;
         this.planRepository = planRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.subscriptionActivationService = subscriptionActivationService;
         this.eventPublisher = eventPublisher;
+        this.auditLogService = auditLogService;
         this.clock = clock;
     }
 
-    SubscriptionActivationResponse redeem(String rawCode, UUID tenantId) {
+    SubscriptionActivationResponse redeem(String rawCode, UUID tenantId, CurrentUser caller) {
         String codeValue = LicenseCodeAccessPolicy.normalizeCode(rawCode);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
 
@@ -74,6 +80,10 @@ class LicenseCodeRedeemer {
             licenseCode.linkSubscription(subscriptionId);
         }
         licenseCodeRepository.saveAndFlush(licenseCode);
+        // Record audit after successful redemption
+        auditLogService.record(caller, BillingConstants.LICENSE_CODE_AGGREGATE,
+                String.valueOf(licenseCode.getPublicId()),
+                BillingConstants.AUDIT_LICENSE_REDEEM, BillingConstants.AUDIT_SUMMARY_LICENSE_REDEEMED);
         eventPublisher.publishEvent(new CommercialOutcomeConfirmedEvent(
                 tenantId,
                 plan.getPublicId(),

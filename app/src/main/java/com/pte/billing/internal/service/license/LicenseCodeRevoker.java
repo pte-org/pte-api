@@ -12,6 +12,8 @@ import com.pte.billing.internal.exception.license.LicenseCodeException;
 import com.pte.billing.internal.repository.LicenseCodeRepository;
 import com.pte.billing.internal.repository.SubscriptionRepository;
 import com.pte.billing.internal.service.license.LicenseRevokeScopeResolver.RevokeScope;
+import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.security.CurrentUser;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
@@ -35,6 +37,7 @@ class LicenseCodeRevoker {
     private final SubscriptionRepository subscriptionRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final LicenseRevokeScopeResolver scopeResolver;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     private final Duration revokePreviewTtl;
@@ -42,11 +45,19 @@ class LicenseCodeRevoker {
     LicenseCodeRevoker(LicenseCodeRepository licenseCodeRepository, SubscriptionRepository subscriptionRepository,
             ApplicationEventPublisher eventPublisher, LicenseRevokeScopeResolver scopeResolver,
             Duration revokePreviewTtl, Clock clock) {
+        this(licenseCodeRepository, subscriptionRepository, eventPublisher, scopeResolver, revokePreviewTtl, clock,
+                null);
+    }
+
+    LicenseCodeRevoker(LicenseCodeRepository licenseCodeRepository, SubscriptionRepository subscriptionRepository,
+            ApplicationEventPublisher eventPublisher, LicenseRevokeScopeResolver scopeResolver,
+            Duration revokePreviewTtl, Clock clock, AuditLogService auditLogService) {
         this.revokePreviewTtl = revokePreviewTtl;
         this.licenseCodeRepository = licenseCodeRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.eventPublisher = eventPublisher;
         this.scopeResolver = scopeResolver;
+        this.auditLogService = auditLogService;
         this.clock = clock;
     }
 
@@ -59,6 +70,11 @@ class LicenseCodeRevoker {
     }
 
     LicenseRevokeResponse revoke(UUID publicId, ConfirmLicenseRevokeRequest request, UUID actorId) {
+        return revoke(publicId, request, actorId, null);
+    }
+
+    LicenseRevokeResponse revoke(UUID publicId, ConfirmLicenseRevokeRequest request, UUID actorId,
+            CurrentUser caller) {
         if (request == null) {
             throw new LicenseCodeException(HttpStatus.BAD_REQUEST,
                     BillingConstants.LICENSE_CODE_REVOKE_CONFIRMATION_REQUIRED);
@@ -79,6 +95,11 @@ class LicenseCodeRevoker {
             subscriptionRepository.saveAndFlush(subscription);
         }
         licenseCodeRepository.saveAndFlush(code);
+        // Record audit after successful revocation
+        if (auditLogService != null && caller != null) {
+            auditLogService.record(caller, BillingConstants.LICENSE_CODE_AGGREGATE, publicId.toString(),
+                    BillingConstants.AUDIT_LICENSE_REVOKE, BillingConstants.AUDIT_SUMMARY_LICENSE_REVOKED + reason);
+        }
         if (subscription != null) {
             eventPublisher.publishEvent(new SubscriptionRevokedEvent(
                     subscription.getPublicId(),
