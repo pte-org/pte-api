@@ -235,13 +235,19 @@ class HostExamTemplateServiceTest {
     }
 
     @Test
-    void replaceItems_raisingResponseSecondsAboveTheBase_isRejected() {
-        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 0, 60));
-    }
+    void replaceItems_raisingTimesAboveTheBase_isTheCentresCall() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    @Test
-    void replaceItems_raisingPrepSecondsAboveTheBase_isRejected() {
-        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 10, 30));
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Longer",
+                        List.of(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 10, 60)), "CUSTOM"), host);
+
+        assertThat(response.items().get(0).prepSeconds()).isEqualTo(10);
+        assertThat(response.items().get(0).responseSeconds()).isEqualTo(60);
     }
 
     @Test

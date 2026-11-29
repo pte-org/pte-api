@@ -166,10 +166,9 @@ class ExamDefinitionValidator {
             String taskKey = logicalTaskKey(hostItem);
             ExamDefinitionItem baseItem = baseItems.get(taskKey);
             if (baseItem != null) {
+                // Times are the centre's call (a change only drops the Pearson-standard label); counts stay capped.
                 if (hostItem.getMinCount() > baseItem.getMinCount()
-                        || hostItem.getMaxCount() > baseItem.getMaxCount()
-                        || hostItem.getPrepSeconds() > baseItem.getPrepSeconds()
-                        || hostItem.getResponseSeconds() > baseItem.getResponseSeconds()) {
+                        || hostItem.getMaxCount() > baseItem.getMaxCount()) {
                     // Use taskKey (the normalized form) in the error message, not getTaskType() which may be null
                     throw new ExamDefinitionValidationException(
                             ExamDefinitionConstants.HOST_TEMPLATE_CANNOT_RAISE_LIMITS + taskKey);
