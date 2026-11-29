@@ -18,12 +18,10 @@ import java.math.BigDecimal;
 public class ChatAiProperties {
 
     private boolean enabled = false;
-    /** Legacy default for explicitly constructed clients; application.yml selects the shared provider. */
-    private String provider = ChatConstants.PROVIDER_GEMINI;
     private String apiKey = "";
     private String model = "";
-    /** The provider's address. Google's by default; a proxy or a stand-in server for staging and end-to-end checks. */
-    private String baseUrl = ChatConstants.DEFAULT_BASE_URL;
+    /** The OpenAI-compatible provider's address; application.yml points it at the AI gateway. */
+    private String baseUrl = "";
     private double temperature = 0.2;
     private int maxTokens = 800;
     private int connectTimeoutMs = 2_000;

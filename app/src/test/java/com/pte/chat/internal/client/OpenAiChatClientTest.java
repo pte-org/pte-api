@@ -1,6 +1,6 @@
 package com.pte.chat.internal.client;
 
-import com.pte.chat.support.FakeGeminiServer;
+import com.pte.chat.support.FakeChatProviderServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,11 +20,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 class OpenAiChatClientTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
-    private FakeGeminiServer server;
+    private FakeChatProviderServer server;
 
     @BeforeEach
     void startServer() throws IOException {
-        server = FakeGeminiServer.start();
+        server = FakeChatProviderServer.start();
     }
 
     @AfterEach

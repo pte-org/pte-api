@@ -1,7 +1,6 @@
 package com.pte.chat.internal.config;
 
 import com.pte.chat.internal.client.ChatAiClient;
-import com.pte.chat.internal.client.GeminiChatClient;
 import com.pte.chat.internal.client.OpenAiChatClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +27,7 @@ class ChatSharedProviderConfigTest {
                         throw new UncheckedIOException(ex);
                     }
                 })
-                .withUserConfiguration(ChatAiConfig.class, ChatGeminiConfig.class, ChatOpenAiConfig.class)
+                .withUserConfiguration(ChatAiConfig.class, ChatOpenAiConfig.class)
                 .withBean(JsonMapper.class, () -> JsonMapper.builder().build());
     }
 
@@ -40,7 +39,7 @@ class ChatSharedProviderConfigTest {
                 "CHAT_AI_GEMINI_API_KEY=obsolete-key", "CHAT_AI_MODEL=obsolete-model")
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(ChatAiClient.class)
-                            .hasSingleBean(OpenAiChatClient.class).doesNotHaveBean(GeminiChatClient.class);
+                            .hasSingleBean(OpenAiChatClient.class);
                     ChatAiProperties properties = context.getBean(ChatAiProperties.class);
                     assertThat(properties.getApiKey()).isEqualTo("fake-shared-key");
                     assertThat(properties.getBaseUrl()).isEqualTo("http://localhost:9999/v1");

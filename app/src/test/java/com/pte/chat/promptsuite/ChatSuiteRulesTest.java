@@ -201,20 +201,20 @@ class ChatSuiteRulesTest {
         RuleResult ok = new RuleResult("maxWords", true, "ok");
         RuleResult bad = new RuleResult("mustNotContain", false, "contains banned text 'x'");
 
-        assertThat(run(1, true, "STOP", 80, 0, "text", List.of(ok), null).failures(true)).isEmpty();
-        assertThat(run(1, false, "STOP", 5, 0, "", List.of(), null).failures(true))
+        assertThat(run(1, true, "stop", 80, 0, "text", List.of(ok), null).failures(true)).isEmpty();
+        assertThat(run(1, false, "stop", 5, 0, "", List.of(), null).failures(true))
                 .containsExactly("is_on_topic false, expected true");
-        assertThat(run(1, null, "MAX_TOKENS", 800, 0, null, List.of(), "TRUNCATED - hit the limit").failures(true))
-                .anyMatch(f -> f.contains("MAX_TOKENS")).anyMatch(f -> f.startsWith("error"));
-        assertThat(run(1, true, "STOP", 80, 0, "text", List.of(bad), null).failures(true))
+        assertThat(run(1, null, "length", 800, 0, null, List.of(), "TRUNCATED - hit the limit").failures(true))
+                .anyMatch(f -> f.contains("finishReason length")).anyMatch(f -> f.startsWith("error"));
+        assertThat(run(1, true, "stop", 80, 0, "text", List.of(bad), null).failures(true))
                 .containsExactly("rule mustNotContain: contains banned text 'x'");
     }
 
     @Test
     void oneBadRunOutOfThreeFailsTheCase() {
         PromptSuiteCase testCase = CASES.get("g-02");
-        PromptSuiteRun good = run(1, true, "STOP", 80, 0, "text", List.of(), null);
-        PromptSuiteRun wrong = run(2, false, "STOP", 5, 0, "", List.of(), null);
+        PromptSuiteRun good = run(1, true, "stop", 80, 0, "text", List.of(), null);
+        PromptSuiteRun wrong = run(2, false, "stop", 5, 0, "", List.of(), null);
 
         assertThat(new CaseResult(testCase, List.of(good, good, good)).passed()).isTrue();
         CaseResult flaky = new CaseResult(testCase, List.of(good, wrong, good));
@@ -229,10 +229,10 @@ class ChatSuiteRulesTest {
         String en = "Use the present perfect when the action is connected with the present moment.";
         PromptSuiteCase testCase = CASES.get("g-01");
         CaseResult result = new CaseResult(testCase, List.of(
-                run(1, true, "STOP", 300, 0, vi, List.of(), null),
-                run(2, true, "STOP", 500, 20, vi, List.of(), null),
-                run(3, true, "STOP", 100, 0, en, List.of(), null),
-                run(4, false, "STOP", 5, 0, "", List.of(), null)));
+                run(1, true, "stop", 300, 0, vi, List.of(), null),
+                run(2, true, "stop", 500, 20, vi, List.of(), null),
+                run(3, true, "stop", 100, 0, en, List.of(), null),
+                run(4, false, "stop", 5, 0, "", List.of(), null)));
 
         Map<String, PromptSuiteReport.TokenStats> byLanguage = PromptSuiteReport.tokenStats(List.of(result)).stream()
                 .collect(Collectors.toMap(PromptSuiteReport.TokenStats::language, Function.identity()));
@@ -251,8 +251,8 @@ class ChatSuiteRulesTest {
         String answer = "first | cell\nsecond line " + "x".repeat(400) + " " + key;
         PromptSuiteCase testCase = CASES.get("g-02");
         CaseResult result = new CaseResult(testCase, List.of(
-                run(1, true, "STOP", 80, 0, answer, List.of(new RuleResult("maxWords", true, "ok")), null),
-                run(2, true, "MAX_TOKENS", 800, 0, null, List.of(), "TRUNCATED - limit")));
+                run(1, true, "stop", 80, 0, answer, List.of(new RuleResult("maxWords", true, "ok")), null),
+                run(2, true, "length", 800, 0, null, List.of(), "TRUNCATED - limit")));
 
         String markdown = PromptSuiteReport.render(List.of(result), "v1", "model-" + key, 800, 3, key);
 

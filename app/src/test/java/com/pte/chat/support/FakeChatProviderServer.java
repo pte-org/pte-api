@@ -17,11 +17,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Loopback stand-in for the Gemini API used by the chat client tests: records every request (method, path,
+ * Loopback stand-in for the chat provider (OpenAI-compatible) used by the chat tests: records every request (method, path,
  * headers, body), counts them, and answers with the next scripted response. Binds 127.0.0.1 on an ephemeral
  * port, so no test ever reaches the real provider or needs a real key.
  */
-public final class FakeGeminiServer implements AutoCloseable {
+public final class FakeChatProviderServer implements AutoCloseable {
 
     public record RecordedRequest(String method, URI uri, Map<String, List<String>> headers, String body) {
 
@@ -45,7 +45,7 @@ public final class FakeGeminiServer implements AutoCloseable {
     private final AtomicInteger requestCount = new AtomicInteger();
     private final Queue<Scripted> responses = new ConcurrentLinkedQueue<>();
 
-    private FakeGeminiServer() throws IOException {
+    private FakeChatProviderServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -78,8 +78,8 @@ public final class FakeGeminiServer implements AutoCloseable {
         server.start();
     }
 
-    public static FakeGeminiServer start() throws IOException {
-        return new FakeGeminiServer();
+    public static FakeChatProviderServer start() throws IOException {
+        return new FakeChatProviderServer();
     }
 
     /** Base URI of the fake, without a trailing slash or any path. */

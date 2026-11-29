@@ -17,7 +17,6 @@ import java.time.Duration;
 public class ChatOpenAiConfig {
 
     @Bean
-    @ConditionalOnProperty(name = ChatConstants.PROPERTY_PROVIDER, havingValue = ChatConstants.PROVIDER_OPENAI_COMPATIBLE)
     OpenAiChatClient openAiChatClient(ChatAiProperties properties, JsonMapper jsonMapper) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)

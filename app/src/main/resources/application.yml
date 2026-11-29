@@ -72,7 +72,6 @@ practice:
 chat:
   ai:
     enabled: ${CHAT_AI_ENABLED:false}
-    provider: openai-compatible
     api-key: ${itembank.generation.llm.api-key:}
     model: ${itembank.generation.llm.generator-model:Capstone}
     base-url: ${itembank.generation.llm.base-url:}

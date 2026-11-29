@@ -3,7 +3,7 @@ package com.pte.chat.internal.service;
 import com.pte.chat.internal.exception.ChatBusyException;
 import com.pte.chat.internal.exception.ChatQuotaExceededException;
 import com.pte.chat.internal.prompt.ChatPrompts;
-import com.pte.chat.support.GeminiResponses;
+import com.pte.chat.support.ChatProviderResponses;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 /**
  * The send flow end to end on the real schema: what is counted, what the quota says and what the provider is
- * given as history. Only the Gemini HTTP endpoint is faked. Nothing a student wrote is stored, which the last
+ * given as history. Only the provider HTTP endpoint is faked. Nothing a student wrote is stored, which the last
  * test checks by looking at every table the chat module owns.
  */
 @Testcontainers(disabledWithoutDocker = true)
@@ -35,7 +35,7 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     @Test
     void anOnTopicAnswerIsCountedAndOneMessageIsCharged() throws IOException {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.onTopic("Use **has/have** + V3."));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("Use **has/have** + V3."));
 
         ChatReply reply = h.send(alice, "  How do I use the present perfect?  ");
 
@@ -52,13 +52,13 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
         assertThat(total).containsEntry("messages", 1L).containsEntry("ok", 1L).containsEntry("refused", 0L)
                 .containsEntry("failed", 0L).containsEntry("tokens_in", 11L).containsEntry("tokens_out", 22L);
         assertThat(data.dailyRows()).singleElement()
-                .satisfies(row -> assertThat(row.get("model")).isEqualTo(GeminiResponses.SERVED_MODEL));
+                .satisfies(row -> assertThat(row.get("model")).isEqualTo(ChatProviderResponses.SERVED_MODEL));
     }
 
     @Test
     void anOffTopicQuestionIsChargedAndCountedAsRefused() throws IOException {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.offTopic());
+        h.server.enqueue(200, ChatProviderResponses.offTopic());
 
         ChatReply reply = h.send(alice, "What is the capital of France?");
 
@@ -87,36 +87,39 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     @Test
     void theEarlierTurnsOfTheRequestReachTheProviderOldestFirstFollowedByTheNewQuestion() throws Exception {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.onTopic("fine"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("fine"));
         List<ChatHistoryEntry> history = List.of(new ChatHistoryEntry("user", "question one"),
                 new ChatHistoryEntry("assistant", "answer one"), new ChatHistoryEntry("user", "question two"),
                 new ChatHistoryEntry("assistant", "answer two"));
 
         h.service.send(ChatFlowHarness.student(alice), new ChatSendCommand("final question", null, "en", null, history));
 
-        JsonNode contents = JSON.readTree(h.server.requests().getLast().body()).path("contents");
+        JsonNode messages = JSON.readTree(h.server.requests().getLast().body()).path("messages");
         List<String> roles = new ArrayList<>();
         List<String> texts = new ArrayList<>();
-        for (JsonNode turn : contents) {
+        for (JsonNode turn : messages) {
             roles.add(turn.path("role").asString());
-            texts.add(turn.path("parts").path(0).path("text").asString());
+            if (!"system".equals(turn.path("role").asString())) {
+                texts.add(turn.path("content").asString());
+            }
         }
-        assertThat(roles).containsExactly("user", "model", "user", "model", "user");
+        assertThat(roles).containsExactly("system", "user", "assistant", "user", "assistant", "user");
         assertThat(texts).containsExactly("question one", "answer one", "question two", "answer two", "final question");
     }
 
     @Test
     void aQuestionWithoutHistoryIsSentAloneAndTheServerRemembersNothingBetweenMessages() throws Exception {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.onTopic("one"));
-        h.server.enqueue(200, GeminiResponses.onTopic("two"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("one"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("two"));
 
         h.send(alice, "first question");
         h.send(alice, "second question");
 
-        JsonNode second = JSON.readTree(h.server.requests().getLast().body()).path("contents");
-        assertThat(second.size()).isEqualTo(1);
-        assertThat(second.get(0).path("role").asString()).isEqualTo("user");
+        JsonNode second = JSON.readTree(h.server.requests().getLast().body()).path("messages");
+        assertThat(second.size()).isEqualTo(2);
+        assertThat(second.get(0).path("role").asString()).isEqualTo("system");
+        assertThat(second.get(1).path("role").asString()).isEqualTo("user");
         assertThat(h.server.requests().getLast().body()).doesNotContain("first question");
     }
 
@@ -139,8 +142,8 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     @Test
     void anExhaustedQuotaIs429WithTheResetTimeAndCountsNothing() throws IOException {
         ChatFlowHarness h = start(p -> p.setDailyLimit(2));
-        h.server.enqueue(200, GeminiResponses.onTopic("one"));
-        h.server.enqueue(200, GeminiResponses.onTopic("two"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("one"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("two"));
         h.send(alice, "first");
         h.send(alice, "second");
 
@@ -162,7 +165,7 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     void aRefundedProviderFailureGivesTheSlotBackSoTheStudentCanAskAgain() throws IOException {
         ChatFlowHarness h = start(p -> p.setDailyLimit(1));
         h.server.enqueue(500, "");
-        h.server.enqueue(200, GeminiResponses.onTopic("now on topic"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("now on topic"));
         assertThatThrownBy(() -> h.send(alice, "provider fails")).isInstanceOf(ChatBusyException.class);
 
         ChatReply reply = h.send(alice, "on topic");
@@ -174,7 +177,7 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     @Test
     void anOffTopicMessageKeepsItsSlotSoTheLimitIsReachedAndTheNextQuestionIsRejected() throws IOException {
         ChatFlowHarness h = start(p -> p.setDailyLimit(1));
-        h.server.enqueue(200, GeminiResponses.offTopic());
+        h.server.enqueue(200, ChatProviderResponses.offTopic());
         h.send(alice, "off topic");
 
         assertThatThrownBy(() -> h.send(alice, "on topic")).isInstanceOf(ChatQuotaExceededException.class);
@@ -192,8 +195,8 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
             assertThat(fresh.limit()).isEqualTo(20);
             assertThat(fresh.resetAt()).isEqualTo(DAY_RESET);
         });
-        h.server.enqueue(200, GeminiResponses.onTopic("one"));
-        h.server.enqueue(200, GeminiResponses.onTopic("two"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("one"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("two"));
         h.send(alice, "first");
         h.send(alice, "second");
 
@@ -209,7 +212,7 @@ class ChatServiceFlowPostgresTest extends ChatFlowPostgresBase {
     @Test
     void afterAConversationNoTableHoldsWhatTheStudentAskedOrWasAnswered() throws IOException {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.onTopic("A DISTINCTIVE ANSWER TEXT"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("A DISTINCTIVE ANSWER TEXT"));
         List<ChatHistoryEntry> history = List.of(new ChatHistoryEntry("user", "A DISTINCTIVE EARLIER QUESTION"),
                 new ChatHistoryEntry("assistant", "A DISTINCTIVE EARLIER ANSWER"));
 

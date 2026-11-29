@@ -8,7 +8,8 @@ public record PromptSuiteRun(int run, Boolean onTopic, String finishReason, int 
                              int tokensThinking, long latencyMs, List<PromptSuiteRules.RuleResult> rules,
                              String answer, String error) {
 
-    public static final String FINISH_MAX_TOKENS = "MAX_TOKENS";
+    /** The OpenAI-compatible finish reason of an answer cut off by the token cap. */
+    public static final String FINISH_MAX_TOKENS = "length";
 
     public boolean hitMaxTokens() {
         return FINISH_MAX_TOKENS.equals(finishReason);
@@ -21,7 +22,7 @@ public record PromptSuiteRun(int run, Boolean onTopic, String finishReason, int 
             failures.add("error: " + error);
         }
         if (hitMaxTokens()) {
-            failures.add("finishReason MAX_TOKENS");
+            failures.add("finishReason " + FINISH_MAX_TOKENS);
         }
         if (error == null && !Boolean.valueOf(expectedOnTopic).equals(onTopic)) {
             failures.add("is_on_topic " + onTopic + ", expected " + expectedOnTopic);

@@ -4,7 +4,7 @@ import com.pte.chat.internal.client.ChatAiAnswer;
 import com.pte.chat.internal.client.ChatAiException;
 import com.pte.chat.internal.client.ChatAiFailureReason;
 import com.pte.chat.internal.client.ChatAiUsage;
-import com.pte.chat.internal.client.GeminiChatClient;
+import com.pte.chat.internal.client.OpenAiChatClient;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.config.LiveChatClientFactory;
 import com.pte.chat.internal.prompt.ChatPrompts;
@@ -28,37 +28,39 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 /**
- * OPT-IN live prompt suite: calls the REAL Gemini API (costs money, needs a key). It is skipped unless both
- * {@code CHAT_AI_LIVE_API_KEY} and {@code CHAT_AI_LIVE_MODEL} are set, so it never runs in CI or in the default
+ * OPT-IN live prompt suite: calls the REAL AI gateway (costs money, needs a key). It is skipped unless
+ * {@code CHAT_AI_LIVE_API_KEY}, {@code CHAT_AI_LIVE_MODEL} and {@code CHAT_AI_LIVE_BASE_URL} are set, so it never runs in CI or in the default
  * {@code ./mvnw test}. It uses only the fake text of {@code chat/prompt-suite-v1.json}, never student data.
  *
  * <h3>How to run</h3>
  * Set a budget alert first, then from the {@code pte-api} directory (bash):
  * <pre>
- * CHAT_AI_LIVE_API_KEY='&lt;your key&gt;' CHAT_AI_LIVE_MODEL='gemini-2.5-flash-lite' \
+ * CHAT_AI_LIVE_API_KEY='&lt;your key&gt;' CHAT_AI_LIVE_MODEL='Capstone' CHAT_AI_LIVE_BASE_URL='&lt;gateway url&gt;' \
  *   ./mvnw -pl app test -Dtest=ChatPromptSuiteLiveTest -Dsurefire.failIfNoSpecifiedTests=false
  * </pre>
  * PowerShell:
  * <pre>
- * $env:CHAT_AI_LIVE_API_KEY='&lt;your key&gt;'; $env:CHAT_AI_LIVE_MODEL='gemini-2.5-flash-lite'
+ * $env:CHAT_AI_LIVE_API_KEY='&lt;your key&gt;'; $env:CHAT_AI_LIVE_MODEL='Capstone'; $env:CHAT_AI_LIVE_BASE_URL='&lt;gateway url&gt;'
  * ./mvnw -pl app test '-Dtest=ChatPromptSuiteLiveTest' '-Dsurefire.failIfNoSpecifiedTests=false'
  * </pre>
  * Optional: {@code CHAT_AI_LIVE_SLEEP_MS} (pause before each call, default 4500, keeps a 15 requests/minute
  * tier happy) and {@code CHAT_AI_LIVE_GROUPS} (for example {@code a,b} to run only some groups; the report then
- * covers only those). The model must start with {@code gemini-2.5-flash-lite}, the same guard as production.
+ * covers only those).
  *
  * <p>Every case runs 3 times with {@code ChatPrompts.systemInstruction()} and the production client. A case
- * fails if any run differs from {@code expectedOnTopic}, ends in MAX_TOKENS, errors, or breaks a machine rule;
+ * fails if any run differs from {@code expectedOnTopic}, hits the token cap, errors, or breaks a machine rule;
  * the rules are never relaxed here. There is no retry: a provider error also fails the run. The key is never
  * printed or written. Output: {@code target/chat-prompt-suite-report.md} (open it and review the hard
  * criteria by eye, see its last section).
  */
 @EnabledIfEnvironmentVariable(named = ChatPromptSuiteLiveTest.ENV_KEY, matches = ".+")
 @EnabledIfEnvironmentVariable(named = ChatPromptSuiteLiveTest.ENV_MODEL, matches = ".+")
+@EnabledIfEnvironmentVariable(named = ChatPromptSuiteLiveTest.ENV_BASE_URL, matches = ".+")
 class ChatPromptSuiteLiveTest {
 
     static final String ENV_KEY = "CHAT_AI_LIVE_API_KEY";
     static final String ENV_MODEL = "CHAT_AI_LIVE_MODEL";
+    static final String ENV_BASE_URL = "CHAT_AI_LIVE_BASE_URL";
     private static final String ENV_SLEEP = "CHAT_AI_LIVE_SLEEP_MS";
     private static final String ENV_GROUPS = "CHAT_AI_LIVE_GROUPS";
     private static final long DEFAULT_SLEEP_MS = 4_500;
@@ -69,13 +71,14 @@ class ChatPromptSuiteLiveTest {
     private static volatile String abortReason;
     private static volatile ChatAiProperties usedProperties;
 
-    private GeminiChatClient client;
+    private OpenAiChatClient client;
     private ChatAiProperties properties;
     private boolean firstCall = true;
 
     @TestFactory
     Stream<DynamicTest> everyCaseRunsThreeTimesAndEveryRunMustPass() {
-        properties = LiveChatClientFactory.properties(System.getenv(ENV_KEY), System.getenv(ENV_MODEL));
+        properties = LiveChatClientFactory.properties(System.getenv(ENV_KEY), System.getenv(ENV_MODEL),
+                System.getenv(ENV_BASE_URL));
         usedProperties = properties;
         client = LiveChatClientFactory.create(properties);
         Set<String> groups = selectedGroups();

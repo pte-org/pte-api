@@ -1,9 +1,9 @@
 package com.pte.chat;
 
-import com.pte.chat.internal.client.GeminiChatClient;
+import com.pte.chat.internal.client.OpenAiChatClient;
 import com.pte.chat.internal.config.ChatAiConfig;
 import com.pte.chat.internal.config.ChatAiProperties;
-import com.pte.chat.internal.config.ChatGeminiConfig;
+import com.pte.chat.internal.config.ChatOpenAiConfig;
 import com.pte.chat.internal.constant.ChatConstants;
 import com.pte.chat.internal.controller.ChatController;
 import com.pte.chat.internal.controller.ChatAdminUsageController;
@@ -59,7 +59,7 @@ class ChatBeanGatingTest {
     private static ApplicationContextRunner runner() {
         return new ApplicationContextRunner()
                 .withUserConfiguration(GATED_BEANS.toArray(Class<?>[]::new))
-                .withUserConfiguration(ChatAiConfig.class, ChatGeminiConfig.class);
+                .withUserConfiguration(ChatAiConfig.class, ChatOpenAiConfig.class);
     }
 
     /** Everything the chat beans lean on from the rest of the application, as inert stand-ins. */
@@ -100,7 +100,7 @@ class ChatBeanGatingTest {
             for (Class<?> type : GATED_BEANS) {
                 assertThat(context).as(type.getSimpleName()).doesNotHaveBean(type);
             }
-            assertThat(context).doesNotHaveBean(GeminiChatClient.class);
+            assertThat(context).doesNotHaveBean(OpenAiChatClient.class);
             assertThat(context).doesNotHaveBean(ChatAiProperties.class);
         });
     }
@@ -126,8 +126,8 @@ class ChatBeanGatingTest {
 
     @Test
     void withTheSwitchOnEveryGatedBeanExistsExactlyOnce() {
-        withCollaborators(runner()).withPropertyValues("chat.ai.enabled=true", "chat.ai.api-key=AIza-dummy-key_1",
-                "chat.ai.model=gemini-2.5-flash-lite").run(context -> {
+        withCollaborators(runner()).withPropertyValues("chat.ai.enabled=true", "chat.ai.api-key=gateway-dummy-key_1",
+                "chat.ai.base-url=https://gateway.example/v1", "chat.ai.model=Capstone").run(context -> {
             assertThat(context).hasNotFailed();
             for (Class<?> type : GATED_BEANS) {
                 assertThat(context).as(type.getSimpleName()).hasSingleBean(type);
