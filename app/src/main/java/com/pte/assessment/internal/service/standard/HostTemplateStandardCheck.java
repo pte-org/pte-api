@@ -44,10 +44,17 @@ public final class HostTemplateStandardCheck {
         if (base.timeFrame() != null) {
             PartTimeReport.of(ExamTimeModel.partRanges(host.items(), stimulusBeforeTimerSeconds), base.timeFrame())
                     .stream().filter(part -> Boolean.FALSE.equals(part.canFitFrame()))
+                    // Reading and Listening with a part time set are timed as a whole, not fitted to a window.
+                    .filter(part -> !hasPartTime(host, part.part()))
                     .map(PartTimeFeasibilityResponse::part)
                     .forEach(part -> deviations.add(TIME_FRAME_INFEASIBLE + part));
         }
         return new StandardCheckResult(deviations.isEmpty(), List.copyOf(deviations));
+    }
+
+    private static boolean hasPartTime(ExamDefinitionResponse host, String part) {
+        return ("READING".equals(part) && host.readingSeconds() != null)
+                || ("LISTENING".equals(part) && host.listeningSeconds() != null);
     }
 
     private static void compareItem(ExamDefinitionItemResponse base, ExamDefinitionItemResponse host,

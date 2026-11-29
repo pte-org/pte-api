@@ -21,6 +21,7 @@ import com.pte.scoring.internal.vendor.AiJobBudget;
 import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
+import com.pte.scoring.internal.vendor.FeedbackLanguage;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
 import com.pte.shared.ai.AiCapability;
@@ -152,8 +153,8 @@ public class PracticeAiScoringService {
                 request.minWordCount(), request.maxWordCount(), request.tenantId());
         AiScoreResult result;
         try {
-            result = AiJobBudget.run(clock, Duration.ofMillis(properties.getJobBudgetMs()),
-                    () -> callVendor(route, aiRequest));
+            result = FeedbackLanguage.with(request.feedbackLanguage(), () -> AiJobBudget.run(clock,
+                    Duration.ofMillis(properties.getJobBudgetMs()), () -> callVendor(route, aiRequest)));
         } catch (AiProviderException exception) {
             log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getReason());
             throw new PracticeScoringException(failureOf(exception.getReason()), exception);

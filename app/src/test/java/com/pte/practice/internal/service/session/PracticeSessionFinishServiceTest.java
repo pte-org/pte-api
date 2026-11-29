@@ -5,6 +5,7 @@ import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
+import com.pte.practice.internal.domain.enums.PracticeTimingMode;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
 import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
@@ -76,12 +77,25 @@ class PracticeSessionFinishServiceTest {
     }
 
     @Test
-    void leavesAMockTestToItsOwnFlow() {
+    void leavesATimedMockTestToItsClock() {
         PracticeSession session = session(PracticeSessionStatus.IN_PROGRESS, PracticeSessionKind.MOCK_TEST);
+        session.setTimingMode(PracticeTimingMode.TIMED);
         when(items.itemsFor(session)).thenReturn(List.of(item(PracticeResponseStatus.ANSWERED)));
 
         assertThat(service.finish(sessionId, caller)).isFalse();
         assertThat(session.getStatus()).isEqualTo(PracticeSessionStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void submitsAnUntimedMockTestEarly_skippingTheQuestionsNotDone() {
+        PracticeSession session = session(PracticeSessionStatus.IN_PROGRESS, PracticeSessionKind.MOCK_TEST);
+        session.setTimingMode(PracticeTimingMode.UNTIMED);
+        PracticeResponse pending = item(PracticeResponseStatus.PENDING);
+        when(items.itemsFor(session)).thenReturn(List.of(item(PracticeResponseStatus.ANSWERED), pending));
+
+        assertThat(service.finish(sessionId, caller)).isTrue();
+        verify(items).skip(pending, NOW);
+        assertThat(session.getStatus()).isEqualTo(PracticeSessionStatus.COMPLETED);
     }
 
     @Test

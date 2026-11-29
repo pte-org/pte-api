@@ -1,5 +1,6 @@
 package com.pte.attempt.internal.service;
 
+import com.pte.assessment.dto.response.ExamPartTimesResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
 import com.pte.attempt.domain.ExamAttempt;
 import com.pte.attempt.internal.constant.AttemptConstants;
@@ -69,6 +70,11 @@ public class ExamContentService {
     /** Header of the exam version, used before an attempt exists to read its definition and version. */
     public SnapshotContentResponse header(UUID examVersionPublicId) {
         return loader.content(examVersionPublicId);
+    }
+
+    /** Reading and Listening part times of the template {@code content} was built from. */
+    public ExamPartTimesResponse partTimes(SnapshotContentResponse content) {
+        return loader.partTimes(content.examDefinitionPublicId());
     }
 
     /** Loads the exam for a starting attempt and warms the cache so the first task read is already a hit. */

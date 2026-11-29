@@ -235,13 +235,19 @@ class HostExamTemplateServiceTest {
     }
 
     @Test
-    void replaceItems_raisingResponseSecondsAboveTheBase_isRejected() {
-        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 0, 60));
-    }
+    void replaceItems_raisingTimesAboveTheBase_isTheCentresCall() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-    @Test
-    void replaceItems_raisingPrepSecondsAboveTheBase_isRejected() {
-        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 10, 30));
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Longer",
+                        List.of(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 10, 60)), "CUSTOM"), host);
+
+        assertThat(response.items().get(0).prepSeconds()).isEqualTo(10);
+        assertThat(response.items().get(0).responseSeconds()).isEqualTo(60);
     }
 
     @Test
@@ -302,6 +308,8 @@ class HostExamTemplateServiceTest {
     /** The platform default: one scored task type per section, every skill totalling 100. */
     private ExamDefinition defaultTemplate() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode("DEFAULT");
         template.setVersion(1);
@@ -317,6 +325,8 @@ class HostExamTemplateServiceTest {
 
     private ExamDefinition hostTemplate(ExamDefinition base, ExamDefinitionStatus status, String code) {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode(code);
         template.setVersion(1);

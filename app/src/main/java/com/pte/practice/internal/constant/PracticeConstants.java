@@ -189,6 +189,20 @@ public final class PracticeConstants {
 
     public static final int ENTITLEMENT_REFRESH_SECONDS = 300;
 
+    /** Why a written answer got its Form score; shown to the student beside the other criteria. */
+    public static final String FORM_REASON_MET = "Form is met: %d words.";
+    public static final String FORM_REASON_MET_ONE_SENTENCE = "Form is met: %d words in one sentence.";
+    public static final String FORM_REASON_ALL_CAPS =
+            "Form is 0 because the response is written entirely in capital letters. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_NO_PUNCTUATION =
+            "Form is 0 because the response has no punctuation. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_BULLETS = "Form is 0 because the response is only bullet points or very "
+            + "short sentences. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_NOT_ONE_SENTENCE = "Form is 0 because the response must be one single "
+            + "sentence, but it has %d sentences. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_LENGTH =
+            "Form is 0 because the response has %d words, outside the allowed length. A Form of 0 makes the whole score 0.";
+
     private PracticeConstants() {
     }
     public static final String OPERATION_KEY_FORMAT = "%s:%s:%s";

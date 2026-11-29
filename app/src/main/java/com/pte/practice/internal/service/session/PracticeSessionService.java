@@ -203,9 +203,17 @@ public class PracticeSessionService {
     /** Re-submits a FAILED AI item (at most the configured retries); a SCORED item is final. */
     @Transactional
     public PracticeItemResultResponse retryScoring(UUID publicId, UUID itemPublicId, CurrentUser caller) {
+        return retryScoring(publicId, itemPublicId, caller, null);
+    }
+
+    /** As {@link #retryScoring(UUID, UUID, CurrentUser)}, with the feedback written in {@code language}. */
+    @Transactional
+    public PracticeItemResultResponse retryScoring(UUID publicId, UUID itemPublicId, CurrentUser caller,
+            String language) {
         PracticeSession session = stateGuard.findOwnedForUpdate(publicId, caller.userId());
         entitlementService.assertUnlocked(caller, session.getTenantId());
         PracticeResponse item = itemService.findForUpdate(session, itemPublicId);
+        item.requestFeedbackIn(language);
         return itemService.retryScoring(session, item, clock.instant());
     }
 

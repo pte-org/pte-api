@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.itembank.PromptTexts;
+import com.pte.scoring.internal.vendor.FeedbackLanguage;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +58,36 @@ class StoredPromptModelClientTest {
 
         assertThat(client.generate(request(null)).prompt()).isNull();
         verifyNoInteractions(prompts);
+    }
+
+    @Test
+    void theStudentsFeedbackLanguageFollowsTheStoredPrompt_andWinsOverTheLanguageItNames() {
+        when(prompts.active(PromptTexts.SCORING_CATEGORY, "WRITE_ESSAY")).thenReturn(Optional.of(
+                new PromptTexts.ActivePrompt("Write the feedback in Vietnamese.", 3, UUID.randomUUID())));
+        when(vendor.generate(any())).thenReturn(response());
+
+        FeedbackLanguage.with("en", () -> client.generate(request("WRITE_ESSAY")));
+
+        ArgumentCaptor<GeminiRequest> sent = ArgumentCaptor.forClass(GeminiRequest.class);
+        verify(vendor).generate(sent.capture());
+        assertThat(sent.getValue().systemInstruction())
+                .startsWith("Write the feedback in Vietnamese.")
+                .endsWith("whatever language is named above. Keep each evidence quote exactly as the candidate "
+                        + "said or wrote it, and keep the transcript verbatim.")
+                .contains("in English");
+    }
+
+    @Test
+    void aCallWithoutAPromptKeyGetsTheLanguageToo_andNothingIsAddedOutsideAPracticeCall() {
+        when(vendor.generate(any())).thenReturn(response());
+
+        FeedbackLanguage.with("vi", () -> client.generate(request(null)));
+        client.generate(request(null));
+
+        ArgumentCaptor<GeminiRequest> sent = ArgumentCaptor.forClass(GeminiRequest.class);
+        verify(vendor, org.mockito.Mockito.times(2)).generate(sent.capture());
+        assertThat(sent.getAllValues().get(0).systemInstruction()).contains("in Vietnamese");
+        assertThat(sent.getAllValues().get(1).systemInstruction()).isEqualTo("catalog text");
     }
 
     private static GeminiRequest request(String key) {

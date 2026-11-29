@@ -65,6 +65,13 @@ public class PracticeScoringRequestService {
     /** "Chấm điểm" on one answer of a task or skill session. */
     @Transactional
     public PracticeItemResultResponse requestItem(UUID sessionPublicId, UUID itemPublicId, CurrentUser caller) {
+        return requestItem(sessionPublicId, itemPublicId, caller, null);
+    }
+
+    /** As {@link #requestItem(UUID, UUID, CurrentUser)}, with the feedback written in {@code language} ("vi"/"en"). */
+    @Transactional
+    public PracticeItemResultResponse requestItem(UUID sessionPublicId, UUID itemPublicId, CurrentUser caller,
+            String language) {
         PracticeSession session = ownedForUpdate(sessionPublicId, caller);
         entitlementService.assertUnlocked(caller, session.getTenantId());
         if (session.effectiveKind() == PracticeSessionKind.MOCK_TEST) {
@@ -76,6 +83,7 @@ public class PracticeScoringRequestService {
         if (!isAiAnswer(item)) {
             throw notAvailable();
         }
+        item.requestFeedbackIn(language);
         return switch (item.getScoringStatus()) {
             case NONE -> {
                 scoringStateService.startScoring(session, item, now);
@@ -93,6 +101,12 @@ public class PracticeScoringRequestService {
     /** "Chấm điểm" on a finished mock test: every unscored AI answer is queued; asking again queues nothing new. */
     @Transactional
     public PracticeMockTestScoringResponse requestMockTest(UUID sessionPublicId, CurrentUser caller) {
+        return requestMockTest(sessionPublicId, caller, null);
+    }
+
+    /** As {@link #requestMockTest(UUID, CurrentUser)}, with the feedback written in {@code language} ("vi"/"en"). */
+    @Transactional
+    public PracticeMockTestScoringResponse requestMockTest(UUID sessionPublicId, CurrentUser caller, String language) {
         PracticeSession session = ownedForUpdate(sessionPublicId, caller);
         entitlementService.assertUnlocked(caller, session.getTenantId());
         if (session.effectiveKind() != PracticeSessionKind.MOCK_TEST) {
@@ -111,6 +125,7 @@ public class PracticeScoringRequestService {
                 continue;
             }
             if (item.getScoringStatus() == PracticeScoringStatus.NONE) {
+                item.requestFeedbackIn(language);
                 // Jobs run a few at a time; each waits for the turn its place in the queue gives it.
                 long turn = queued.size() / properties.getConcurrency();
                 scoringStateService.startQueuedScoring(session, item, now,

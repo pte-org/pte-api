@@ -4,6 +4,7 @@ import com.pte.assessment.domain.ExamDefinition;
 import com.pte.assessment.domain.ExamDefinitionItem;
 import com.pte.assessment.internal.constant.ExamDefinitionConstants;
 import com.pte.assessment.internal.exception.ExamDefinitionValidationException;
+import com.pte.assessment.internal.service.timing.PartTimeRules;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -71,6 +72,7 @@ public final class ExamDefinitionActivationValidator {
         if (items == null || items.isEmpty()) {
             throw new ExamDefinitionValidationException(ExamDefinitionConstants.ITEMS_REQUIRED);
         }
+        PartTimeRules.requireForActivation(template);
 
         List<String> errors = new ArrayList<>();
         boolean custom = template.getTemplatePolicy() != null

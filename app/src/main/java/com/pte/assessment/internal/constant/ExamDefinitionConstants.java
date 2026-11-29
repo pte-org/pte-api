@@ -95,6 +95,8 @@ public final class ExamDefinitionConstants {
     public static final String TIME_FRAME_PART_SPEAKING_WRITING = "speaking and writing";
     public static final String TIME_FRAME_PART_READING = "reading";
     public static final String TIME_FRAME_PART_LISTENING = "listening";
+    public static final String PART_TIME_REQUIRED =
+            "Set the time of the whole part before activating; it has questions but no time: ";
     public static final String AUDIT_PUBLICATION_USAGE_RECORDED = "TASK_TYPE_PUBLICATION_USAGE_RECORDED";
 
     private ExamDefinitionConstants() {

@@ -69,6 +69,8 @@ class ExamDefinitionAdminServiceTest {
     /** 22 items covering every required task type + every skill weight, valid per FR-05. */
     private ExamDefinition fullyValidTemplate(UUID publicId, String code, int version, ExamDefinitionStatus status) {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(publicId);
         template.setCode(code);
         template.setVersion(version);
@@ -411,6 +413,8 @@ class ExamDefinitionAdminServiceTest {
     void invalidActivation_isRecordedWithoutLeakingQuestionContent() {
         UUID publicId = UUID.randomUUID();
         ExamDefinition invalid = new ExamDefinition();
+        invalid.setReadingSeconds(1800);
+        invalid.setListeningSeconds(1800);
         invalid.setPublicId(publicId);
         invalid.setCode("CUSTOM");
         invalid.setVersion(1);

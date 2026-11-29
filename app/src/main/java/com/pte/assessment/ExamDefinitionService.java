@@ -180,7 +180,7 @@ public class ExamDefinitionService {
                 : stimulusService.stimulusBeforeTimer(taskTypeKeys).entrySet().stream()
                         .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().seconds()));
         List<PartTimeFeasibilityResponse> parts = PartTimeReport.of(
-                ExamTimeModel.partRanges(template.items(), stimulusSeconds), template.timeFrame());
+                ExamTimeModel.partRanges(template.items(), stimulusSeconds), template);
         Integer totalMaxSeconds = template.timeFrame() == null ? null : template.timeFrame().totalMaxSeconds();
         return new ExamDefinitionFeasibilityResponse(template.publicId(), template.version(),
                 slots.stream().allMatch(ExamDefinitionSlotFeasibilityResponse::ready), slots, parts, totalMaxSeconds);

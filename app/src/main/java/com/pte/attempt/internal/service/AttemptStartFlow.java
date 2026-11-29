@@ -1,5 +1,6 @@
 package com.pte.attempt.internal.service;
 
+import com.pte.assessment.dto.response.ExamPartTimesResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
 import com.pte.attempt.domain.ExamAttempt;
 import com.pte.attempt.domain.enums.AttemptStatus;
@@ -11,6 +12,7 @@ import com.pte.attempt.internal.exception.DeviceCheckRequiredException;
 import com.pte.shared.exception.exam.ExamCapabilityException;
 import com.pte.attempt.internal.exception.RetryLimitReachedException;
 import com.pte.attempt.internal.exception.content.ExamEmptyException;
+import com.pte.attempt.internal.service.deadline.PartBudgets;
 import com.pte.attempt.internal.mapper.AttemptMapper;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.cache.ExamItemView;
@@ -134,9 +136,7 @@ class AttemptStartFlow {
         }
         attempt.setDeviceCheckPassedAt(clock.instant());
         attempt.begin(clock.instant());
-        long totalExamSeconds = items.stream()
-                .mapToLong(item -> (long) item.prepSeconds() + item.responseSeconds())
-                .sum();
+        long totalExamSeconds = PartBudgets.totalSeconds(attempt, items);
         attempt.setExamEndTime(attempt.getStartedAt().plusSeconds(totalExamSeconds));
         String encryptionPublicKey = "STRICT".equals(attempt.getAnswerIntegrityLevel())
                 ? encryptionKeyProvider.getPublicKeyBase64()
@@ -156,6 +156,9 @@ class AttemptStartFlow {
         attempt.setExamVersionPublicId(content.publicId());
         attempt.setExamDefinitionPublicId(content.examDefinitionPublicId());
         attempt.setExamDefinitionVersion(content.examDefinitionVersion());
+        ExamPartTimesResponse partTimes = contentService.partTimes(content);
+        attempt.setReadingBudgetSeconds(partTimes.readingSeconds());
+        attempt.setListeningBudgetSeconds(partTimes.listeningSeconds());
         attempt.setReplayPolicyType(entitlement.policy().replayPolicyType());
         attempt.setReplayPolicyLimit(entitlement.policy().replayPolicyLimit());
         attempt.setDeviceCheckRequired(Boolean.TRUE.equals(entitlement.policy().deviceCheckRequired()));

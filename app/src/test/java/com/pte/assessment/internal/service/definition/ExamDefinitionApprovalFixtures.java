@@ -31,6 +31,8 @@ final class ExamDefinitionApprovalFixtures {
     /** A platform (tenant-less) CUSTOM-policy template with four balanced items, written by {@link #AUTHOR}. */
     static ExamDefinition platformTemplate(ExamDefinitionStatus status) {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode("PLATFORM_DEFAULT");
         template.setVersion(2);
