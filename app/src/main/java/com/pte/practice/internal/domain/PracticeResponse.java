@@ -184,6 +184,10 @@ public class PracticeResponse extends BaseEntity {
     @Column(name = "scoring_failure_code", length = 32)
     private String scoringFailureCode;
 
+    /** "vi" or "en": the language the student asked for the AI feedback in; null for older answers. */
+    @Column(name = "feedback_language", length = 2)
+    private String feedbackLanguage;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private PracticeResponseStatus status = PracticeResponseStatus.PENDING;
@@ -203,4 +207,11 @@ public class PracticeResponse extends BaseEntity {
 
     @Version
     private Long version;
+
+    /** Remembers the language the student asked for the feedback in; anything but "vi" or "en" keeps the current one. */
+    public void requestFeedbackIn(String language) {
+        if ("vi".equals(language) || "en".equals(language)) {
+            this.feedbackLanguage = language;
+        }
+    }
 }

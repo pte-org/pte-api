@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.itembank.PromptTexts;
+import com.pte.scoring.internal.vendor.FeedbackLanguage;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -27,11 +28,13 @@ public class StoredPromptModelClient implements StructuredModelClient {
     @Override
     public GeminiResponse generate(GeminiRequest request) {
         if (request.promptKey() == null) {
-            return delegate.generate(request);
+            return delegate.generate(request.withSystemInstruction(FeedbackLanguage.apply(request.systemInstruction())));
         }
         Optional<PromptTexts.ActivePrompt> stored = prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
                 .filter(prompt -> !prompt.text().isBlank());
-        GeminiRequest sent = stored.map(prompt -> request.withSystemInstruction(prompt.text())).orElse(request);
+        GeminiRequest chosen = stored.map(prompt -> request.withSystemInstruction(prompt.text())).orElse(request);
+        // The student's feedback language goes after the prompt in use, stored or not, so it is never replaced.
+        GeminiRequest sent = chosen.withSystemInstruction(FeedbackLanguage.apply(chosen.systemInstruction()));
         PromptUsed used = stored
                 .map(prompt -> new PromptUsed(request.promptKey(), PromptUsed.SOURCE_STORED, prompt.versionNo(),
                         prompt.versionPublicId(), sha256(sent.systemInstruction())))

@@ -29,6 +29,7 @@ public class PracticeScoringRequestFactory {
                         () -> new PracticeScoringException(PracticeScoringFailure.INVALID_PAYLOAD));
         return new PracticeScoringRequest(item.getTaskCode(), payload, item.getPromptText(),
                 item.getReferenceAnswerText(), item.getCorrectAnswerText(), item.getImagePromptRef(),
-                item.getMinWordCount(), item.getMaxWordCount(), item.getObjectiveOptionsJson(), tenantId);
+                item.getMinWordCount(), item.getMaxWordCount(), item.getObjectiveOptionsJson(), tenantId,
+                item.getFeedbackLanguage());
     }
 }

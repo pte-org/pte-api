@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -114,23 +115,27 @@ public class PracticeSessionController {
     @PostMapping("/{publicId}/items/{itemPublicId}/scoring")
     public ApiResponse<PracticeItemResultResponse> requestScoring(
             @PathVariable UUID publicId,
-            @PathVariable UUID itemPublicId) {
+            @PathVariable UUID itemPublicId,
+            @RequestParam(name = "language", required = false) String language) {
         return ApiResponse.success(scoringRequestService.requestItem(publicId, itemPublicId,
-                CurrentUserContext.required()));
+                CurrentUserContext.required(), language));
     }
 
     /** "Chấm điểm" on a finished mock test: queues every speaking and writing answer not scored yet. */
     @PostMapping("/{publicId}/scoring")
-    public ApiResponse<PracticeMockTestScoringResponse> requestMockTestScoring(@PathVariable UUID publicId) {
-        return ApiResponse.success(scoringRequestService.requestMockTest(publicId, CurrentUserContext.required()));
+    public ApiResponse<PracticeMockTestScoringResponse> requestMockTestScoring(@PathVariable UUID publicId,
+            @RequestParam(name = "language", required = false) String language) {
+        return ApiResponse.success(scoringRequestService.requestMockTest(publicId, CurrentUserContext.required(),
+                language));
     }
 
     @PostMapping("/{publicId}/items/{itemPublicId}/scoring/retry")
     public ApiResponse<PracticeItemResultResponse> retryScoring(
             @PathVariable UUID publicId,
-            @PathVariable UUID itemPublicId) {
+            @PathVariable UUID itemPublicId,
+            @RequestParam(name = "language", required = false) String language) {
         return ApiResponse.success(sessionService.retryScoring(publicId, itemPublicId,
-                CurrentUserContext.required()));
+                CurrentUserContext.required(), language));
     }
 
     @PostMapping("/{publicId}/items/{itemPublicId}/skip")
