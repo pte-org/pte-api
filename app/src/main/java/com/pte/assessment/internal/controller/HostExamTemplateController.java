@@ -7,6 +7,8 @@ import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.SkillWeightSuggestionResponse;
 import com.pte.assessment.internal.service.definition.HostExamTemplateService;
+import com.pte.identity.IdentityService;
+import com.pte.identity.domain.User;
 import com.pte.shared.security.CurrentUserContext;
 import com.pte.shared.web.ApiResponse;
 import jakarta.validation.Valid;
@@ -34,10 +36,12 @@ import java.util.UUID;
 public class HostExamTemplateController {
 
     private final HostExamTemplateService service;
+    private final IdentityService identityService;
 
     @Autowired
-    public HostExamTemplateController(HostExamTemplateService service) {
+    public HostExamTemplateController(HostExamTemplateService service, IdentityService identityService) {
         this.service = service;
+        this.identityService = identityService;
     }
 
     @GetMapping
@@ -53,7 +57,11 @@ public class HostExamTemplateController {
 
     @GetMapping("/{publicId}")
     public ApiResponse<ExamDefinitionResponse> get(@PathVariable UUID publicId) {
-        return ApiResponse.success(service.get(publicId, CurrentUserContext.required()));
+        ExamDefinitionResponse template = service.get(publicId, CurrentUserContext.required());
+        // Same as the platform template detail: the author's name is resolved for the info panel.
+        String authorName = template.authorUserPublicId() == null ? null
+                : identityService.findById(template.authorUserPublicId()).map(User::getFullName).orElse(null);
+        return ApiResponse.success(template.withAuthorName(authorName));
     }
 
     /** Question-bank coverage per task type, so the editor can show what is missing before activation. */
