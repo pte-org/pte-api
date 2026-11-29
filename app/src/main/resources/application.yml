@@ -207,20 +207,13 @@ scoring:
     # after which that vendor is left alone for a minute.
     retry-max-attempts: ${SCORING_AI_RETRY_MAX_ATTEMPTS:3}
     breaker-threshold: ${SCORING_AI_BREAKER_THRESHOLD:5}
-    # provider=azure-gemini: speech via Azure short-audio REST, text and images via Gemini.
-    # It reads connect-timeout-ms above but not read-timeout-ms; each vendor has its own timeout-ms.
+    # provider=azure-gemini (name kept for existing env files): speech via Azure short-audio REST; transcripts,
+    # essays and pictures via the AI gateway below. It reads connect-timeout-ms above but not read-timeout-ms;
+    # each vendor has its own timeout-ms.
     azure:
       speech-key: ${SCORING_AI_AZURE_SPEECH_KEY:}
       speech-region: ${SCORING_AI_AZURE_SPEECH_REGION:}
       timeout-ms: ${SCORING_AI_AZURE_TIMEOUT_MS:60000}
-    gemini:
-      api-key: ${SCORING_AI_GEMINI_API_KEY:}
-      model: ${SCORING_AI_GEMINI_MODEL:gemini-flash-lite-latest}
-      timeout-ms: ${SCORING_AI_GEMINI_TIMEOUT_MS:60000}
-    # Who reads transcripts, essays and pictures under azure-gemini (Azure Speech always does the audio):
-    # gemini = the Google API above; gateway = an OpenAI-compatible /chat/completions service, by default the same
-    # Capstone gateway as question generation and the student chat (AI_GATEWAY_*).
-    text-vendor: ${SCORING_AI_TEXT_VENDOR:gemini}
     # Who hears a practice speaking answer under azure-gemini: gateway = the scoring model above listens to the
     # recording with the Pearson rubric and writes the feedback; azure = the exam path. Exams always use Azure.
     practice-speech-vendor: ${SCORING_AI_PRACTICE_SPEECH_VENDOR:gateway}

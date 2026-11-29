@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Min;
 
 /**
  * {@code scoring.ai.gateway.*}: the OpenAI-compatible {@code /chat/completions} service (Capstone) that reads
- * transcripts, essays and pictures when {@code scoring.ai.text-vendor=gateway}. Azure Speech still scores the audio.
+ * transcripts, essays and pictures under {@code scoring.ai.provider=azure-gemini}. Azure Speech scores the audio.
  */
 public class ScoringGatewayProperties {
 

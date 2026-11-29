@@ -22,7 +22,7 @@ import com.pte.scoring.internal.vendor.gemini.scorer.RetellLectureScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeGroupDiscussionScorer;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.support.SpeakingRubrics;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeSpokenTextScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeWrittenTextScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
@@ -48,11 +48,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static com.pte.scoring.internal.vendor.SpikeSupport.GEMINI_BASE;
-import static com.pte.scoring.internal.vendor.SpikeSupport.HTTP;
+import static com.pte.scoring.internal.vendor.SpikeSupport.gatewayModelClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.JSON;
-import static com.pte.scoring.internal.vendor.SpikeSupport.TIMEOUT;
-import static com.pte.scoring.internal.vendor.SpikeSupport.env;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -68,8 +65,8 @@ import static org.mockito.Mockito.when;
  * synthetic transcript (the Azure step is replaced by a stub that returns the transcript, so only Gemini is measured;
  * Describe Image therefore uses its reference-description fallback), against the same 90% gate.
  *
- * <p>Runs only with {@code SCORING_AI_SPIKE=true} and {@code SCORING_AI_GEMINI_API_KEY}; it spends Gemini quota
- * (20 samples x 3 runs, up to 3 schema attempts each). Optional: {@code SCORING_AI_GEMINI_MODEL};
+ * <p>Runs only with {@code SCORING_AI_SPIKE=true} and the {@code AI_GATEWAY_*} variables; it spends gateway quota
+ * (20 samples x 3 runs, up to 3 schema attempts each). Optional: {@code AI_GATEWAY_MODEL};
  * {@code SCORING_AI_SPIKE_OUT} (file that receives the aggregate JSON); {@code SCORING_AI_SPIKE_MEDIAN_TRAITS}
  * (comma-separated trait keys, or {@code ALL}) makes each run the median of three calls, which measures the
  * fallback. Prints aggregate numbers only, never an answer, a feedback text or a sample id.
@@ -86,9 +83,8 @@ class RubricStabilitySpikeTest {
     private static final String SCHEMA_ATTEMPTS = "schemaAttempts";
 
     private final RubricCatalog catalog = new RubricCatalogImpl();
-    private final String model = System.getenv().getOrDefault("SCORING_AI_GEMINI_MODEL", "gemini-flash-lite-latest");
-    private final GeminiRestClient gemini = new GeminiRestClient(HTTP, JSON, GEMINI_BASE,
-            env("SCORING_AI_GEMINI_API_KEY"), model, TIMEOUT);
+    private final String model = SpikeSupport.GATEWAY_MODEL;
+    private final StructuredModelClient gemini = gatewayModelClient();
     private final Map<String, AiAnswerScorer> scorers = Map.of(
             ScoringConstants.TASK_TYPE_SUMMARIZE_WRITTEN_TEXT, new SummarizeWrittenTextScorer(gemini, JSON),
             ScoringConstants.TASK_TYPE_WRITE_ESSAY, new WriteEssayScorer(gemini, JSON),
@@ -297,7 +293,7 @@ class RubricStabilitySpikeTest {
                 report.overall().stable(), report.overall().total(), 100 * report.overall().stableRate(),
                 100 * StabilityMetrics.GATE_THRESHOLD, report.meetsGate());
         System.out.printf(Locale.ROOT, "%s: failedRuns=%d/%d reasons=%s runsWithRetry=%d extraAttempts=%d "
-                        + "latencyAvgMs=%d latencyMaxMs=%d tokens=not exposed by GeminiRestClient%n", label,
+                        + "latencyAvgMs=%d latencyMaxMs=%d tokens=not exposed by the structured client%n", label,
                 report.failedRuns(), report.runs(), report.failureReasons(), report.runsWithRetry(),
                 report.extraAttempts(), report.latencyAverageMs(), report.latencyMaxMs());
     }

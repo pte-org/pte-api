@@ -5,7 +5,7 @@ import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
 import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.rubric.TaskRubric;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -18,17 +18,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.IntStream;
 
-import static com.pte.scoring.internal.vendor.SpikeSupport.GEMINI_BASE;
-import static com.pte.scoring.internal.vendor.SpikeSupport.HTTP;
+import static com.pte.scoring.internal.vendor.SpikeSupport.gatewayModelClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.JSON;
-import static com.pte.scoring.internal.vendor.SpikeSupport.TIMEOUT;
-import static com.pte.scoring.internal.vendor.SpikeSupport.env;
 
 /**
  * Phase 3 schema smoke (plan quang-scoring-rubric-transparency, MEDIUM-5): does real Gemini accept each of three
  * {@code responseSchema} variants for one trait on a 0-6 scale (Write Essay Content), and does it answer with the
  * right type inside the range? Ten calls per variant on one synthetic essay. It spends Gemini quota, so it runs only
- * with {@code SCORING_AI_SPIKE=true} and {@code SCORING_AI_GEMINI_API_KEY}; run one method at a time. Prints counts
+ * with {@code SCORING_AI_SPIKE=true} and the {@code AI_GATEWAY_*} variables; run one method at a time. Prints counts
  * only, never the essay.
  *
  * <p>Not executed when the phase was implemented (no key on that machine): the production schema uses variant (b),
@@ -48,9 +45,7 @@ class RubricSchemaSmokeSpikeTest {
             + "investment in buses and cycling lanes keeps the centre lively. Therefore, a careful plan is better "
             + "than an immediate ban.";
 
-    private final GeminiRestClient gemini = new GeminiRestClient(HTTP, JSON, GEMINI_BASE,
-            env("SCORING_AI_GEMINI_API_KEY"),
-            System.getenv().getOrDefault("SCORING_AI_GEMINI_MODEL", "gemini-flash-lite-latest"), TIMEOUT);
+    private final StructuredModelClient gemini = gatewayModelClient();
 
     @Test
     void variantA_integerWithEnum() {

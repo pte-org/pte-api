@@ -21,7 +21,7 @@ import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
 import com.pte.scoring.internal.vendor.stub.StubSpeechScoringClient;
 import com.pte.scoring.rubric.EffectiveRubric;
@@ -88,7 +88,7 @@ class SchemaViolationRescoreDatabaseTest {
     private PlatformTransactionManager transactionManager;
 
     private final RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
-    private final GeminiRestClient gemini = mock(GeminiRestClient.class);
+    private final StructuredModelClient gemini = mock(StructuredModelClient.class);
     private final AnswerContentReader contentReader = mock(AnswerContentReader.class);
     private final RubricResolver rubricResolver = mock(RubricResolver.class);
     private AiScoringWorker worker;

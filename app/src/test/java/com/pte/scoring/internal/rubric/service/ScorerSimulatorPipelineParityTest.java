@@ -28,7 +28,7 @@ class ScorerSimulatorPipelineParityTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class));
     private final RubricSimulationService simulator = new RubricSimulationService(versions, resolver);
-    private final GeminiRestClient gemini = mock(GeminiRestClient.class);
+    private final StructuredModelClient gemini = mock(StructuredModelClient.class);
     private final SpeechAudioLoader audio = mock(SpeechAudioLoader.class);
     private final AzureSpeechAssessor azure = mock(AzureSpeechAssessor.class);
 
