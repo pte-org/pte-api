@@ -13,6 +13,7 @@ import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.SkillWeightSuggestionResponse;
 import com.pte.assessment.internal.constant.ExamDefinitionConstants;
+import com.pte.assessment.internal.service.timing.PartTimeRules;
 import com.pte.assessment.internal.exception.ExamDefinitionConcurrentModificationException;
 import com.pte.assessment.internal.exception.ExamDefinitionNotDraftException;
 import com.pte.assessment.internal.exception.ExamDefinitionNotFoundException;
@@ -157,6 +158,7 @@ public class HostExamTemplateService {
             template.setName(request.name().trim());
             template.getItems().clear();
             request.items().forEach(item -> template.addItem(itemMapper.toEntity(item)));
+            PartTimeRules.apply(template, request.readingSeconds(), request.listeningSeconds());
             validator.validateCatalog(template, false);
             validator.validateWithinBase(template, requireBase(template));
         } catch (ExamDefinitionValidationException ex) {
@@ -242,6 +244,8 @@ public class HostExamTemplateService {
         draft.setBaseDefinitionPublicId(basePublicId);
         draft.setAuthorUserPublicId(caller.userId());
         draft.setCefrTargets(new java.util.ArrayList<>(source.getCefrTargets()));
+        draft.setReadingSeconds(source.getReadingSeconds());
+        draft.setListeningSeconds(source.getListeningSeconds());
         draft.setRubricVersionPublicId(rubricPinning.inheritedFrom(source.getRubricVersionPublicId()));
         source.getItems().forEach(item -> draft.addItem(itemMapper.copyItem(item)));
         return draft;

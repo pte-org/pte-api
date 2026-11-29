@@ -302,6 +302,8 @@ class HostExamTemplateServiceTest {
     /** The platform default: one scored task type per section, every skill totalling 100. */
     private ExamDefinition defaultTemplate() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode("DEFAULT");
         template.setVersion(1);
@@ -317,6 +319,8 @@ class HostExamTemplateServiceTest {
 
     private ExamDefinition hostTemplate(ExamDefinition base, ExamDefinitionStatus status, String code) {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode(code);
         template.setVersion(1);

@@ -1,18 +1,39 @@
 package com.pte.assessment.internal.service.timing;
 
+import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.ExamTimeFrameResponse;
 import com.pte.assessment.dto.response.PartTimeFeasibilityResponse;
 
 import java.util.List;
 
-/** Puts each part's planned duration next to the template's window for it. */
+/**
+ * Puts each part's planned duration next to the template's window for it. Reading and Listening with a part time set
+ * report that time and no window: the author sets them directly, so there is nothing to fit.
+ */
 public final class PartTimeReport {
 
     private PartTimeReport() {
     }
 
+    public static List<PartTimeFeasibilityResponse> of(List<PartTimeRange> ranges, ExamDefinitionResponse template) {
+        return ranges.stream().map(range -> {
+            Integer budget = budgetOf(range.part(), template);
+            return budget == null ? toResponse(range, template.timeFrame())
+                    : new PartTimeFeasibilityResponse(range.part().name(), budget, budget, null, null, null,
+                            budget.longValue());
+        }).toList();
+    }
+
     public static List<PartTimeFeasibilityResponse> of(List<PartTimeRange> ranges, ExamTimeFrameResponse frame) {
         return ranges.stream().map(range -> toResponse(range, frame)).toList();
+    }
+
+    private static Integer budgetOf(ExamTimePart part, ExamDefinitionResponse template) {
+        return switch (part) {
+            case SPEAKING_WRITING -> null;
+            case READING -> template.readingSeconds();
+            case LISTENING -> template.listeningSeconds();
+        };
     }
 
     private static PartTimeFeasibilityResponse toResponse(PartTimeRange range, ExamTimeFrameResponse frame) {

@@ -42,6 +42,8 @@ class ExamDefinitionActivationValidatorTest {
      */
     private ExamDefinition validTemplate() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setCode("TEST");
         template.setVersion(1);
         template.setName("Test template");
@@ -185,6 +187,8 @@ class ExamDefinitionActivationValidatorTest {
      */
     private ExamDefinition customTemplate() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setCode("CUSTOM_TEST");
         template.setVersion(1);
         template.setName("Custom template");
@@ -270,6 +274,8 @@ class ExamDefinitionActivationValidatorTest {
     @Test
     void validate_noItems_throws() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setItems(new ArrayList<>());
 
         assertThatThrownBy(() -> ExamDefinitionActivationValidator.validate(template))

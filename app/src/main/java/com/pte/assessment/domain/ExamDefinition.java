@@ -89,6 +89,14 @@ public class ExamDefinition extends BaseEntity {
     @Embedded
     private ExamTimeFrame timeFrame;
 
+    /** Time of the whole Reading part in seconds, shared by its items; null when not set. */
+    @Column(name = "reading_seconds")
+    private Integer readingSeconds;
+
+    /** Time of the whole Listening part in seconds, Summarize Spoken Text included; null when not set. */
+    @Column(name = "listening_seconds")
+    private Integer listeningSeconds;
+
     @Column(name = "rejection_reason", length = 1000)
     private String rejectionReason;
 
