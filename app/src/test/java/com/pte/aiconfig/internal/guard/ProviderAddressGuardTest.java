@@ -1,9 +1,11 @@
 package com.pte.aiconfig.internal.guard;
 
 import com.pte.aiconfig.internal.exception.AiConfigException;
+import com.pte.aiconfig.internal.snapshot.EnvAiDefaults;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -15,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ProviderAddressGuardTest {
 
     /** Every host resolves to the given literal, so no real DNS lookup happens. */
-    private static ProviderAddressGuard resolvingTo(String ip, String... allowlist) {
-        return new ProviderAddressGuard(List.of(allowlist), host -> new InetAddress[]{InetAddress.getByName(ip)});
+    private static ProviderAddressGuard resolvingTo(String ip, String... trustedHosts) {
+        return new ProviderAddressGuard(List.of(trustedHosts), host -> new InetAddress[]{InetAddress.getByName(ip)});
     }
 
     @Test
@@ -41,9 +43,19 @@ class ProviderAddressGuardTest {
     }
 
     @Test
-    void anAllowlistedInternalHostMayUseHttpAndAPrivateAddress() {
+    void aTrustedInternalHostMayUseHttpAndAPrivateAddress() {
         assertThatCode(() -> resolvingTo("172.18.0.7", "kokoro").check("http://kokoro:8880"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void theHostsNamedInTheEnvironmentAreTrustedAndNoOtherInternalHost() {
+        MockEnvironment env = new MockEnvironment().withProperty("itembank.generation.kokoro.base-url", "http://kokoro:8880");
+        ProviderAddressGuard guard = new ProviderAddressGuard(new EnvAiDefaults(env));
+
+        assertThatCode(() -> guard.check("http://kokoro:8880/v1")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> guard.check("http://postgres:5432"))
+                .isInstanceOf(AiConfigException.class).hasMessage("AI_PROVIDER_ADDRESS_REFUSED");
     }
 
     @Test

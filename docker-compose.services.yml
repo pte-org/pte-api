@@ -107,7 +107,6 @@ services:
       KOKORO_WEB_URL: ${KOKORO_WEB_URL:-}
       KOKORO_API_KEY: ${KOKORO_API_KEY:-}
       AI_SECRETS_MASTER_KEY: ${AI_SECRETS_MASTER_KEY:-}
-      AI_PROVIDER_HOST_ALLOWLIST: ${AI_PROVIDER_HOST_ALLOWLIST:-}
       KOKORO_TIMEOUT: ${KOKORO_TIMEOUT:-300s}
       QUESTION_GEN_VOICES_DISABLED: ${QUESTION_GEN_VOICES_DISABLED:-}
       # com.pte.media (Cloudinary authoring uploads) — these are deliberately
