@@ -103,6 +103,7 @@ public final class ChatConstants {
     public static final String PROVIDER_TIMEOUT_MESSAGE = "Chat provider timed out";
     public static final String PROVIDER_UNREACHABLE_MESSAGE = "Chat provider could not be reached";
     public static final String PROVIDER_INTERRUPTED_MESSAGE = "Chat provider call was interrupted";
+    public static final String PROVIDER_NOT_CONFIGURED_MESSAGE = "Chat provider is not configured";
     public static final String PROVIDER_BODY_NOT_JSON_MESSAGE = "Chat provider body is not JSON";
     public static final String PROVIDER_NO_CANDIDATES_MESSAGE = "Chat provider returned no candidates";
     public static final String PROVIDER_NO_FINISH_REASON_MESSAGE = "Chat answer has no finish reason";

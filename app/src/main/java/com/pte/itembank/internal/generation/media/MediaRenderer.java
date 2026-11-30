@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.media;
 
+import com.pte.itembank.internal.generation.llm.AnsweredModels;
+import com.pte.shared.ai.AiFeature;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
@@ -191,7 +193,8 @@ public class MediaRenderer {
                 Map<String, Object> meta = new LinkedHashMap<>();
                 meta.put("imagePromptRef", ref.toString());
                 meta.put("imageKind", "PICTURE");
-                meta.put("imageModel", properties.getLlm().getImageModel());
+                meta.put("imageModel",
+                        AnsweredModels.of(AiFeature.GENERATION_PICTURE, properties.getLlm().getImageModel()));
                 return new RenderedMedia(null, ref, meta, png);
             } catch (LlmProviderException failure) {
                 lastFailure = failure.getType().code();

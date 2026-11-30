@@ -181,6 +181,13 @@ notification:
       initial-interval-ms: ${NOTIFICATION_EMAIL_RETRY_INITIAL_INTERVAL_MS:2000}
       max-interval-ms: ${NOTIFICATION_EMAIL_RETRY_MAX_INTERVAL_MS:10000}
 
+# AI providers, models and keys set on the admin AI page (module aiconfig). Without a master key, the providers
+# configured below in this file stay in use and the page cannot store keys.
+aiconfig:
+  master-key: ${AI_SECRETS_MASTER_KEY:}
+  # Hosts a provider may use although they resolve to a private address (comma-separated), e.g. Kokoro on Docker.
+  host-allowlist: ${AI_PROVIDER_HOST_ALLOWLIST:}
+
 scoring:
   grading-reconciliation:
     poll-delay-ms: ${SCORING_GRADING_RECONCILIATION_POLL_DELAY_MS:60000}

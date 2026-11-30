@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class GenerationLimits {
 
+    private static final String PICTURE_SETTING_KEY = "ai_picture_generation_enabled";
+
     private final BillingSettingsService settings;
     private final QuestionGenerationProperties properties;
 
@@ -68,9 +70,9 @@ public class GenerationLimits {
         return settings.questionGenerationLimit(limit, fallback);
     }
 
-    /** AI-painted Describe Image pictures are on in this deployment; when off, only charts are drawn. */
+    /** AI-painted Describe Image pictures are on (admin setting, else the deployment value); off = charts only. */
     public boolean pictureEnabled() {
-        return properties.isPictureEnabled();
+        return settings.aiSwitch(PICTURE_SETTING_KEY, properties.isPictureEnabled());
     }
 
     /** Question generation is switched on in this deployment (the admin's AI switch is checked separately). */

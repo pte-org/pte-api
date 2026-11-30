@@ -83,7 +83,7 @@ public class BatchRequestValidator {
         }
         return new BatchRow(taskType, GenerationRequestFields.cefr(row.cefrLevel()), row.count(),
                 topics(row.topicHints()), GenerationRequestFields.imageKind(row.imageKind(),
-                properties.isPictureEnabled()));
+                limits.pictureEnabled()));
     }
 
     /** Normalized topics; blanks and duplicates dropped. A hostile topic is refused, not silently cleaned. */

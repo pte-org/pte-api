@@ -71,6 +71,10 @@ class ChatBeanGatingTest {
                 .withBean(PracticeEntitlementGate.class, () -> mock(PracticeEntitlementGate.class))
                 .withBean(com.pte.shared.ai.AiCapabilityGate.class, () -> capability -> true)
                 .withBean(ChatPromptTexts.class, ChatPromptTexts::builtIn)
+                .withBean(com.pte.shared.ai.AiConnections.class, () -> feature -> java.util.Optional.empty())
+                .withBean(com.pte.shared.ai.AiCallMonitor.class, () -> (feature, outcome, code) -> { })
+                .withBean(com.pte.billing.BillingSettingsService.class,
+                        () -> mock(com.pte.billing.BillingSettingsService.class))
                 .withBean(NamedParameterJdbcTemplate.class, () -> mock(NamedParameterJdbcTemplate.class));
     }
 

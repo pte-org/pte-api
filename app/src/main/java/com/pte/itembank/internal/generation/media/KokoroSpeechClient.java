@@ -1,5 +1,9 @@
 package com.pte.itembank.internal.generation.media;
 
+import com.pte.shared.ai.AiBinding;
+import com.pte.shared.ai.AiConnection;
+import com.pte.shared.ai.AiConnections;
+import com.pte.shared.ai.AiFeature;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.llm.LlmFailureType;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
@@ -35,16 +39,22 @@ public class KokoroSpeechClient {
 
     private final QuestionGenerationProperties.Kokoro kokoro;
     private final RestClient client;
+    /** The speech provider the admin bound; null in tests, where the deployment values are used. */
+    private final AiConnections connections;
 
     @Autowired
-    public KokoroSpeechClient(QuestionGenerationProperties properties, RestClient.Builder builder) {
-        this(properties, withTimeouts(properties.getKokoro(), builder));
+    public KokoroSpeechClient(QuestionGenerationProperties properties, RestClient.Builder builder,
+                              AiConnections connections) {
+        this.kokoro = properties.getKokoro();
+        this.client = withTimeouts(properties.getKokoro(), builder);
+        this.connections = connections;
     }
 
     /** Test seam: a ready {@link RestClient} (for example one bound to a mock server). */
     KokoroSpeechClient(QuestionGenerationProperties properties, RestClient client) {
         this.kokoro = properties.getKokoro();
         this.client = client;
+        this.connections = null;
     }
 
     private static RestClient withTimeouts(QuestionGenerationProperties.Kokoro kokoro, RestClient.Builder builder) {
@@ -59,8 +69,11 @@ public class KokoroSpeechClient {
 
     /** WAV bytes for {@code text} spoken by {@code voice} at {@code speed}. */
     public byte[] synthesize(String text, String voice, double speed) {
-        String base = kokoro.getBaseUrl();
-        if (base == null || base.isBlank() || kokoro.getApiKey() == null || kokoro.getApiKey().isBlank()) {
+        AiConnection bound = connections == null ? null
+                : connections.resolve(AiFeature.SPEECH_SYNTHESIS).map(AiBinding::primary).orElse(null);
+        String base = bound == null ? kokoro.getBaseUrl() : bound.baseUrl();
+        String key = bound == null ? kokoro.getApiKey() : bound.apiKey();
+        if (base == null || base.isBlank() || key == null || key.isBlank()) {
             throw new LlmProviderException(LlmFailureType.UNAVAILABLE);
         }
         Map<String, Object> body = new LinkedHashMap<>();
@@ -72,7 +85,7 @@ public class KokoroSpeechClient {
         try {
             byte[] audio = client.post()
                     .uri(trimTrailingSlash(base) + SPEECH_PATH)
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + kokoro.getApiKey())
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + key)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
