@@ -137,4 +137,34 @@ public class BillingSettingsService implements TenantSuspensionDurationProvider 
             return fallback;
         }
     }
+
+    /**
+     * An AI on/off setting that is not a capability switch (pictures, practice listener). A missing or invalid row
+     * falls back to the deployment value; it never throws, so an AI call is not cut off by a settings read.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, readOnly = true)
+    public boolean aiSwitch(String settingKey, boolean fallback) {
+        try {
+            String value = platformSettingService.getValue(settingKey);
+            String normalized = value == null ? "" : value.trim().toLowerCase();
+            return "true".equals(normalized) || (!"false".equals(normalized) && fallback);
+        } catch (RuntimeException exception) {
+            log.warn("AI setting {} could not be read ({}); using deployment value {}", settingKey,
+                    exception.getClass().getSimpleName(), fallback);
+            return fallback;
+        }
+    }
+
+    /** Chat messages per student per day (0 = unlimited); the deployment value when the row is missing or invalid. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, readOnly = true)
+    public int chatDailyLimit(int fallback) {
+        try {
+            int limit = platformSettingService.getInteger(BillingConstants.CHAT_DAILY_LIMIT_SETTING_KEY);
+            return limit < 0 ? fallback : limit;
+        } catch (RuntimeException exception) {
+            log.warn("Chat daily limit could not be read ({}); using deployment value {}",
+                    exception.getClass().getSimpleName(), fallback);
+            return fallback;
+        }
+    }
 }
