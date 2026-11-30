@@ -2,6 +2,7 @@ package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.scoring.domain.enums.AiFailureReason;
 import com.pte.scoring.internal.vendor.AiProviderException;
+import com.pte.scoring.internal.vendor.PracticeScoringScope;
 import com.pte.shared.ai.AiBinding;
 import com.pte.shared.ai.AiCallMonitor;
 import com.pte.shared.ai.AiConnection;
@@ -39,25 +40,27 @@ public class BindingStructuredClient implements StructuredModelClient {
 
     @Override
     public GeminiResponse generate(GeminiRequest request) {
-        AiBinding binding = connections.resolve(AiFeature.SCORING_TEXT).orElseThrow(
+        AiFeature feature = PracticeScoringScope.pick(connections, AiFeature.SCORING_TEXT,
+                AiFeature.PRACTICE_SCORING_TEXT);
+        AiBinding binding = connections.resolve(feature).orElseThrow(
                 () -> new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE, NOT_CONFIGURED));
         try {
             GeminiResponse response = client(binding.primary(), binding.revision()).generate(request);
-            monitor.record(AiFeature.SCORING_TEXT, AiCallMonitor.Outcome.OK, null);
+            monitor.record(feature, AiCallMonitor.Outcome.OK, null);
             return response;
         } catch (AiProviderException failure) {
             if (!binding.hasBackup() || !backupWorthy(failure.getReason())) {
-                monitor.record(AiFeature.SCORING_TEXT, AiCallMonitor.Outcome.FAILED, reasonName(failure));
+                monitor.record(feature, AiCallMonitor.Outcome.FAILED, reasonName(failure));
                 throw failure;
             }
             LOG.warn("Scoring model failed, using the backup: provider={}, reason={}",
                     binding.primary().providerName(), reasonName(failure));
             try {
                 GeminiResponse response = client(binding.backup(), binding.revision()).generate(request);
-                monitor.record(AiFeature.SCORING_TEXT, AiCallMonitor.Outcome.FALLBACK_USED, reasonName(failure));
+                monitor.record(feature, AiCallMonitor.Outcome.FALLBACK_USED, reasonName(failure));
                 return response;
             } catch (AiProviderException backupFailure) {
-                monitor.record(AiFeature.SCORING_TEXT, AiCallMonitor.Outcome.FAILED, reasonName(backupFailure));
+                monitor.record(feature, AiCallMonitor.Outcome.FAILED, reasonName(backupFailure));
                 throw backupFailure;
             }
         }

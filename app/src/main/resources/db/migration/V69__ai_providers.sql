@@ -37,7 +37,7 @@ CREATE TABLE ai_feature_bindings (
     version bigint NOT NULL DEFAULT 0,
     CONSTRAINT ck_ai_feature_bindings_feature CHECK (feature IN (
         'GENERATION_GENERATOR', 'GENERATION_REVIEWER', 'GENERATION_PICTURE', 'SPEECH_SYNTHESIS', 'CHAT',
-        'SCORING_TEXT', 'SCORING_AUDIO', 'BACKUP_TEXT', 'BACKUP_PICTURE'))
+        'SCORING_TEXT', 'SCORING_AUDIO', 'PRACTICE_SCORING_TEXT', 'BACKUP_TEXT', 'BACKUP_PICTURE'))
 );
 
 -- Bumped by every save, so each app instance reloads its cached connections within a second.

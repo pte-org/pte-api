@@ -21,8 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Which provider and model each feature uses, and the shared backup. Changing a model needs no password: the key and
@@ -35,6 +37,8 @@ public class FeatureBindingService {
     private static final String BACKUP_SAME = "SAME_AS_MAIN";
     private static final String BACKUP_NONE = "NONE";
     private static final String ARROW = " -> ";
+    private static final Set<AiFeature> OPTIONAL = EnumSet.of(AiFeature.SCORING_AUDIO, AiFeature.SPEECH_SYNTHESIS,
+            AiFeature.PRACTICE_SCORING_TEXT);
 
     private final AiFeatureBindingRepository bindings;
     private final AiProviderRepository providers;
@@ -87,9 +91,12 @@ public class FeatureBindingService {
         return list();
     }
 
-    /** Pronunciation and reading aloud may be left without a provider; the other features always need one. */
+    /**
+     * Pronunciation, reading aloud and the practice scoring slot may be left without a provider (an empty practice slot
+     * means practice uses the exam configuration); the other features always need one.
+     */
     private void unbindOptional(AiFeature feature, CurrentUser caller) {
-        if (feature != AiFeature.SCORING_AUDIO && feature != AiFeature.SPEECH_SYNTHESIS) {
+        if (!OPTIONAL.contains(feature)) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_NOT_FOUND);
         }
         bindings.findByFeature(feature).ifPresent(binding -> {

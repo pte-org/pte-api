@@ -26,6 +26,7 @@ import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
 import com.pte.shared.ai.AiCapability;
 import com.pte.shared.ai.AiCapabilityGate;
+import com.pte.scoring.internal.vendor.PracticeScoringScope;
 import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioScorer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -154,7 +155,8 @@ public class PracticeAiScoringService {
         AiScoreResult result;
         try {
             result = FeedbackLanguage.with(request.feedbackLanguage(), () -> AiJobBudget.run(clock,
-                    Duration.ofMillis(properties.getJobBudgetMs()), () -> callVendor(route, aiRequest)));
+                    Duration.ofMillis(properties.getJobBudgetMs()),
+                    () -> PracticeScoringScope.run(() -> callVendor(route, aiRequest))));
         } catch (AiProviderException exception) {
             log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getReason());
             throw new PracticeScoringException(failureOf(exception.getReason()), exception);

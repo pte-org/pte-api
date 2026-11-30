@@ -13,13 +13,15 @@ public enum AiFeature {
     CHAT,
     SCORING_TEXT,
     SCORING_AUDIO,
+    /** Practice scoring model; unbound = practice uses {@link #SCORING_TEXT}. */
+    PRACTICE_SCORING_TEXT,
     BACKUP_TEXT,
     BACKUP_PICTURE;
 
     /** The shared backup slot this feature falls back to, or null when it has none. */
     public AiFeature backupSlot() {
         return switch (this) {
-            case GENERATION_GENERATOR, GENERATION_REVIEWER, CHAT, SCORING_TEXT -> BACKUP_TEXT;
+            case GENERATION_GENERATOR, GENERATION_REVIEWER, CHAT, SCORING_TEXT, PRACTICE_SCORING_TEXT -> BACKUP_TEXT;
             case GENERATION_PICTURE -> BACKUP_PICTURE;
             case SPEECH_SYNTHESIS, SCORING_AUDIO, BACKUP_TEXT, BACKUP_PICTURE -> null;
         };
