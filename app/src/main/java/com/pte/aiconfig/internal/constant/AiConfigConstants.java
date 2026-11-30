@@ -48,6 +48,8 @@ public final class AiConfigConstants {
     public static final String AI_PROVIDER_ADDRESS_REFUSED = "AI_PROVIDER_ADDRESS_REFUSED";
     public static final String AI_PROVIDER_UNREACHABLE = "AI_PROVIDER_UNREACHABLE";
     public static final String AI_PROVIDER_NOT_FOUND = "AI_PROVIDER_NOT_FOUND";
+    public static final String AI_REAUTH_FAILED = "AI_REAUTH_FAILED";
+    public static final String AI_PROVIDER_KEY_MISSING = "AI_PROVIDER_KEY_MISSING";
     public static final String AI_PROVIDER_NAME_TAKEN = "AI_PROVIDER_NAME_TAKEN";
     public static final String AI_PROVIDER_FIELDS_INVALID = "AI_PROVIDER_FIELDS_INVALID";
     public static final String AI_PROVIDER_IN_USE = "AI_PROVIDER_IN_USE";
@@ -73,6 +75,7 @@ public final class AiConfigConstants {
     public static final String AUDIT_UPDATED = "UPDATED";
     public static final String AUDIT_DELETED = "DELETED";
     public static final String AUDIT_KEY_CHANGED = "api_key: changed";
+    public static final String AUDIT_KEY_REVEALED = "KEY_REVEALED";
 
     public static final int PROBE_TIMEOUT_SECONDS = 20;
     public static final int MODEL_LIST_CAP = 300;
