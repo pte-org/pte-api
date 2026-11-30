@@ -6,6 +6,7 @@ import com.pte.scoring.internal.vendor.audio.SilenceChunker;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.function.Function;
 
 /**
@@ -16,10 +17,15 @@ import java.util.function.Function;
  */
 public class AzureSpeechAssessor {
 
-    private final AzureSpeechRestClient client;
+    /** Resolved per answer, so a provider the admin changes is used by the next answer. */
+    private final Supplier<AzureSpeechRestClient> clients;
 
     public AzureSpeechAssessor(AzureSpeechRestClient client) {
-        this.client = client;
+        this(() -> client);
+    }
+
+    public AzureSpeechAssessor(Supplier<AzureSpeechRestClient> clients) {
+        this.clients = clients;
     }
 
     /**
@@ -32,11 +38,12 @@ public class AzureSpeechAssessor {
 
     /** Every chunk is assessed against the full reference; empty means unscripted. */
     public SpeechAssessment assess(List<AudioChunk> chunks, String referenceText) {
+        AzureSpeechRestClient client = clients.get();
         return run(chunks, true, wav -> client.assess(wav, referenceText));
     }
 
     public SpeechAssessment transcribe(List<AudioChunk> chunks) {
-        return run(chunks, false, client::recognize);
+        return run(chunks, false, clients.get()::recognize);
     }
 
     /**
@@ -50,11 +57,12 @@ public class AzureSpeechAssessor {
         SpeechAssessment heard = transcribe(chunks);
         List<String> parts = ReferenceSplitter.split(
                 heard.segments().stream().map(SpeechSegmentResult::displayText).toList(), referenceText);
+        AzureSpeechRestClient azure = clients.get();
         List<SpeechSegmentResult> results = new ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
             AudioChunk chunk = chunks.get(i);
             boolean scorable = heard.segments().get(i).speechDetected() && !parts.get(i).isBlank();
-            results.add(scorable ? client.assess(chunk.wav(), parts.get(i)) : SpeechSegmentResult.noSpeech(true));
+            results.add(scorable ? azure.assess(chunk.wav(), parts.get(i)) : SpeechSegmentResult.noSpeech(true));
         }
         return new ScriptedAssessment(heard, SpeechAggregator.aggregate(chunks, results));
     }

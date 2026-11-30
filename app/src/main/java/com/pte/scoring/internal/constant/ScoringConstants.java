@@ -131,8 +131,6 @@ public final class ScoringConstants {
     public static final String AI_SCORER_DUPLICATE = "More than one AI scorer handles task type %s";
     public static final String ANSWER_KEY_EMPTY = "Short-question answer key has no accepted answer";
     public static final String AI_DETAIL_SERIALIZATION_FAILED = "Could not serialize the AI score detail";
-    public static final String AZURE_GEMINI_SETTINGS_INVALID =
-            "scoring.ai.provider=azure-gemini is missing or has invalid settings: %s";
     // Vendor failures carry the classification code only, never the provider body.
     public static final String AI_VENDOR_REQUEST_FAILED = "%s request failed: %s";
     public static final String AUDIO_UNSUPPORTED = "Speech audio is not a readable PCM WAV recording";

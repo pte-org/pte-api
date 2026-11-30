@@ -1,7 +1,10 @@
 package com.pte.chat.internal.config;
 
+import com.pte.chat.internal.client.BindingChatClient;
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnections;
+import java.util.Optional;
 import com.pte.chat.internal.client.ChatAiClient;
-import com.pte.chat.internal.client.OpenAiChatClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,7 +31,9 @@ class ChatSharedProviderConfigTest {
                     }
                 })
                 .withUserConfiguration(ChatAiConfig.class, ChatOpenAiConfig.class)
-                .withBean(JsonMapper.class, () -> JsonMapper.builder().build());
+                .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+                .withBean(AiConnections.class, () -> feature -> Optional.empty())
+                .withBean(AiCallMonitor.class, () -> (feature, outcome, code) -> { });
     }
 
     @Test
@@ -39,7 +44,7 @@ class ChatSharedProviderConfigTest {
                 "CHAT_AI_GEMINI_API_KEY=obsolete-key", "CHAT_AI_MODEL=obsolete-model")
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(ChatAiClient.class)
-                            .hasSingleBean(OpenAiChatClient.class);
+                            .hasSingleBean(BindingChatClient.class);
                     ChatAiProperties properties = context.getBean(ChatAiProperties.class);
                     assertThat(properties.getApiKey()).isEqualTo("fake-shared-key");
                     assertThat(properties.getBaseUrl()).isEqualTo("http://localhost:9999/v1");
@@ -54,7 +59,7 @@ class ChatSharedProviderConfigTest {
                         "AI_GATEWAY_BASE_URL=http://gateway:9999/v1", "AI_GATEWAY_MODEL=Capstone",
                         "QUESTION_GEN_API_KEY=old-key", "QUESTION_GEN_BASE_URL=http://old:1/v1")
                 .run(context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(OpenAiChatClient.class);
+                    assertThat(context).hasNotFailed().hasSingleBean(BindingChatClient.class);
                     ChatAiProperties properties = context.getBean(ChatAiProperties.class);
                     assertThat(properties.getApiKey()).isEqualTo("gateway-key");
                     assertThat(properties.getBaseUrl()).isEqualTo("http://gateway:9999/v1");
@@ -75,7 +80,7 @@ class ChatSharedProviderConfigTest {
         runner().withPropertyValues("CHAT_AI_ENABLED=true", "QUESTION_GEN_API_KEY=fake-shared-key",
                 "QUESTION_GEN_BASE_URL=http://localhost:9999/v1", "QUESTION_GEN_GENERATOR_MODEL=" + model)
                 .run(context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(OpenAiChatClient.class);
+                    assertThat(context).hasNotFailed().hasSingleBean(BindingChatClient.class);
                     assertThat(context.getBean(ChatAiProperties.class).getModel()).isEqualTo(model);
                 });
     }

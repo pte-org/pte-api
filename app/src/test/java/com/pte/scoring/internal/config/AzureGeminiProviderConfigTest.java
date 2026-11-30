@@ -1,5 +1,8 @@
 package com.pte.scoring.internal.config;
 
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnections;
+import java.util.Optional;
 import com.pte.media.MediaService;
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.vendor.AiAnswerScorer;
@@ -50,6 +53,8 @@ class AzureGeminiProviderConfigTest {
             .withBean(Clock.class, Clock::systemUTC)
             .withBean(MediaService.class, () -> mock(MediaService.class))
             .withBean(PromptTexts.class, () -> mock(PromptTexts.class))
+            .withBean(AiConnections.class, () -> feature -> Optional.empty())
+            .withBean(AiCallMonitor.class, () -> (feature, outcome, code) -> { })
             .withUserConfiguration(AiProviderConfig.class, AzureGeminiProviderConfig.class,
                     StubSpeechScoringClient.class, StubEssayScoringClient.class, SpeechAudioLoader.class,
                     ReadAloudScorer.class, RepeatSentenceScorer.class, ShortQuestionScorer.class,
@@ -72,7 +77,6 @@ class AzureGeminiProviderConfigTest {
     void completeSettingsCreateTheVendorClientsAndEveryAzureAndGatewayScorer() {
         runner.withPropertyValues(COMPLETE_SETTINGS).run(context -> {
             assertThat(context).hasNotFailed();
-            assertThat(context).hasSingleBean(AzureSpeechRestClient.class);
             assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
             // The vendor client is wrapped so every call goes out with the stored prompt in use.
             assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
@@ -94,51 +98,12 @@ class AzureGeminiProviderConfigTest {
     }
 
     @Test
-    void missingSettingsFailStartupAndNameEveryOneOfThem() {
+    void nothingIsRequiredAtStartupBecauseTheProvidersComeFromTheAdminPage() {
         runner.withPropertyValues("scoring.ai.provider=azure-gemini").run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(failureMessages(context.getStartupFailure()))
-                    .contains("SCORING_AI_AZURE_SPEECH_KEY")
-                    .contains("SCORING_AI_AZURE_SPEECH_REGION")
-                    .contains("SCORING_AI_GATEWAY_BASE_URL")
-                    .contains("SCORING_AI_GATEWAY_API_KEY")
-                    .contains("SCORING_AI_GATEWAY_MODEL");
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
+            assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
         });
-    }
-
-    @Test
-    void regionThatIsNotAPlainAzureRegionNameFailsStartup() {
-        runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.azure.speech-region=evil.example.com/x")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure()))
-                            .contains("SCORING_AI_AZURE_SPEECH_REGION")
-                            .doesNotContain("SCORING_AI_AZURE_SPEECH_KEY");
-                });
-    }
-
-    @Test
-    void blankModelFailsStartup() {
-        runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.gateway.model=")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure())).contains("SCORING_AI_GATEWAY_MODEL");
-                });
-    }
-
-    @Test
-    void keyThatCannotBeSentAsAHeaderFailsStartupWithoutEchoingIt() {
-        runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.gateway.api-key=pasted gateway key")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure()))
-                            .contains("SCORING_AI_GATEWAY_API_KEY")
-                            .doesNotContain("SCORING_AI_AZURE_SPEECH_KEY")
-                            .doesNotContain("pasted gateway key");
-                });
     }
 
     @Test

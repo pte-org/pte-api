@@ -131,8 +131,8 @@ class NineRouterLlmGatewayStreamTest {
         synchronized (replies) {
             replies.addAll(List.of(script));
         }
-        // No primary provider is set, so the bean is the plain gateway.
-        return (NineRouterLlmGateway) new QuestionGenerationConfig().nineRouterLlmGateway(properties, JSON, usageRecorder);
+        // The transport the bean builds for one bound provider.
+        return QuestionGenerationConfig.gatewayFor(properties.getLlm(), JSON, usageRecorder);
     }
 
     private static Reply stream() {
