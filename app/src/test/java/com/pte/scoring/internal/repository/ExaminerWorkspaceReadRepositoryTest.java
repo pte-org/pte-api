@@ -70,6 +70,8 @@ class ExaminerWorkspaceReadRepositoryTest {
                 .containsExactly(first, second, third);
         assertThat(result.getContent()).extracting(ExaminerQueueItemResponse::attemptOrdinal)
                 .containsExactly(1, 2, 3);
+        assertThat(result.getContent()).extracting(ExaminerQueueItemResponse::savedAnswerCount)
+                .containsExactly(0L, 0L, 0L);
     }
 
     private UUID assign(UUID tenantId, UUID sessionId, UUID examinerId, Instant assignedAt) {
