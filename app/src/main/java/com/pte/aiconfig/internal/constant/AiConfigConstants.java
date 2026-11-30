@@ -56,7 +56,6 @@ public final class AiConfigConstants {
     public static final String AI_PROVIDER_KIND_MISMATCH = "AI_PROVIDER_KIND_MISMATCH";
     public static final String AI_FEATURE_NOT_BINDABLE = "AI_FEATURE_NOT_BINDABLE";
     public static final String AI_MODEL_REQUIRED = "AI_MODEL_REQUIRED";
-    public static final String AI_REAUTH_FAILED = "AI_REAUTH_FAILED";
     public static final String AI_SECRETS_NOT_CONFIGURED = "AI_SECRETS_NOT_CONFIGURED";
 
     /** Failure codes of a connection test or a model list. */

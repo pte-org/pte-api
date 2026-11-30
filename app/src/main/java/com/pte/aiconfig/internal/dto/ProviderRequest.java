@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * A provider to create or edit. On an edit a null field keeps its value; a null key keeps the stored key. Changing
- * the address, region or key needs {@code currentPassword} and passes a live test first ({@code testModel} for an
- * OpenAI-compatible provider).
+ * the address, region or key passes a live test first ({@code testModel} for an OpenAI-compatible provider).
  */
 public record ProviderRequest(
         @NotBlank @Size(max = 80) String name,
@@ -17,8 +16,7 @@ public record ProviderRequest(
         @Size(max = 300) String baseUrl,
         @Pattern(regexp = "[a-z0-9]+") @Size(max = 40) String region,
         @Size(max = 500) String apiKey,
-        @Pattern(regexp = "[A-Za-z0-9._:/@+-]+") @Size(max = 100) String testModel,
-        @Size(max = 200) String currentPassword) {
+        @Pattern(regexp = "[A-Za-z0-9._:/@+-]+") @Size(max = 100) String testModel) {
 
     @Override
     public String toString() {

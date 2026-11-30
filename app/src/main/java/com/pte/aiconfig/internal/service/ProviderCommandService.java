@@ -13,7 +13,6 @@ import com.pte.aiconfig.internal.repository.AiConfigRevisionRepository;
 import com.pte.aiconfig.internal.repository.AiFeatureBindingRepository;
 import com.pte.aiconfig.internal.repository.AiProviderRepository;
 import com.pte.aiconfig.internal.snapshot.ProviderKeyCodec;
-import com.pte.identity.IdentityService;
 import com.pte.shared.ai.AiProviderKind;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
@@ -26,8 +25,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Adds, edits and removes providers. A new address, region or key is only stored after the admin's password is
- * confirmed and a live test with those values passes; the key is sealed before it touches the entity and the audit
+ * Adds, edits and removes providers. A new address, region or key is only stored after a live test with those values
+ * passes, so a mistyped key never replaces a working one; the key is sealed before it touches the entity and the audit
  * entry says "api_key: changed", never the value.
  */
 @Service
@@ -38,21 +37,19 @@ public class ProviderCommandService {
     private final AiConfigRevisionRepository revisions;
     private final ProviderKeyCodec keys;
     private final ProviderTestService tests;
-    private final IdentityService identity;
     private final AuditLogService audit;
     private final AiConnectionsService connections;
     private final ProviderQueryService queries;
 
     public ProviderCommandService(AiProviderRepository providers, AiFeatureBindingRepository bindings,
                                   AiConfigRevisionRepository revisions, ProviderKeyCodec keys, ProviderTestService tests,
-                                  IdentityService identity, AuditLogService audit, AiConnectionsService connections,
+                                  AuditLogService audit, AiConnectionsService connections,
                                   ProviderQueryService queries) {
         this.providers = providers;
         this.bindings = bindings;
         this.revisions = revisions;
         this.keys = keys;
         this.tests = tests;
-        this.identity = identity;
         this.audit = audit;
         this.connections = connections;
         this.queries = queries;
@@ -65,7 +62,7 @@ public class ProviderCommandService {
             throw new AiConfigException(HttpStatus.CONFLICT, AiConfigConstants.AI_PROVIDER_NAME_TAKEN);
         }
         requireFieldsFor(request.kind(), request.baseUrl(), request.region());
-        confirm(caller, request.currentPassword(), new ProbeTarget(request.kind(), request.baseUrl(), request.region(),
+        requirePassingTest(new ProbeTarget(request.kind(), request.baseUrl(), request.region(),
                 request.apiKey(), request.testModel()));
         AiProvider provider = new AiProvider();
         provider.setName(request.name().strip());
@@ -96,8 +93,7 @@ public class ProviderCommandService {
         if (keyChanged || !Objects.equals(baseUrl, provider.getBaseUrl())
                 || !Objects.equals(region, provider.getRegion())) {
             String key = keyChanged ? request.apiKey() : keys.open(provider);
-            confirm(caller, request.currentPassword(),
-                    new ProbeTarget(provider.getKind(), baseUrl, region, key, testModel(provider, request)));
+            requirePassingTest(new ProbeTarget(provider.getKind(), baseUrl, region, key, testModel(provider, request)));
         }
         provider.setName(name);
         provider.setBaseUrl(baseUrl);
@@ -121,10 +117,7 @@ public class ProviderCommandService {
         changed(caller, provider, AiConfigConstants.AUDIT_DELETED, provider.getName());
     }
 
-    private void confirm(CurrentUser caller, String password, ProbeTarget target) {
-        if (!identity.verifyPassword(caller.userId(), password)) {
-            throw new AiConfigException(HttpStatus.FORBIDDEN, AiConfigConstants.AI_REAUTH_FAILED);
-        }
+    private void requirePassingTest(ProbeTarget target) {
         ProbeResult result = tests.run(target);
         if (!result.ok()) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_TEST_FAILED,
