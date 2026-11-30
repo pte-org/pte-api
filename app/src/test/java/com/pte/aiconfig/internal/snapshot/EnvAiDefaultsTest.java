@@ -36,8 +36,8 @@ class EnvAiDefaultsTest {
         assertThat(bindings.get(AiFeature.GENERATION_GENERATOR).hasBackup()).isFalse();
         assertThat(bindings.get(AiFeature.CHAT).primary().providerName()).isEqualTo("Capstone");
         assertThat(bindings.get(AiFeature.SCORING_TEXT).primary().providerName()).isEqualTo("Capstone");
-        assertThat(bindings.get(AiFeature.GENERATION_PICTURE).primary().model()).isEqualTo("ag/gemini-3.1-flash-image");
-        assertThat(bindings).doesNotContainKeys(AiFeature.SCORING_AUDIO, AiFeature.SPEECH_SYNTHESIS);
+        assertThat(bindings).doesNotContainKeys(AiFeature.GENERATION_PICTURE, AiFeature.SCORING_AUDIO,
+                AiFeature.SPEECH_SYNTHESIS);
     }
 
     @Test
@@ -56,7 +56,16 @@ class EnvAiDefaultsTest {
         assertThat(generator.backup().providerName()).isEqualTo("Capstone");
         assertThat(bindings.get(AiFeature.GENERATION_REVIEWER).primary().model()).isEqualTo("gpt-6-luna");
         assertThat(bindings.get(AiFeature.GENERATION_PICTURE).primary().model()).isEqualTo("gpt-image-2");
-        assertThat(bindings.get(AiFeature.GENERATION_PICTURE).backup().model()).isEqualTo("ag/gemini-3.1-flash-image");
+        assertThat(bindings.get(AiFeature.GENERATION_PICTURE).hasBackup()).isFalse();
+    }
+
+    @Test
+    void aGatewayPictureModelIsUsedOnlyWhenTheEnvironmentNamesOne() {
+        MockEnvironment env = gatewayOnly().withProperty("itembank.generation.llm.image-model", "gw-image-1");
+
+        Map<AiFeature, AiBinding> bindings = bindings(env);
+
+        assertThat(bindings.get(AiFeature.GENERATION_PICTURE).primary().model()).isEqualTo("gw-image-1");
     }
 
     @Test

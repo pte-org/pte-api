@@ -11,8 +11,6 @@ public final class AiConfigConstants {
     public static final String SEED_SCORING_GATEWAY_NAME = "Scoring gateway";
     public static final String SEED_KOKORO_NAME = "Kokoro";
     public static final String SEED_AZURE_NAME = "Azure Speech";
-    /** The gateway's picture model has no env variable: this is the value the code has always used. */
-    public static final String DEFAULT_GATEWAY_PICTURE_MODEL = "ag/gemini-3.1-flash-image";
     public static final String DEFAULT_GATEWAY_MODEL = "Capstone";
 
     /** Properties read from the environment when seeding (resolved names, so their own env fallbacks apply). */

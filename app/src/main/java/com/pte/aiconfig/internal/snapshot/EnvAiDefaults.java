@@ -48,21 +48,20 @@ public class EnvAiDefaults {
         Map<AiFeature, SlotSpec> slots = new EnumMap<>(AiFeature.class);
         String gateway = AiConfigConstants.SEED_GATEWAY_NAME;
         String gatewayModel = text(AiConfigConstants.ENV_GATEWAY_GENERATOR_MODEL, AiConfigConstants.DEFAULT_GATEWAY_MODEL);
-        String gatewayPicture = text(AiConfigConstants.ENV_GATEWAY_PICTURE_MODEL,
-                AiConfigConstants.DEFAULT_GATEWAY_PICTURE_MODEL);
+        // No default: a picture model the gateway cannot serve would only fail. Unset = pictures drawn as charts.
+        String gatewayPicture = text(AiConfigConstants.ENV_GATEWAY_PICTURE_MODEL);
         if (text(AiConfigConstants.ENV_PRIMARY_URL).isEmpty()) {
             slots.put(AiFeature.GENERATION_GENERATOR, new SlotSpec(gateway, gatewayModel));
             slots.put(AiFeature.GENERATION_REVIEWER, new SlotSpec(gateway,
                     text(AiConfigConstants.ENV_GATEWAY_REVIEWER_MODEL, gatewayModel)));
-            slots.put(AiFeature.GENERATION_PICTURE, new SlotSpec(null, gatewayPicture));
+            putPicture(slots, AiFeature.GENERATION_PICTURE, null, gatewayPicture);
         } else {
             String primary = AiConfigConstants.SEED_PRIMARY_NAME;
             String primaryModel = text(AiConfigConstants.ENV_PRIMARY_GENERATOR_MODEL);
             slots.put(AiFeature.GENERATION_GENERATOR, new SlotSpec(primary, primaryModel));
             slots.put(AiFeature.GENERATION_REVIEWER, new SlotSpec(primary,
                     text(AiConfigConstants.ENV_PRIMARY_REVIEWER_MODEL, primaryModel)));
-            slots.put(AiFeature.GENERATION_PICTURE,
-                    new SlotSpec(null, text(AiConfigConstants.ENV_PRIMARY_PICTURE_MODEL)));
+            putPicture(slots, AiFeature.GENERATION_PICTURE, null, text(AiConfigConstants.ENV_PRIMARY_PICTURE_MODEL));
         }
         slots.put(AiFeature.SPEECH_SYNTHESIS, new SlotSpec(AiConfigConstants.SEED_KOKORO_NAME, null));
         slots.put(AiFeature.CHAT, new SlotSpec(gateway, text(AiConfigConstants.ENV_CHAT_MODEL, gatewayModel)));
@@ -71,8 +70,15 @@ public class EnvAiDefaults {
                 new SlotSpec(scoringProvider, text(AiConfigConstants.ENV_SCORING_MODEL, gatewayModel)));
         slots.put(AiFeature.SCORING_AUDIO, new SlotSpec(AiConfigConstants.SEED_AZURE_NAME, null));
         slots.put(AiFeature.BACKUP_TEXT, new SlotSpec(gateway, gatewayModel));
-        slots.put(AiFeature.BACKUP_PICTURE, new SlotSpec(gateway, gatewayPicture));
+        putPicture(slots, AiFeature.BACKUP_PICTURE, gateway, gatewayPicture);
         return slots;
+    }
+
+    /** A picture slot only when its model is set, so an empty one is not stored as a model that cannot answer. */
+    private static void putPicture(Map<AiFeature, SlotSpec> slots, AiFeature feature, String provider, String model) {
+        if (!model.isBlank()) {
+            slots.put(feature, new SlotSpec(provider, model));
+        }
     }
 
     /** Scoring has its own gateway variables; left empty, they point at the AI gateway. */
