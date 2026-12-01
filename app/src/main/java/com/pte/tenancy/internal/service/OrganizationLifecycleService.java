@@ -20,6 +20,7 @@ import com.pte.tenancy.internal.exception.TenantNotFoundException;
 import com.pte.tenancy.internal.exception.TenantTaxCodeAlreadyUsedException;
 import com.pte.tenancy.internal.mapper.OrganizationMapper;
 import com.pte.tenancy.internal.repository.OrganizationRepository;
+import com.pte.tenancy.TaxCode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,9 +61,10 @@ public class OrganizationLifecycleService {
     @Transactional
     public OrganizationResponse onboard(OnboardTenantRequest request, CurrentUser caller) {
         require(caller, PlatformOperation.TENANT_ONBOARD, TenancyConstants.OPERATION_TENANT_ONBOARD);
-        assertIdentityFree(request.code(), request.name(), request.taxCode().trim(), null);
+        String normalizedTaxCode = TaxCode.normalize(request.taxCode());
+        assertIdentityFree(request.code(), request.name(), normalizedTaxCode, null);
         Organization organization = newOrganization(request.name(), request.organizationType(), request.code(),
-                request.taxCode().trim());
+                normalizedTaxCode);
         organization.setPackageName(request.packageName());
         organization.setStudentLimit(request.studentLimit());
         organization.approve(null, clock.instant());
@@ -78,7 +80,7 @@ public class OrganizationLifecycleService {
      */
     public Organization submitApplication(String name, String organizationType, String code, String taxCode,
             String contactEmail, String contactPhone) {
-        Organization organization = newOrganization(name, organizationType, code, taxCode);
+        Organization organization = newOrganization(name, organizationType, code, TaxCode.normalize(taxCode));
         organization.setContactEmail(contactEmail);
         organization.setContactPhone(contactPhone);
         return organizationRepository.saveAndFlush(organization);
@@ -87,13 +89,15 @@ public class OrganizationLifecycleService {
     /**
      * Approves a pending application inside the caller's transaction (a failure creating the first HOST_ADMIN
      * right after this must roll the approval back too). Re-validates tax-code uniqueness because time passes
-     * between submission and approval.
+     * between submission and approval. Normalizes the tax code before checking and storing.
      */
     public Organization approveApplication(Organization application, UUID reviewerPublicId, int studentLimit) {
-        if (organizationRepository.existsByTaxCodeAndStatusInAndPublicIdNot(application.getTaxCode(),
+        String normalizedTaxCode = TaxCode.normalize(application.getTaxCode());
+        if (organizationRepository.existsByTaxCodeAndStatusInAndPublicIdNot(normalizedTaxCode,
                 List.of(OrganizationStatus.ACTIVE, OrganizationStatus.SUSPENDED), application.getPublicId())) {
             throw new TenantTaxCodeAlreadyUsedException();
         }
+        application.setTaxCode(normalizedTaxCode);
         application.setStudentLimit(studentLimit);
         application.approve(reviewerPublicId, clock.instant());
         return organizationRepository.saveAndFlush(application);

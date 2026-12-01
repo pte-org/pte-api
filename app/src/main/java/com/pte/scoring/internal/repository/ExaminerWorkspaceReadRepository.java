@@ -76,7 +76,8 @@ public class ExaminerWorkspaceReadRepository {
                     can_finalize,
                     blocking_reason,
                     has_outstanding_answers,
-                    attempt_ordinal
+                    attempt_ordinal,
+                    saved_answer_count
                 FROM assignment_scores
                 WHERE can_finalize = true
                   AND has_outstanding_answers = true
@@ -149,7 +150,8 @@ public class ExaminerWorkspaceReadRepository {
                     can_finalize,
                     blocking_reason,
                     has_outstanding_answers,
-                    attempt_ordinal
+                    attempt_ordinal,
+                    saved_answer_count
                 FROM assignment_scores
                 """ + whereClause + orderClause + """
 
@@ -209,6 +211,7 @@ public class ExaminerWorkspaceReadRepository {
         String blockingReason = row[7] != null ? row[7].toString() : null;
         boolean hasOutstandingAnswers = toBoolean(row[8]);
         int attemptOrdinal = toInt(row[9]);
+        long savedAnswerCount = toLong(row[10]);
 
         return new ExaminerQueueItemResponse(
                 attemptPublicId,
@@ -221,7 +224,8 @@ public class ExaminerWorkspaceReadRepository {
                 blockingReason,
                 hasOutstandingAnswers,
                 null,
-                attemptOrdinal
+                attemptOrdinal,
+                savedAnswerCount
         );
     }
 

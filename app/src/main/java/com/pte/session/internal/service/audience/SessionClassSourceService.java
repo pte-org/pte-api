@@ -11,6 +11,7 @@ import com.pte.session.domain.enums.SessionStatus;
 import com.pte.session.internal.dto.request.AudienceSourceRequest;
 import com.pte.session.internal.dto.request.BulkEnrollRequest;
 import com.pte.session.internal.dto.response.audience.SessionClassAssignmentResponse;
+import com.pte.session.internal.exception.audience.ClassAlreadyAssignedException;
 import com.pte.session.internal.exception.audience.ClassAssignmentNotAllowedException;
 import com.pte.session.internal.exception.audience.ClassAssignmentNotFoundException;
 import com.pte.session.internal.repository.ExamRegistrationRepository;
@@ -70,18 +71,19 @@ public class SessionClassSourceService {
                     new AudienceSourceRequest(AudienceSourceType.CLASS, classPublicId), caller);
             return new SessionClassAssignmentResponse(sessionPublicId, classPublicId);
         }
+        if (sourceRepository.findBySessionIdAndSourceTypeAndSourcePublicId(session.getId(),
+                AudienceSourceType.CLASS, classPublicId).isPresent()) {
+            throw new ClassAlreadyAssignedException();
+        }
         enrollmentService.bulkEnroll(sessionPublicId, new BulkEnrollRequest(
                 enrollmentModuleService.findActiveStudentPublicIds(caller.tenantId(), classPublicId)), caller);
-        if (sourceRepository.findBySessionIdAndSourceTypeAndSourcePublicId(session.getId(),
-                AudienceSourceType.CLASS, classPublicId).isEmpty()) {
-            ExamSessionAudienceSource source = new ExamSessionAudienceSource();
-            source.setSession(session);
-            source.setTenantId(caller.tenantId());
-            source.setSourceType(AudienceSourceType.CLASS);
-            source.setSourcePublicId(classPublicId);
-            source.setCreatedBy(caller.userId());
-            sourceRepository.save(source);
-        }
+        ExamSessionAudienceSource source = new ExamSessionAudienceSource();
+        source.setSession(session);
+        source.setTenantId(caller.tenantId());
+        source.setSourceType(AudienceSourceType.CLASS);
+        source.setSourcePublicId(classPublicId);
+        source.setCreatedBy(caller.userId());
+        sourceRepository.save(source);
         return new SessionClassAssignmentResponse(sessionPublicId, classPublicId);
     }
 

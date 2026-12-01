@@ -7,6 +7,7 @@ import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,8 @@ class PracticeMediaBindingServiceTest {
     private PracticeSessionRepository sessionRepository;
     @Mock
     private PracticeResponseRepository itemRepository;
+    @Mock
+    private PracticeEntitlementService entitlementService;
 
     private PracticeMediaBindingService service;
     private UUID sessionId;
@@ -45,7 +48,7 @@ class PracticeMediaBindingServiceTest {
         sessionId = UUID.randomUUID();
         itemId = UUID.randomUUID();
         studentId = UUID.randomUUID();
-        service = new PracticeMediaBindingService(sessionRepository, itemRepository,
+        service = new PracticeMediaBindingService(sessionRepository, itemRepository, entitlementService,
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 

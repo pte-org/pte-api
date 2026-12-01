@@ -66,14 +66,16 @@ public class PracticeProgressService {
                 entries.add(entry);
             }
         }
-        int completedSessions = (int) entries.stream()
+        // Count only COMPLETED sessions, not IN_PROGRESS or EXPIRED drafts
+        List<PracticeProgressEntry> completedOnly = entries.stream()
                 .filter(entry -> entry.status() == PracticeProgressStatus.COMPLETED_PENDING_SCORE
                         || entry.status() == PracticeProgressStatus.COMPLETED_SCORED
                         || entry.status() == PracticeProgressStatus.SCORING_FAILED)
-                .count();
-        int answeredItems = entries.stream().mapToInt(PracticeProgressEntry::answeredItemCount).sum();
-        int totalItems = entries.stream().mapToInt(PracticeProgressEntry::totalItemCount).sum();
-        return new PracticeProgressResponse(entries, safeInt(totalSessionCount), completedSessions,
+                .toList();
+        int completedSessions = completedOnly.size();
+        int answeredItems = completedOnly.stream().mapToInt(PracticeProgressEntry::answeredItemCount).sum();
+        int totalItems = completedOnly.stream().mapToInt(PracticeProgressEntry::totalItemCount).sum();
+        return new PracticeProgressResponse(entries, completedSessions, completedSessions,
                 answeredItems, totalItems, clock.instant(), totalSessionCount > sessions.size());
     }
 

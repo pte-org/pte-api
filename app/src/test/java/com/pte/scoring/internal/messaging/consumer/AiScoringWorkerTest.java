@@ -28,7 +28,7 @@ import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
@@ -60,12 +60,26 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.lenient;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.mock;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.never;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.times;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verify;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verifyNoInteractions;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -107,7 +121,7 @@ class AiScoringWorkerTest {
     private AiScoringWorker workerWith(List<AiAnswerScorer> scorers) {
         return new AiScoringWorker(scoringAnswerRepository, speechScoringClient, essayScoringClient, scorers,
                 resultPersistenceService, Clock.fixed(NOW, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                rubricResolver);
+                rubricResolver, capability -> true);
     }
 
     @Test
@@ -450,12 +464,12 @@ class AiScoringWorkerTest {
         verifyNoInteractions(essayScoringClient, speechScoringClient, rubricResolver);
         verify(resultPersistenceService).markScoringFailed(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getTenantId(), answer.getSessionPublicId(), answer.getDispatchToken(),
-                AiFailureReason.INTERNAL_ERROR);
+                AiFailureReason.PROVIDER_UNAVAILABLE);
     }
 
     @Test
     void worker_modelThatKeepsBreakingTheSchema_isAskedThreeTimesThenTheAnswerIsScoringFailed() {
-        GeminiRestClient gemini = mock(GeminiRestClient.class);
+        StructuredModelClient gemini = mock(StructuredModelClient.class);
         when(gemini.generate(any())).thenReturn(new GeminiResponse(JsonMapper.builder().build().readTree(
                 "{\"CONTENT\": 7, \"DEVELOPMENT_STRUCTURE_COHERENCE\": 3.5, \"GRAMMAR\": 2, "
                         + "\"GENERAL_LINGUISTIC_RANGE\": 4, \"VOCABULARY_RANGE\": 1, \"feedback\": \"\", "

@@ -47,6 +47,7 @@ public final class SessionConstants {
             "The selected audience is larger than this exam's capacity.";
     public static final String CLASS_ASSIGNMENT_NOT_ALLOWED = "CLASS_ASSIGNMENT_NOT_ALLOWED";
     public static final String CLASS_ASSIGNMENT_NOT_FOUND = "CLASS_ASSIGNMENT_NOT_FOUND";
+    public static final String CLASS_ALREADY_ASSIGNED = "CLASS_ALREADY_ASSIGNED";
     public static final String SESSION_SUBSCRIPTION_NOT_FOUND = "SESSION_SUBSCRIPTION_NOT_FOUND";
     public static final String SUBSCRIPTION_REVOCATION_SCOPE_CONFLICT =
             "SUBSCRIPTION_REVOCATION_SCOPE_CONFLICT";

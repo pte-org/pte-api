@@ -20,6 +20,7 @@ import com.pte.billing.internal.exception.order.PaymentWebhookException;
 import com.pte.billing.internal.repository.OrderRepository;
 import com.pte.billing.internal.repository.ServicePlanRepository;
 import com.pte.billing.internal.vendor.payos.PayOsClient;
+import com.pte.shared.audit.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,6 +64,9 @@ class PayOsWebhookServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private AuditLogService auditLogService;
+
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private PayOsWebhookService service;
 
@@ -70,7 +74,7 @@ class PayOsWebhookServiceTest {
     void setUp() {
         service = new PayOsWebhookService(jsonMapper, payOsClient,
                 orderRepository, planRepository,
-                subscriptionActivationService, eventPublisher, com.pte.TestClocks.fixed());
+                subscriptionActivationService, eventPublisher, auditLogService, com.pte.TestClocks.fixed());
     }
 
     @Test

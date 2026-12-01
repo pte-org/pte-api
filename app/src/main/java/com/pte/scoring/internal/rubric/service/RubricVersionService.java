@@ -26,8 +26,7 @@ import java.util.UUID;
 @Service
 public class RubricVersionService {
 
-    private static final Set<RubricVersionStatus> ACTIVATABLE = Set.of(RubricVersionStatus.DRAFT,
-            RubricVersionStatus.PENDING);
+    private static final Set<RubricVersionStatus> ACTIVATABLE = Set.of(RubricVersionStatus.PENDING);
 
     private final ScoringRubricVersionRepository versionRepository;
     private final ScoringRubricActivationAuditRepository auditRepository;

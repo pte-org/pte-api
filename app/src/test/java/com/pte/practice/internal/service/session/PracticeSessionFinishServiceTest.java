@@ -5,7 +5,9 @@ import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
+import com.pte.practice.internal.domain.enums.PracticeTimingMode;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.Test;
@@ -30,10 +32,11 @@ class PracticeSessionFinishServiceTest {
 
     private final PracticeSessionRepository sessions = mock(PracticeSessionRepository.class);
     private final PracticeResponseService items = mock(PracticeResponseService.class);
+    private final PracticeEntitlementService entitlement = mock(PracticeEntitlementService.class);
     private final CurrentUser caller = mock(CurrentUser.class);
     private final UUID studentId = UUID.randomUUID();
     private final UUID sessionId = UUID.randomUUID();
-    private final PracticeSessionFinishService service = new PracticeSessionFinishService(sessions, items,
+    private final PracticeSessionFinishService service = new PracticeSessionFinishService(sessions, items, entitlement,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     private PracticeSession session(PracticeSessionStatus status, PracticeSessionKind kind) {
@@ -74,12 +77,25 @@ class PracticeSessionFinishServiceTest {
     }
 
     @Test
-    void leavesAMockTestToItsOwnFlow() {
+    void leavesATimedMockTestToItsClock() {
         PracticeSession session = session(PracticeSessionStatus.IN_PROGRESS, PracticeSessionKind.MOCK_TEST);
+        session.setTimingMode(PracticeTimingMode.TIMED);
         when(items.itemsFor(session)).thenReturn(List.of(item(PracticeResponseStatus.ANSWERED)));
 
         assertThat(service.finish(sessionId, caller)).isFalse();
         assertThat(session.getStatus()).isEqualTo(PracticeSessionStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void submitsAnUntimedMockTestEarly_skippingTheQuestionsNotDone() {
+        PracticeSession session = session(PracticeSessionStatus.IN_PROGRESS, PracticeSessionKind.MOCK_TEST);
+        session.setTimingMode(PracticeTimingMode.UNTIMED);
+        PracticeResponse pending = item(PracticeResponseStatus.PENDING);
+        when(items.itemsFor(session)).thenReturn(List.of(item(PracticeResponseStatus.ANSWERED), pending));
+
+        assertThat(service.finish(sessionId, caller)).isTrue();
+        verify(items).skip(pending, NOW);
+        assertThat(session.getStatus()).isEqualTo(PracticeSessionStatus.COMPLETED);
     }
 
     @Test

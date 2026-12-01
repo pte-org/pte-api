@@ -6,6 +6,8 @@ import com.pte.itembank.internal.generation.dto.GenerationQuotaResponse;
 import com.pte.itembank.internal.generation.dto.QuotaScope;
 import com.pte.itembank.internal.generation.exception.GenerationLimitException;
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +26,11 @@ public class GenerationQuotaGuard {
     private final GenerationJobRepository jobs;
     private final GenerationLimits limits;
     private final Clock clock;
+    private final AiCapabilityGate aiCapabilityGate;
 
-    public GenerationQuotaGuard(GenerationJobRepository jobs, GenerationLimits limits, Clock clock) {
+    public GenerationQuotaGuard(GenerationJobRepository jobs, GenerationLimits limits, Clock clock,
+                                AiCapabilityGate aiCapabilityGate) {
+        this.aiCapabilityGate = aiCapabilityGate;
         this.jobs = jobs;
         this.limits = limits;
         this.clock = clock;
@@ -52,11 +57,11 @@ public class GenerationQuotaGuard {
     public GenerationQuotaResponse snapshot(CurrentUser caller) {
         Instant dayStart = dayStart();
         long used = jobs.sumRequestedSinceByUser(caller.userId(), dayStart);
+        long usedGlobal = jobs.sumRequestedSince(dayStart);
         int userLimit = limits.maxItemsPerUserPerDay();
         int globalLimit = limits.maxItemsPerDayGlobal();
         Long userLeft = GenerationLimits.isUnlimited(userLimit) ? null : Math.max(0, userLimit - used);
-        Long globalLeft = GenerationLimits.isUnlimited(globalLimit) ? null
-                : Math.max(0, globalLimit - jobs.sumRequestedSince(dayStart));
+        Long globalLeft = GenerationLimits.isUnlimited(globalLimit) ? null : Math.max(0, globalLimit - usedGlobal);
         QuotaScope scope = null;
         Long remaining = null;
         if (userLeft != null && (globalLeft == null || userLeft <= globalLeft)) {
@@ -67,7 +72,8 @@ public class GenerationQuotaGuard {
             remaining = globalLeft;
         }
         return new GenerationQuotaResponse(used, userLimit, remaining == null ? null : remaining.intValue(),
-                scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled());
+                scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled(),
+                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION), usedGlobal);
     }
 
     private Instant dayStart() {

@@ -222,6 +222,80 @@ class HostExamTemplateServiceTest {
         verify(repository, never()).findAllByTenantIdOrderByCodeAscVersionDesc(OTHER_TENANT);
     }
 
+    // Phase 02 (1-7): a host template may only remove task types or lower counts/timing of the platform template.
+
+    @Test
+    void replaceItems_raisingMaxCountAboveTheBase_isRejected() {
+        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 1, 3, 0, 30));
+    }
+
+    @Test
+    void replaceItems_raisingMinCountAboveTheBase_isRejected() {
+        assertRaisedItemRejected(itemRequest("CUSTOM_B", 0, "WRITING", 2, 2, 0, 30));
+    }
+
+    @Test
+    void replaceItems_raisingTimesAboveTheBase_isTheCentresCall() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Longer",
+                        List.of(itemRequest("CUSTOM_B", 0, "WRITING", 1, 2, 10, 60)), "CUSTOM"), host);
+
+        assertThat(response.items().get(0).prepSeconds()).isEqualTo(10);
+        assertThat(response.items().get(0).responseSeconds()).isEqualTo(60);
+    }
+
+    @Test
+    void replaceItems_loweringCountsAndTiming_isAccepted() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Shorter",
+                        List.of(itemRequest("CUSTOM_B", 0, "WRITING", 1, 1, 0, 20)), "CUSTOM"), host);
+
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).maxCount()).isEqualTo(1);
+    }
+
+    @Test
+    void activate_hostTemplateWithoutAnApprovalMark_stillGoesLive() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.activate(draft.getPublicId(), host).status()).isEqualTo("ACTIVE");
+    }
+
+    private void assertRaisedItemRejected(ExamDefinitionItemRequest raised) {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+        stubBase(base);
+
+        assertThatThrownBy(() -> service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Raised", List.of(raised), "CUSTOM"), host))
+                .isInstanceOf(ExamDefinitionValidationException.class)
+                .hasMessageContaining("CUSTOM_B");
+        verify(repository, never()).save(any());
+    }
+
+    private ExamDefinitionItemRequest itemRequest(String taskType, int sequence, String section, int minCount,
+            int maxCount, int prepSeconds, int responseSeconds) {
+        return new ExamDefinitionItemRequest(taskType, section, sequence, minCount, maxCount, prepSeconds,
+                responseSeconds, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
     private void stubOwned(ExamDefinition template) {
         when(repository.findWithItemsByPublicIdAndTenantId(template.getPublicId(), TENANT))
                 .thenReturn(Optional.of(template));
@@ -234,6 +308,8 @@ class HostExamTemplateServiceTest {
     /** The platform default: one scored task type per section, every skill totalling 100. */
     private ExamDefinition defaultTemplate() {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode("DEFAULT");
         template.setVersion(1);
@@ -249,6 +325,8 @@ class HostExamTemplateServiceTest {
 
     private ExamDefinition hostTemplate(ExamDefinition base, ExamDefinitionStatus status, String code) {
         ExamDefinition template = new ExamDefinition();
+        template.setReadingSeconds(1800);
+        template.setListeningSeconds(1800);
         template.setPublicId(UUID.randomUUID());
         template.setCode(code);
         template.setVersion(1);

@@ -3,6 +3,7 @@ package com.pte.practice.internal.service.session;
 import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.practice.internal.service.PracticeResponseService;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.Test;
@@ -24,10 +25,11 @@ class PracticeSessionDiscardServiceTest {
 
     private final PracticeSessionRepository sessions = mock(PracticeSessionRepository.class);
     private final PracticeResponseService items = mock(PracticeResponseService.class);
+    private final PracticeEntitlementService entitlement = mock(PracticeEntitlementService.class);
     private final CurrentUser caller = mock(CurrentUser.class);
     private final UUID studentId = UUID.randomUUID();
     private final UUID sessionId = UUID.randomUUID();
-    private final PracticeSessionDiscardService service = new PracticeSessionDiscardService(sessions, items,
+    private final PracticeSessionDiscardService service = new PracticeSessionDiscardService(sessions, items, entitlement,
             Clock.fixed(Instant.parse("2026-11-12T00:00:00Z"), ZoneOffset.UTC));
 
     private PracticeSession session(PracticeSessionStatus status) {

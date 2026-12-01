@@ -14,7 +14,7 @@ import com.pte.scoring.internal.vendor.azure.RepeatSentenceScorer;
 import com.pte.scoring.internal.vendor.azure.ShortQuestionScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.DescribeImageScorer;
 import com.pte.scoring.internal.vendor.gemini.GeminiImage;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.PromptImageLoader;
 import com.pte.scoring.internal.vendor.gemini.scorer.RespondToSituationScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.RetellLectureScorer;
@@ -40,10 +40,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 
-import static com.pte.scoring.internal.vendor.SpikeSupport.GEMINI_BASE;
-import static com.pte.scoring.internal.vendor.SpikeSupport.HTTP;
+import static com.pte.scoring.internal.vendor.SpikeSupport.gatewayModelClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.JSON;
-import static com.pte.scoring.internal.vendor.SpikeSupport.TIMEOUT;
 import static com.pte.scoring.internal.vendor.SpikeSupport.azureSpeechClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.env;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,9 +75,7 @@ class AllScorersSpikeTest {
     private final UUID tenant = UUID.randomUUID();
     private final AzureSpeechAssessor assessor = new AzureSpeechAssessor(azureSpeechClient());
     private final SpeechAudioLoader loader = mock(SpeechAudioLoader.class);
-    private final GeminiRestClient gemini = new GeminiRestClient(HTTP, JSON, GEMINI_BASE,
-            env("SCORING_AI_GEMINI_API_KEY"),
-            System.getenv().getOrDefault("SCORING_AI_GEMINI_MODEL", "gemini-flash-lite-latest"), TIMEOUT);
+    private final StructuredModelClient gemini = gatewayModelClient();
 
     AllScorersSpikeTest() {
         when(loader.load(anyString(), any())).thenAnswer(call -> read(wavs.resolve(call.<String>getArgument(0))));

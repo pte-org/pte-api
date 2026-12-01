@@ -47,6 +47,10 @@ public class AccessTokenIssuer {
         if (user.getOrganizationId() != null) {
             claims.claim(SecurityClaims.TENANT_ID, user.getOrganizationId().toString());
         }
+        // FR-07: Issue pwd_change_required claim for non-student roles with mustChangePassword flag
+        if (user.isMustChangePassword() && !roles.contains(SecurityRoles.STUDENT)) {
+            claims.claim(SecurityClaims.PWD_CHANGE_REQUIRED, true);
+        }
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(IdentityConstants.KEY_ID).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }

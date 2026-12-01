@@ -1,6 +1,7 @@
 package com.pte.attempt.internal.service;
 
 import com.pte.assessment.AssessmentService;
+import com.pte.assessment.dto.response.ExamPartTimesResponse;
 import com.pte.assessment.dto.response.ResolvedExamItemResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
 import com.pte.attempt.internal.service.cache.ExamItemView;
@@ -20,6 +21,11 @@ class ExamItemLoader {
     private final AssessmentService assessmentService;
 
 ExamItemLoader(AssessmentService assessmentService) {        this.assessmentService = assessmentService;    }
+    /** Reading and Listening part times of the template the exam was built from. */
+    ExamPartTimesResponse partTimes(UUID examDefinitionPublicId) {
+        return assessmentService.partTimes(examDefinitionPublicId);
+    }
+
     /** The exam version's own header, for callers that need its definition and version before the items. */
     SnapshotContentResponse content(UUID examVersionPublicId) {
         return assessmentService.getFullContent(examVersionPublicId);

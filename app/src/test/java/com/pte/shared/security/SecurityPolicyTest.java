@@ -64,8 +64,44 @@ class SecurityPolicyTest {
         assertThat(SecurityPolicy.canModifyAcademicDraft(staff, managerId)).isFalse();
         assertThat(SecurityPolicy.canReviewAcademic(manager, staffId)).isTrue();
         assertThat(SecurityPolicy.canReviewAcademic(manager, managerId)).isFalse();
-        assertThat(SecurityPolicy.canReviewAcademic(manager, null)).isFalse();
+        // FR-04 (phase 01, red-team H3): legacy ownerless rows have nobody to self-approve, so a manager may review.
+        assertThat(SecurityPolicy.canReviewAcademic(manager, null)).isTrue();
         assertThat(SecurityPolicy.canPublishAcademic(manager, staffId)).isTrue();
         assertThat(SecurityPolicy.canPublishAcademic(admin, null)).isTrue();
+    }
+
+    @Test
+    void platformAdminAuthor_cannotReviewOrPublishOwnAcademicItem() {
+        UUID adminId = UUID.randomUUID();
+        CurrentUser admin = new CurrentUser(adminId, null, List.of(SecurityRoles.PLATFORM_ADMIN));
+
+        assertThat(SecurityPolicy.canReviewAcademic(admin, adminId)).isFalse();
+        assertThat(SecurityPolicy.canPublishAcademic(admin, adminId)).isFalse();
+    }
+
+    @Test
+    void platformAdmin_canReviewAndPublishSomeoneElsesItem() {
+        CurrentUser admin = user(null, SecurityRoles.PLATFORM_ADMIN);
+        UUID otherAuthor = UUID.randomUUID();
+
+        assertThat(SecurityPolicy.canReviewAcademic(admin, otherAuthor)).isTrue();
+        assertThat(SecurityPolicy.canPublishAcademic(admin, otherAuthor)).isTrue();
+    }
+
+    @Test
+    void legacyItemWithoutAuthor_isReviewableAndPublishableByManagerAndAdmin() {
+        CurrentUser manager = user(null, SecurityRoles.ACADEMIC_MANAGER);
+        CurrentUser admin = user(null, SecurityRoles.PLATFORM_ADMIN);
+
+        assertThat(SecurityPolicy.canReviewAcademic(manager, null)).isTrue();
+        assertThat(SecurityPolicy.canPublishAcademic(manager, null)).isTrue();
+        assertThat(SecurityPolicy.canReviewAcademic(admin, null)).isTrue();
+        assertThat(SecurityPolicy.canPublishAcademic(admin, null)).isTrue();
+    }
+
+    @Test
+    void legacyItemWithoutAuthor_isStillDeniedToStaffAndOtherRoles() {
+        assertThat(SecurityPolicy.canReviewAcademic(user(null, SecurityRoles.ACADEMIC_STAFF), null)).isFalse();
+        assertThat(SecurityPolicy.canPublishAcademic(user(null, SecurityRoles.PLATFORM_MANAGER), null)).isFalse();
     }
 }

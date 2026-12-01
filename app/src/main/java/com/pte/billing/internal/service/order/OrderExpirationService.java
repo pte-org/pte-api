@@ -1,5 +1,6 @@
 package com.pte.billing.internal.service.order;
 
+import com.pte.billing.BillingSettingsService;
 import com.pte.billing.domain.Order;
 import com.pte.billing.domain.enums.OrderStatus;
 import com.pte.billing.internal.constant.BillingConstants;
@@ -25,24 +26,28 @@ public class OrderExpirationService {
     private final OrderRepository orderRepository;
     private final OrderPersistenceService orderPersistenceService;
     private final PayOsClient payOsClient;
-    private final int pendingOrderTtlHours;
+    private final BillingSettingsService billingSettingsService;
+    private final int fallbackTtlHours;
     private final Clock clock;
 
     public OrderExpirationService(OrderRepository orderRepository,
             OrderPersistenceService orderPersistenceService, PayOsClient payOsClient,
+            BillingSettingsService billingSettingsService,
             @Value("${billing.order.pending-ttl-hours:" + BillingConstants.DEFAULT_PENDING_ORDER_TTL_HOURS + "}")
-            int pendingOrderTtlHours,
+            int fallbackTtlHours,
             Clock clock) {
         this.orderRepository = orderRepository;
         this.orderPersistenceService = orderPersistenceService;
         this.payOsClient = payOsClient;
-        this.pendingOrderTtlHours = pendingOrderTtlHours;
+        this.billingSettingsService = billingSettingsService;
+        this.fallbackTtlHours = fallbackTtlHours;
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${billing.order-expiration.cron:0 0 * * * *}")
+    @Scheduled(cron = "${billing.order-expiration.cron:0 */5 * * * *}")
     public int expireDueOrders() {
-        Instant cutoff = clock.instant().minus(Duration.ofHours(pendingOrderTtlHours));
+        int ttlMinutes = billingSettingsService.pendingOrderTtlMinutes(fallbackTtlHours * 60);
+        Instant cutoff = clock.instant().minus(Duration.ofMinutes(ttlMinutes));
         int expired = 0;
         for (Order order : orderRepository.findByStatusAndDeletedFalseAndCreatedAtLessThanEqual(
                 OrderStatus.PENDING, cutoff)) {

@@ -18,6 +18,8 @@ import com.pte.scoring.dto.response.ItemScoreTraceView;
 import com.pte.scoring.dto.response.ReportPublicationScoringView;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
 import com.pte.session.SessionService;
+import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.security.CurrentUser;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -47,13 +49,14 @@ public class ReportPublishService {
     private final ExamResultRepository examResultRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RubricTraceService rubricTraceService;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     public ReportPublishService(SessionService sessionService, AttemptService attemptService,
             ScoringService scoringService, ScoreAggregationService aggregationService,
             ReportSnapshotCodec snapshotCodec, ExamResultRepository examResultRepository,
             ApplicationEventPublisher eventPublisher, RubricTraceService rubricTraceService,
-            Clock clock) {
+            AuditLogService auditLogService, Clock clock) {
         this.sessionService = sessionService;
         this.attemptService = attemptService;
         this.scoringService = scoringService;
@@ -62,6 +65,7 @@ public class ReportPublishService {
         this.examResultRepository = examResultRepository;
         this.eventPublisher = eventPublisher;
         this.rubricTraceService = rubricTraceService;
+        this.auditLogService = auditLogService;
         this.clock = clock;
     }
 
@@ -121,6 +125,7 @@ public class ReportPublishService {
                 .flatMap(List::stream).toList());
         Instant publishedAt = clock.instant();
         int cohortSize = attempts.size();
+        int newlyPublishedCount = 0;
         for (AttemptSummaryView summary : attempts) {
             List<ReportScoringAnswerView> attemptInputs =
                     inputsByAttempt.getOrDefault(summary.attemptPublicId(), List.of());
@@ -140,11 +145,19 @@ public class ReportPublishService {
             report.publishSnapshot(snapshotJson, locked.publicationPublicId(), actorPublicId, cohortSize, publishedAt);
             examResultRepository.save(report);
             if (newlyPublished) {
+                newlyPublishedCount++;
                 eventPublisher.publishEvent(new AttemptPublishedEvent(report.getAttemptPublicId(),
                         report.getSessionPublicId(), report.getStudentPublicId(), report.getTenantId(),
                         report.getOverallScore(), report.getListeningScore(), report.getReadingScore(),
                         report.getSpeakingScore(), report.getWritingScore()));
             }
+        }
+        // Record audit after successful publication (only if at least one attempt was newly published)
+        if (newlyPublishedCount > 0) {
+            CurrentUser publisher = new CurrentUser(actorPublicId, tenantId, List.of("HOST_ADMIN"));
+            auditLogService.record(publisher, ReportingConstants.AUDIT_AGGREGATE_RESULT_PUBLICATION,
+                    sessionPublicId.toString(), ReportingConstants.AUDIT_ACTION_RESULTS_PUBLISHED,
+                    ReportingConstants.RESULTS_PUBLISHED_SUMMARY.formatted(newlyPublishedCount));
         }
         return cohortSize;
     }
@@ -171,6 +184,14 @@ public class ReportPublishService {
                 .filter(input -> attemptIds.contains(input.attemptPublicId())).toList();
         Map<UUID, List<ReportScoringAnswerView>> inputsByAttempt = cohortInputs.stream()
                 .collect(Collectors.groupingBy(ReportScoringAnswerView::attemptPublicId));
+
+        // Find attempts already published with snapshots
+        Set<UUID> alreadyPublished = attemptIds.stream()
+                .filter(attemptId -> examResultRepository.findByAttemptPublicId(attemptId)
+                        .map(r -> r.isPublished() && r.getReportSnapshotJson() != null)
+                        .orElse(false))
+                .collect(Collectors.toSet());
+
         List<ReportPublicationBlockerResponse> blockers = new ArrayList<>(initialBlockers);
         Set<UUID> blockedAttemptIds = new HashSet<>();
         for (ReportPublicationBlockerResponse initialBlocker : initialBlockers) {
@@ -190,7 +211,12 @@ public class ReportPublishService {
                 blockedAttemptIds.add(attemptId);
             }
             for (ReportScoringAnswerView input : attemptInputs) {
+                // Skip blockers for already-published attempts, except for OBJECTIVE_NOT_SCORED
                 if (!input.publishable()) {
+                    // If this attempt is already published with a snapshot, skip the blocker
+                    if (alreadyPublished.contains(input.attemptPublicId())) {
+                        continue;
+                    }
                     blockers.add(new ReportPublicationBlockerResponse(input.attemptPublicId(), input.answerPublicId(),
                             input.section(), input.taskType(), input.blockingReason()));
                     blockedAttemptIds.add(attemptId);

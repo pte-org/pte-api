@@ -9,6 +9,7 @@ import com.pte.itembank.internal.generation.pipeline.GenerationPipeline;
 import com.pte.itembank.internal.generation.pipeline.ItemOutcome;
 import com.pte.itembank.internal.generation.pipeline.JobClaim;
 import com.pte.itembank.internal.generation.stop.GenerationStop;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,14 +37,16 @@ class GenerationJobRunnerTest {
     private final GenerationPipeline pipeline = mock(GenerationPipeline.class);
     private final GenerationCallerResolver callers = mock(GenerationCallerResolver.class);
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
+    private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private final GenerationJobRunner runner = new GenerationJobRunner(leases, itemState, pipeline, callers,
-            properties);
+            properties, aiCapabilityGate);
     private final JobClaim claim = new JobClaim(5L, UUID.randomUUID(), UUID.randomUUID(), "MC_READING_SINGLE",
             CefrLevel.B2, QuestionPool.PRACTICE, null, "worker-1");
     private final CurrentUser admin = new CurrentUser(claim.requesterId(), null, List.of("PLATFORM_ADMIN"));
 
     @BeforeEach
     void setUp() {
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         when(callers.resolve(claim.requesterId())).thenReturn(Optional.of(admin));
         when(leases.leaseState(claim)).thenReturn(LeaseState.HELD);
         when(leases.renewLease(claim)).thenReturn(true);

@@ -23,6 +23,7 @@ import com.pte.identity.internal.service.UserBulkCreateWriter;
 import com.pte.identity.internal.service.UserProvisioningHelper;
 import com.pte.identity.internal.util.PasswordGenerator;
 import com.pte.identity.internal.util.UsernameGenerator;
+import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.tenancy.TenancyService;
 import org.springframework.context.ApplicationEventPublisher;
@@ -50,18 +51,20 @@ public class UserAccountProvisioner {
     private final UserBulkCreateWriter bulkCreateWriter;
     private final TenancyService tenancyService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
     private final RosterRowValidator rowValidator;
 
     public UserAccountProvisioner(UserRepository userRepository,
             PasswordEncoder passwordEncoder, UserProvisioningHelper provisioningHelper,
             UserBulkCreateWriter bulkCreateWriter, TenancyService tenancyService,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+            ApplicationEventPublisher eventPublisher, AuditLogService auditLogService, Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.provisioningHelper = provisioningHelper;
         this.bulkCreateWriter = bulkCreateWriter;
         this.tenancyService = tenancyService;
         this.eventPublisher = eventPublisher;
+        this.auditLogService = auditLogService;
         this.rowValidator = new RosterRowValidator(clock);
     }
 
@@ -69,7 +72,12 @@ public class UserAccountProvisioner {
         UUID tenantId = provisioningHelper.resolveTargetTenant(caller, request.tenantId());
         Set<Role> roles = provisioningHelper.resolveAndAuthorizeRoles(caller, request.roles());
         provisioningHelper.validateTenantScope(caller, tenantId, roles);
-        return createAccount(request, tenantId, roles);
+        UserResponse created = createAccount(request, tenantId, roles);
+        String roleNames = roles.stream().map(Role::name).collect(java.util.stream.Collectors.joining(", "));
+        auditLogService.record(caller, IdentityConstants.USER_AGGREGATE, String.valueOf(created.publicId()),
+                IdentityConstants.USER_CREATED,
+                IdentityConstants.USER_CREATED_SUMMARY.formatted(roleNames));
+        return created;
     }
 
     /**
@@ -99,6 +107,12 @@ public class UserAccountProvisioner {
                 account.getPublicId(), tenantId, account.getUsername(), account.getEmail(), account.getFullName(),
                 temporarySecret, roleLabel, true));
         return UserMapper.toResponse(account);
+    }
+
+    private void recordBulkImportAudit(UUID tenantId, CurrentUser caller, int created, int skipped,
+            String action, String summaryFormat) {
+        auditLogService.record(caller, IdentityConstants.USER_AGGREGATE, tenantId.toString(), action,
+                summaryFormat.formatted(created, skipped));
     }
 
     private User newAccount(CreateUserRequest request, String username, String temporarySecret, UUID tenantId,
@@ -181,6 +195,10 @@ public class UserAccountProvisioner {
         if (!withClass.isEmpty()) {
             // The class name is only text in identity; enrollment places the students into a matching class.
             eventPublisher.publishEvent(new StudentsImportedEvent(tenantId, withClass));
+        }
+        if (!created.isEmpty()) {
+            recordBulkImportAudit(tenantId, caller, created.size(), skipped.size(),
+                    IdentityConstants.USER_BULK_IMPORTED, IdentityConstants.USER_BULK_IMPORTED_SUMMARY);
         }
         return new BulkCreateUsersResponse(created, skipped);
     }

@@ -43,8 +43,14 @@ import java.util.function.Function;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.mock;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verifyNoInteractions;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -92,7 +98,7 @@ class PracticeAiScoringServiceTest {
             EssayScoringClient essay) {
         return new PracticeAiScoringService(scorers, List.of(), speech, essay,
                 new ObjectiveScoringService(JsonMapper.builder().build()), CLOCK, new AiProviderProperties(),
-                rubricResolver);
+                rubricResolver, capability -> true);
     }
 
     /** Practice has no exam definition: it always scores with the ACTIVE rubric version. */
@@ -245,7 +251,8 @@ class PracticeAiScoringServiceTest {
 
             assertThatThrownBy(() -> service.score(request(taskType, "media-9")))
                     .isInstanceOfSatisfying(PracticeScoringException.class,
-                            ex -> assertThat(ex.failure()).as(taskType).isEqualTo(PracticeScoringFailure.INTERNAL));
+                            ex -> assertThat(ex.failure()).as(taskType)
+                                    .isEqualTo(PracticeScoringFailure.PROVIDER_UNAVAILABLE));
         }
     }
 
@@ -264,7 +271,8 @@ class PracticeAiScoringServiceTest {
 
             assertThatThrownBy(() -> service.score(request(taskType, "my text")))
                     .isInstanceOfSatisfying(PracticeScoringException.class,
-                            ex -> assertThat(ex.failure()).as(taskType).isEqualTo(PracticeScoringFailure.INTERNAL));
+                            ex -> assertThat(ex.failure()).as(taskType)
+                                    .isEqualTo(PracticeScoringFailure.PROVIDER_UNAVAILABLE));
         }
         verifyNoInteractions(rubricResolver);
     }
@@ -284,6 +292,7 @@ class PracticeAiScoringServiceTest {
                 Map.entry(AiFailureReason.PROVIDER_CONTENT_BLOCKED, PracticeScoringFailure.PROVIDER_REJECTED),
                 Map.entry(AiFailureReason.AUDIO_UNSUPPORTED, PracticeScoringFailure.INVALID_PAYLOAD),
                 Map.entry(AiFailureReason.AUDIO_TOO_LONG, PracticeScoringFailure.INVALID_PAYLOAD),
+                Map.entry(AiFailureReason.AI_DISABLED, PracticeScoringFailure.AI_DISABLED),
                 Map.entry(AiFailureReason.INTERNAL_ERROR, PracticeScoringFailure.INTERNAL));
         assertThat(expected.keySet()).containsExactlyInAnyOrder(AiFailureReason.values());
         expected.forEach((reason, failure) -> {

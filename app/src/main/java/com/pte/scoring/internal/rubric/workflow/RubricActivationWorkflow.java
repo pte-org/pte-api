@@ -6,6 +6,7 @@ import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.scoring.internal.rubric.repository.ScoringRubricVersionRepository;
 import com.pte.scoring.internal.rubric.service.RubricVersionService;
 import com.pte.scoring.internal.rubric.workflow.dto.RubricStatusRequest;
+import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpStatus;
@@ -24,12 +25,14 @@ public class RubricActivationWorkflow {
     private final RubricVersionService lifecycle;
     private final RubricDiffService diffs;
     private final TransactionTemplate transaction;
+    private final AuditLogService auditLogService;
 
     public RubricActivationWorkflow(ScoringRubricVersionRepository versions, RubricVersionService lifecycle,
-                                   RubricDiffService diffs, PlatformTransactionManager manager) {
+                                   RubricDiffService diffs, PlatformTransactionManager manager, AuditLogService auditLogService) {
         this.versions = versions;
         this.lifecycle = lifecycle;
         this.diffs = diffs;
+        this.auditLogService = auditLogService;
         this.transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -59,8 +62,11 @@ public class RubricActivationWorkflow {
                 || !Objects.equals(diff.diffDigest(), request.confirmedDiffDigest())) {
             throw new RubricVersionException(HttpStatus.CONFLICT, RubricConstants.RUBRIC_DIFF_STALE);
         }
-        return lifecycle.activate(id, caller.userId(), JsonMapper.builder().build().writeValueAsString(diff.changes()),
+        var activated = lifecycle.activate(id, caller.userId(), JsonMapper.builder().build().writeValueAsString(diff.changes()),
                 request.reason());
+        auditLogService.record(caller, RubricConstants.RUBRIC_AUDIT_AGGREGATE, id.toString(),
+                RubricConstants.RUBRIC_AUDIT_ACTIVATE, RubricConstants.RUBRIC_AUDIT_ACTIVATE_SUMMARY);
+        return activated;
     }
 
     private static RubricVersionException concurrent() {

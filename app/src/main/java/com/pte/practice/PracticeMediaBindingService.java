@@ -9,6 +9,7 @@ import com.pte.practice.internal.exception.PracticeSessionException;
 import com.pte.practice.internal.exception.PracticeSessionNotFoundException;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.PracticeEntitlementService;
 import com.pte.shared.practice.PracticeMediaBindingPort;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.http.HttpStatus;
@@ -29,12 +30,14 @@ public class PracticeMediaBindingService implements PracticeMediaBindingPort {
 
     private final PracticeSessionRepository sessionRepository;
     private final PracticeResponseRepository itemRepository;
+    private final PracticeEntitlementService entitlementService;
     private final Clock clock;
 
     public PracticeMediaBindingService(PracticeSessionRepository sessionRepository,
-            PracticeResponseRepository itemRepository, Clock clock) {
+            PracticeResponseRepository itemRepository, PracticeEntitlementService entitlementService, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.itemRepository = itemRepository;
+        this.entitlementService = entitlementService;
         this.clock = clock;
     }
 
@@ -56,6 +59,7 @@ public class PracticeMediaBindingService implements PracticeMediaBindingPort {
         if (session.getId() == null) {
             throw new PracticeSessionNotFoundException();
         }
+        entitlementService.assertUnlocked(caller, session.getTenantId());
         if (session.getStatus() != PracticeSessionStatus.IN_PROGRESS || isPastDeadline(session)) {
             throw new PracticeSessionException(HttpStatus.CONFLICT,
                     PracticeConstants.PRACTICE_MEDIA_SESSION_NOT_LIVE,

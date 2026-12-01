@@ -11,6 +11,7 @@ import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.cache.ExamItemView;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +60,9 @@ class AttemptLifecycleServiceNavigateTaskTest {
     private CapabilityNegotiationService capabilityNegotiationService;
     @Mock
     private SessionService sessionService;
+ 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
 
     private AttemptLifecycleService service;
     private CurrentUser caller;
@@ -71,7 +75,9 @@ class AttemptLifecycleServiceNavigateTaskTest {
                 attemptRepository, exam.contentService,
                 timerService, answerSubmitService, new AttemptMapper(JsonMapper.builder().build()),
                 encryptionKeyProvider, submissionDecryptionService, heartbeatService,
-                capabilityNegotiationService, sessionService, com.pte.TestClocks.fixed());
+                capabilityNegotiationService, sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
         UUID studentPublicId = UUID.randomUUID();
         caller = new CurrentUser(studentPublicId, UUID.randomUUID(), List.of("student"));

@@ -27,7 +27,7 @@ public final class ExamTimeFrameActivationCheck {
             return;
         }
         List<PartTimeFeasibilityResponse> parts = PartTimeReport.of(
-                ExamTimeModel.partRanges(template.items(), stimulusBeforeTimerSeconds), template.timeFrame());
+                ExamTimeModel.partRanges(template.items(), stimulusBeforeTimerSeconds), template);
         String cannotFit = parts.stream()
                 .filter(part -> Boolean.FALSE.equals(part.canFitFrame()))
                 .map(ExamTimeFrameActivationCheck::describe)

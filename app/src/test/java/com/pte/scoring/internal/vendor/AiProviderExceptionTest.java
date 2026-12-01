@@ -35,7 +35,7 @@ class AiProviderExceptionTest {
         assertThat(Arrays.stream(AiFailureReason.values()).filter(AiFailureReason::isTransient))
                 .containsExactlyInAnyOrder(AiFailureReason.PROVIDER_RATE_LIMITED,
                         AiFailureReason.PROVIDER_UNAVAILABLE, AiFailureReason.PROVIDER_TIMEOUT,
-                        AiFailureReason.PROVIDER_NETWORK_ERROR);
+                        AiFailureReason.PROVIDER_NETWORK_ERROR, AiFailureReason.AI_DISABLED);
     }
 
     @Test

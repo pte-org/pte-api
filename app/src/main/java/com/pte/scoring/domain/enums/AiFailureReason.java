@@ -16,6 +16,8 @@ public enum AiFailureReason {
     PROVIDER_CONTENT_BLOCKED(false),
     AUDIO_UNSUPPORTED(false),
     AUDIO_TOO_LONG(false),
+    /** AI capability is disabled via platform setting; retryable. */
+    AI_DISABLED(true),
     /** The job failed outside a vendor call (or the vendor gave no reason); retrying the same job won't help. */
     INTERNAL_ERROR(false);
 

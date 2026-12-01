@@ -3,7 +3,9 @@ package com.pte.enrollment.internal.service;
 import com.pte.enrollment.internal.constant.EnrollmentConstants;
 import com.pte.enrollment.domain.ClassStudent;
 import com.pte.enrollment.domain.TrainingClass;
+import com.pte.enrollment.domain.enums.ClassStatus;
 import com.pte.enrollment.internal.exception.ClassMembershipNotFoundException;
+import com.pte.enrollment.internal.exception.ClassNotActiveException;
 import com.pte.enrollment.internal.exception.StudentAlreadyInClassException;
 import com.pte.enrollment.internal.exception.StudentClassNotFoundException;
 import com.pte.enrollment.internal.exception.StudentNotFoundException;
@@ -62,6 +64,7 @@ public class ClassStudentService {
     public ClassMembershipResponse assign(UUID organizationPublicId, UUID programPublicId, UUID classPublicId,
             AssignStudentRequest request, CurrentUser caller) {
         TrainingClass trainingClass = classService.findOwned(organizationPublicId, programPublicId, classPublicId, caller);
+        assertClassIsActive(trainingClass);
         assertStudentBelongsToTenant(request.studentPublicId(), caller.tenantId());
         classStudentRepository.findByOrganizationIdAndStudentPublicId(caller.tenantId(), request.studentPublicId())
                 .ifPresent(existingMembership -> {
@@ -97,6 +100,7 @@ public class ClassStudentService {
     public BulkAssignStudentsResponse bulkAssign(UUID organizationPublicId, UUID programPublicId, UUID classPublicId,
             BulkAssignStudentsRequest request, CurrentUser caller) {
         TrainingClass trainingClass = classService.findOwned(organizationPublicId, programPublicId, classPublicId, caller);
+        assertClassIsActive(trainingClass);
         request.studentPublicIds()
                 .forEach(studentPublicId -> assertStudentBelongsToTenant(studentPublicId, caller.tenantId()));
 
@@ -161,6 +165,7 @@ public class ClassStudentService {
         classService.findOwned(organizationPublicId, programPublicId, classPublicId, caller);
         ClassStudent membership = loadMembershipOwned(classPublicId, membershipPublicId, caller.tenantId());
         TrainingClass targetClass = loadClassForTenant(request.targetClassPublicId(), caller.tenantId());
+        assertClassIsActive(targetClass);
 
         membership.setTrainingClass(targetClass);
         ClassStudent saved = classStudentRepository.save(membership);
@@ -208,5 +213,11 @@ public class ClassStudentService {
             throw new StudentNotFoundException();
         }
         identityService.requireActiveStudentInTenant(studentPublicId, tenantId);
+    }
+
+    private void assertClassIsActive(TrainingClass trainingClass) {
+        if (trainingClass.getStatus() != ClassStatus.ACTIVE) {
+            throw new ClassNotActiveException();
+        }
     }
 }

@@ -14,6 +14,7 @@ import com.pte.assessment.internal.mapper.ExamDefinitionMapper;
 import com.pte.assessment.internal.repository.ExamDefinitionRepository;
 import com.pte.assessment.internal.service.assembly.CefrTargetRules;
 import com.pte.assessment.internal.service.timing.ExamTimeFrameRules;
+import com.pte.assessment.internal.service.timing.PartTimeRules;
 import com.pte.shared.audit.AuditLogChangeWriter;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.audit.AuditStateChange;
@@ -90,6 +91,8 @@ class ExamDefinitionCommandService {
         draft.setTemplatePolicy(source.getTemplatePolicy());
         draft.setAuthorUserPublicId(caller == null ? null : caller.userId());
         draft.setTimeFrame(source.getTimeFrame());
+        draft.setReadingSeconds(source.getReadingSeconds());
+        draft.setListeningSeconds(source.getListeningSeconds());
         draft.setCefrTargets(new java.util.ArrayList<>(source.getCefrTargets()));
         source.getItems().forEach(item -> draft.addItem(itemMapper.copyItem(item)));
         draft.setRubricVersionPublicId(rubricPinning.active());
@@ -112,6 +115,9 @@ class ExamDefinitionCommandService {
             auditValidationFailure(caller, template, ex);
             throw ex;
         }
+        // An edit invalidates the review, so the template must be approved again.
+        template.setApprovedAt(null);
+        template.setApprovedBy(null);
         ExamDefinition saved = repository.save(template);
         auditState(caller, ExamDefinitionConstants.AUDIT_CEFR_TARGETS_UPDATED, saved,
                 "Updated CEFR mix of draft version " + saved.getVersion(), before);
@@ -130,6 +136,9 @@ class ExamDefinitionCommandService {
             auditValidationFailure(caller, template, ex);
             throw ex;
         }
+        // An edit invalidates the review, so the template must be approved again.
+        template.setApprovedAt(null);
+        template.setApprovedBy(null);
         ExamDefinition saved = repository.save(template);
         auditState(caller, ExamDefinitionConstants.AUDIT_TIME_FRAME_UPDATED, saved,
                 "Updated time frame of draft version " + saved.getVersion(), before);
@@ -149,10 +158,14 @@ class ExamDefinitionCommandService {
             }
             template.getItems().clear();
             request.items().forEach(itemRequest -> template.addItem(itemMapper.toEntity(itemRequest)));
+            PartTimeRules.apply(template, request.readingSeconds(), request.listeningSeconds());
             if (!isCustom(template)) {
                 ExamDefinitionActivationValidator.validateSkillWeightTotals(template);
             }
             validator.validateCatalog(template, false);
+            // An edit invalidates the review, so the template must be approved again.
+            template.setApprovedAt(null);
+            template.setApprovedBy(null);
             ExamDefinition saved = repository.save(template);
             auditState(caller, ExamDefinitionConstants.AUDIT_UPDATED, saved,
                     "Updated draft version " + saved.getVersion(), before);

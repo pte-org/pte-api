@@ -28,6 +28,9 @@ public final class ReportingConstants {
     public static final String SCORE_SOURCE_OBJECTIVE = "OBJECTIVE";
     public static final String OVERALL = "OVERALL";
     public static final String SCORE_EXPLANATION_PATH = "/attempts/{attemptPublicId}/score-explanation";
+    public static final String AUDIT_AGGREGATE_RESULT_PUBLICATION = "ResultPublication";
+    public static final String AUDIT_ACTION_RESULTS_PUBLISHED = "RESULTS_PUBLISHED";
+    public static final String RESULTS_PUBLISHED_SUMMARY = "%d attempts published";
 
     private ReportingConstants() {
     }

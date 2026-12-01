@@ -60,8 +60,24 @@ public final class ExaminerAssignmentScoresCte {
                           AND NOT a2.deleted
                           AND (a2.assigned_at < assignment.assigned_at
                                OR (a2.assigned_at = assignment.assigned_at AND a2.id <= assignment.id))
-                    ) AS attempt_ordinal
+                    ) AS attempt_ordinal,
+                    -- Answers with a mark saved, draft or submitted. A started work keeps its marks per assignment;
+                    -- an older one only has submitted scores.
+                    CASE
+                        WHEN assignment.work_version > 0 THEN COALESCE(dr.saved_count, 0)
+                        ELSE COALESCE(sc.score_count, 0)
+                    END AS saved_answer_count
                 FROM grading_assignments assignment
+                LEFT JOIN (
+                    SELECT
+                        draft.assignment_id,
+                        COUNT(draft.id) AS saved_count
+                    FROM answer_evaluations draft
+                    WHERE draft.source = 'EXAMINER' AND NOT draft.deleted
+                    AND draft.tenant_id = :tenantId
+                    AND draft.assignment_id IS NOT NULL
+                    GROUP BY draft.assignment_id
+                ) dr ON dr.assignment_id = assignment.id
                 LEFT JOIN (
                     SELECT
                         score.tenant_id,

@@ -21,7 +21,7 @@ import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
 import com.pte.scoring.internal.vendor.stub.StubSpeechScoringClient;
 import com.pte.scoring.rubric.EffectiveRubric;
@@ -56,6 +56,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+
 import static org.mockito.Mockito.when;
 
 /**
@@ -87,7 +88,7 @@ class SchemaViolationRescoreDatabaseTest {
     private PlatformTransactionManager transactionManager;
 
     private final RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
-    private final GeminiRestClient gemini = mock(GeminiRestClient.class);
+    private final StructuredModelClient gemini = mock(StructuredModelClient.class);
     private final AnswerContentReader contentReader = mock(AnswerContentReader.class);
     private final RubricResolver rubricResolver = mock(RubricResolver.class);
     private AiScoringWorker worker;
@@ -107,7 +108,7 @@ class SchemaViolationRescoreDatabaseTest {
                 com.pte.TestClocks.fixed());
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 List.of(new WriteEssayScorer(gemini, JSON)), persistence, Clock.fixed(T0, ZoneOffset.UTC),
-                new AiProviderProperties(), contentReader, rubricResolver);
+                new AiProviderProperties(), contentReader, rubricResolver, capability -> true);
     }
 
     @Test

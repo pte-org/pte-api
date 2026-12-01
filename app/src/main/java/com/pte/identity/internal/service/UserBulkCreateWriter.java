@@ -46,6 +46,17 @@ public class UserBulkCreateWriter {
         return persist(newStudent(username, row, tenantId, true));
     }
 
+    /** Same as {@link #createGeneratedStudent} for a Proctor or Examiner account; staff carry no student fields. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Optional<Result> createGeneratedStaff(String username, Row row, UUID tenantId, Role role) {
+        User user = newStudent(username, row, tenantId, true);
+        user.getRoles().clear();
+        user.getRoles().add(role);
+        user.setStudentCode(null);
+        user.setClassName(null);
+        return persist(user);
+    }
+
     private User newStudent(String username, Row row, UUID tenantId, boolean mustChangePassword) {
         User user = new User();
         user.setUsername(username);

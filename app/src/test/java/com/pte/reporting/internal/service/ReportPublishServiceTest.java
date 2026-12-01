@@ -17,6 +17,7 @@ import com.pte.scoring.dto.response.ReportPublicationScoringView;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
 import com.pte.scoring.dto.response.SessionCohortPublicationView;
 import com.pte.session.SessionService;
+import com.pte.shared.audit.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,13 +59,15 @@ class ReportPublishServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private RubricTraceService rubricTraceService;
+    @Mock
+    private AuditLogService auditLogService;
 
     private ReportPublishService service;
 
     @BeforeEach
     void setUp() {
         service = new ReportPublishService(sessionService, attemptService, scoringService, aggregationService,
-                snapshotCodec, examResultRepository, eventPublisher, rubricTraceService, com.pte.TestClocks.fixed());
+                snapshotCodec, examResultRepository, eventPublisher, rubricTraceService, auditLogService, com.pte.TestClocks.fixed());
     }
 
     @Test

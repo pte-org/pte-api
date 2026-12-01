@@ -26,16 +26,26 @@ import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.mock;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.never;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verify;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verifyNoInteractions;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.when;
 
 /**
  * Decision B of the rubric plan (phase 4): {@code stub} and {@code openai-compatible} register no rubric scorer, so
  * for every rubric task type, whatever {@code scoringMethod} the job carries, the exam worker fails the answer
- * ({@code AI_RUBRIC_SCORER_UNAVAILABLE} -> {@code INTERNAL_ERROR}) and never lets their generic client supply a
+ * ({@code AI_RUBRIC_SCORER_UNAVAILABLE} -> the retryable {@code PROVIDER_UNAVAILABLE}) and never lets their generic client supply a
  * {@code rawScore}.
  */
 class AiScoringWorkerRubricProviderTest {
@@ -63,7 +73,7 @@ class AiScoringWorkerRubricProviderTest {
         when(contentReader.one(answer.getAnswerPublicId(), answer.getTenantId())).thenReturn(Optional.of(view(answer)));
         AiScoringWorker worker = new AiScoringWorker(repository, clients.speech(), clients.essay(), List.of(),
                 persistence, Clock.fixed(NOW, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                rubricResolver);
+                rubricResolver, capability -> true);
 
         worker.onAiScoringJob(new AiScoringJob(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getSessionPublicId(), answer.getTenantId(), scoringMethod, answer.getDispatchToken()));
@@ -72,7 +82,7 @@ class AiScoringWorkerRubricProviderTest {
         verifyNoInteractions(rubricResolver);
         verify(persistence).markScoringFailed(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getTenantId(), answer.getSessionPublicId(), answer.getDispatchToken(),
-                AiFailureReason.INTERNAL_ERROR);
+                AiFailureReason.PROVIDER_UNAVAILABLE);
         verify(persistence, never()).persistAiScore(any(), any(), any(), any(), anyLong(), any());
     }
 

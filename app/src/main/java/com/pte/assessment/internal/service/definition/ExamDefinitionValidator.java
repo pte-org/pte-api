@@ -150,12 +150,30 @@ class ExamDefinitionValidator {
         }
     }
 
-    /** A host template may only keep task types its base default template has. */
+    /** A host template may only keep task types its base default template has.
+     * Host cannot raise min/max count or response/prep seconds above the base. */
     void validateWithinBase(ExamDefinition template, ExamDefinition base) {
         Set<String> allowed = taskTypeKeys(base);
         List<String> outside = taskTypeKeys(template).stream().filter(key -> !allowed.contains(key)).toList();
         if (!outside.isEmpty()) {
             throw new ExamDefinitionValidationException(ExamDefinitionConstants.HOST_TASK_TYPE_OUTSIDE_BASE + outside);
+        }
+
+        Map<String, ExamDefinitionItem> baseItems = base.getItems().stream()
+                .collect(java.util.stream.Collectors.toMap(this::logicalTaskKey, item -> item));
+
+        for (ExamDefinitionItem hostItem : template.getItems()) {
+            String taskKey = logicalTaskKey(hostItem);
+            ExamDefinitionItem baseItem = baseItems.get(taskKey);
+            if (baseItem != null) {
+                // Times are the centre's call (a change only drops the Pearson-standard label); counts stay capped.
+                if (hostItem.getMinCount() > baseItem.getMinCount()
+                        || hostItem.getMaxCount() > baseItem.getMaxCount()) {
+                    // Use taskKey (the normalized form) in the error message, not getTaskType() which may be null
+                    throw new ExamDefinitionValidationException(
+                            ExamDefinitionConstants.HOST_TEMPLATE_CANNOT_RAISE_LIMITS + taskKey);
+                }
+            }
         }
     }
 

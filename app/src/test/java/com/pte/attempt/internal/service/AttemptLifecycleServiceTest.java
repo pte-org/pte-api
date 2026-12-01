@@ -9,6 +9,7 @@ import com.pte.attempt.internal.dto.response.AttemptTaskResponse;
 import com.pte.attempt.internal.mapper.AttemptMapper;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.cache.ExamItemView;
+import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import com.pte.shared.security.CurrentUser;
 import com.pte.session.SessionService;
 import com.pte.session.dto.response.AttemptRetryPolicyResponse;
@@ -71,6 +72,9 @@ class AttemptLifecycleServiceTest {
     @Mock
     private SessionService sessionService;
 
+    @Mock
+    private AttemptSaveDeadlineGuard deadlineGuard;
+
     private AttemptLifecycleService attemptLifecycleService;
 
     private static final String TEST_PUBLIC_KEY_BASE64 =
@@ -97,7 +101,9 @@ class AttemptLifecycleServiceTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
     }
 
@@ -212,7 +218,9 @@ class AttemptLifecycleServiceTest {
                 submissionDecryptionService,
                 heartbeatService,
                 capabilityNegotiationService,
-                sessionService, com.pte.TestClocks.fixed());
+                sessionService,
+                deadlineGuard,
+                com.pte.TestClocks.fixed());
 
         assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> cutoffAwareService.startAttempt(
                 new StartAttemptRequest(sessionPublicId, true), new CurrentUser(studentPublicId, tenantId, List.of("STUDENT")))))
@@ -263,6 +271,31 @@ class AttemptLifecycleServiceTest {
         assertThat(response.attemptPublicId()).isEqualTo(existing.getPublicId());
         verify(sessionService, never()).assertTenantActiveForNewAttempt(tenantId);
         verify(sessionService, never()).checkEntitlement(any(), any());
+    }
+
+    @Test
+    @DisplayName("resume of an in-progress STRICT attempt returns the encryptionPublicKey again")
+    void startAttempt_resumeStrictAttemptReturnsPublicKey() {
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID studentPublicId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        CurrentUser caller = new CurrentUser(studentPublicId, tenantId, List.of("STUDENT"));
+        exam.add(FakeExam.view(0, "READING", "MC_READING_SINGLE", 30, 60));
+        ExamAttempt existing = new ExamAttempt();
+        existing.setPublicId(UUID.randomUUID());
+        existing.setSessionPublicId(sessionPublicId);
+        existing.setStudentPublicId(studentPublicId);
+        existing.setTenantId(tenantId);
+        existing.setStatus(AttemptStatus.IN_PROGRESS);
+        existing.setAnswerIntegrityLevel("STRICT");
+        when(attemptRepository.findFirstBySessionPublicIdAndStudentPublicIdOrderByAttemptNumberDesc(
+                sessionPublicId, studentPublicId)).thenReturn(Optional.of(existing));
+        when(encryptionKeyProvider.getPublicKeyBase64()).thenReturn(TEST_PUBLIC_KEY_BASE64);
+
+        AttemptTaskResponse response = attemptLifecycleService.startAttempt(
+                new StartAttemptRequest(sessionPublicId, true), caller);
+
+        assertThat(response.encryptionPublicKey()).isEqualTo(TEST_PUBLIC_KEY_BASE64);
     }
 
     private void stubAttemptSave() {

@@ -16,10 +16,15 @@ import java.util.function.Function;
  */
 public class AzureSpeechAssessor {
 
-    private final AzureSpeechRestClient client;
+    /** Resolved per answer, so a provider the admin changes is used by the next answer, with its backup. */
+    private final AzureSpeechCalls calls;
 
     public AzureSpeechAssessor(AzureSpeechRestClient client) {
-        this.client = client;
+        this(AzureSpeechCalls.fixed(client));
+    }
+
+    public AzureSpeechAssessor(AzureSpeechCalls calls) {
+        this.calls = calls;
     }
 
     /**
@@ -32,11 +37,11 @@ public class AzureSpeechAssessor {
 
     /** Every chunk is assessed against the full reference; empty means unscripted. */
     public SpeechAssessment assess(List<AudioChunk> chunks, String referenceText) {
-        return run(chunks, true, wav -> client.assess(wav, referenceText));
+        return calls.run(client -> run(chunks, true, wav -> client.assess(wav, referenceText)));
     }
 
     public SpeechAssessment transcribe(List<AudioChunk> chunks) {
-        return run(chunks, false, client::recognize);
+        return calls.run(client -> run(chunks, false, client::recognize));
     }
 
     /**
@@ -47,14 +52,19 @@ public class AzureSpeechAssessor {
      * unscripted and rate off-script speech highly).
      */
     public ScriptedAssessment assessScripted(List<AudioChunk> chunks, String referenceText) {
-        SpeechAssessment heard = transcribe(chunks);
+        return calls.run(azure -> assessScripted(azure, chunks, referenceText));
+    }
+
+    private static ScriptedAssessment assessScripted(AzureSpeechRestClient azure, List<AudioChunk> chunks,
+                                                     String referenceText) {
+        SpeechAssessment heard = run(chunks, false, azure::recognize);
         List<String> parts = ReferenceSplitter.split(
                 heard.segments().stream().map(SpeechSegmentResult::displayText).toList(), referenceText);
         List<SpeechSegmentResult> results = new ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
             AudioChunk chunk = chunks.get(i);
             boolean scorable = heard.segments().get(i).speechDetected() && !parts.get(i).isBlank();
-            results.add(scorable ? client.assess(chunk.wav(), parts.get(i)) : SpeechSegmentResult.noSpeech(true));
+            results.add(scorable ? azure.assess(chunk.wav(), parts.get(i)) : SpeechSegmentResult.noSpeech(true));
         }
         return new ScriptedAssessment(heard, SpeechAggregator.aggregate(chunks, results));
     }

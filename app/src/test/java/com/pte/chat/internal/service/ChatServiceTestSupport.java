@@ -1,9 +1,9 @@
 package com.pte.chat.internal.service;
 
 import com.pte.chat.internal.prompt.ChatPromptTexts;
+import com.pte.chat.internal.client.ChatAiClient;
 import com.pte.chat.internal.client.ChatAiAnswer;
 import com.pte.chat.internal.client.ChatAiUsage;
-import com.pte.chat.internal.client.GeminiChatClient;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.service.quota.ChatQuotaService;
 import com.pte.chat.internal.service.quota.ChatQuotaSnapshot;
@@ -11,6 +11,7 @@ import com.pte.chat.internal.service.quota.ChatQuotaTicket;
 import com.pte.chat.internal.service.session.ChatConcurrencyGate;
 import com.pte.chat.internal.service.session.ChatConcurrencyGate.Lease;
 import com.pte.chat.internal.service.usage.ChatUsageRecorder;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.practice.PracticeEntitlementGate;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,8 +33,8 @@ abstract class ChatServiceTestSupport {
 
     static final UUID STUDENT = UUID.randomUUID();
     static final UUID TENANT = UUID.randomUUID();
-    static final String MODEL = "gemini-2.5-flash-lite";
-    static final String SERVED_MODEL = "gemini-2.5-flash-lite-001";
+    static final String MODEL = "Capstone";
+    static final String SERVED_MODEL = "Capstone-served";
     static final Instant NOW = Instant.parse("2026-10-28T10:00:00Z");
     static final LocalDate DAY = LocalDate.of(2026, 10, 28);
 
@@ -42,9 +43,10 @@ abstract class ChatServiceTestSupport {
     final PracticeEntitlementGate entitlementGate = mock(PracticeEntitlementGate.class);
     final ChatQuotaService quotaService = mock(ChatQuotaService.class);
     final ChatConcurrencyGate gate = mock(ChatConcurrencyGate.class);
-    final GeminiChatClient client = mock(GeminiChatClient.class);
+    final ChatAiClient client = mock(ChatAiClient.class);
     final ChatUsageRecorder usageRecorder = mock(ChatUsageRecorder.class);
     final ChatObservability observability = mock(ChatObservability.class);
+    final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     final Lease studentLease = mock(Lease.class);
     final Lease slotLease = mock(Lease.class);
 
@@ -66,6 +68,7 @@ abstract class ChatServiceTestSupport {
         properties.setHistorySize(6);
         when(gate.lockStudent(STUDENT)).thenReturn(studentLease);
         when(gate.acquireSlot()).thenReturn(slotLease);
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         when(quotaService.consume(STUDENT)).thenReturn(ticket);
         when(quotaService.snapshot(ticket)).thenReturn(chargedSnapshot);
         when(quotaService.snapshot(STUDENT)).thenReturn(todaySnapshot);
@@ -75,7 +78,7 @@ abstract class ChatServiceTestSupport {
 
     ChatService newService() {
         return new ChatService(entitlementGate, properties, quotaService, gate, client, usageRecorder, observability,
-                ChatPromptTexts.builtIn());
+                ChatPromptTexts.builtIn(), aiCapabilityGate);
     }
 
     ChatSendCommand command(String message) {

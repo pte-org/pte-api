@@ -171,7 +171,7 @@ class QuestionGenerationControllerTest {
     void taskTypesAndQuotaAreExposedForTheForm() throws Exception {
         when(queryService.taskTypes(admin)).thenReturn(
                 List.of(new GenerationTaskTypeResponse("MC_READING_SINGLE", "READING", false, false, 45)));
-        when(queryService.quota(admin)).thenReturn(new GenerationQuotaResponse(12, 100, 88, false, QuotaScope.USER, 50, true));
+        when(queryService.quota(admin)).thenReturn(new GenerationQuotaResponse(12, 100, 88, false, QuotaScope.USER, 50, true, true, 140));
 
         mvc.perform(get("/api/v1/question-generation/task-types"))
                 .andExpect(status().isOk())
@@ -180,6 +180,7 @@ class QuestionGenerationControllerTest {
         mvc.perform(get("/api/v1/question-generation/quota"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.usedToday").value(12))
+                .andExpect(jsonPath("$.data.usedTodayGlobal").value(140))
                 .andExpect(jsonPath("$.data.dailyLimit").value(100))
                 .andExpect(jsonPath("$.data.remaining").value(88))
                 .andExpect(jsonPath("$.data.unlimited").value(false))

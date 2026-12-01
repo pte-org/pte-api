@@ -5,6 +5,16 @@ public final class ScoringPromptConstants {
 
     public static final String CATEGORY_SCORING = "SCORING";
 
+    /** Feedback language codes the practice app sends, and the names the model is told. */
+    public static final String FEEDBACK_LANGUAGE_VI = "vi";
+    public static final String FEEDBACK_LANGUAGE_EN = "en";
+    public static final String FEEDBACK_LANGUAGE_VI_NAME = "Vietnamese";
+    public static final String FEEDBACK_LANGUAGE_EN_NAME = "English";
+    /** Added after the system prompt; it wins over any language the stored prompt names. */
+    public static final String FEEDBACK_LANGUAGE_RULE = "Language of the feedback: write \"feedback\", every "
+            + "\"tips\" entry and every traitRationales reason in %s, whatever language is named above. Keep each "
+            + "evidence quote exactly as the candidate said or wrote it, and keep the transcript verbatim.";
+
     public static final String SECTION_ROLE_ID = "role";
     public static final String SECTION_ROLE_TITLE = "Role sent to the AI";
     public static final String SECTION_LEVELS_ID = "levels";

@@ -5,6 +5,11 @@ import java.util.Set;
 /** Stable practice catalog, session and validation constants. */
 public final class PracticeConstants {
 
+    /** How long a free-practice session stays open before the expiry sweeper closes it. */
+    public static final java.time.Duration FREE_PRACTICE_SESSION_LIFETIME = java.time.Duration.ofHours(24);
+    /** Slack added to a mock test's own length before its session expires. */
+    public static final java.time.Duration MOCK_TEST_DEADLINE_BUFFER = java.time.Duration.ofMinutes(30);
+
     public static final String PRACTICE_ENTITLEMENT_PATH = "/api/v1/student/practice/entitlement";
     public static final String PRACTICE_CATALOG_PATH = "/api/v1/student/practice/catalog";
     public static final String PRACTICE_PROGRESS_PATH = "/api/v1/student/practice/progress";
@@ -183,6 +188,20 @@ public final class PracticeConstants {
     public static final int MAX_ANSWER_PAYLOAD_LENGTH = 16_384;
 
     public static final int ENTITLEMENT_REFRESH_SECONDS = 300;
+
+    /** Why a written answer got its Form score; shown to the student beside the other criteria. */
+    public static final String FORM_REASON_MET = "Form is met: %d words.";
+    public static final String FORM_REASON_MET_ONE_SENTENCE = "Form is met: %d words in one sentence.";
+    public static final String FORM_REASON_ALL_CAPS =
+            "Form is 0 because the response is written entirely in capital letters. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_NO_PUNCTUATION =
+            "Form is 0 because the response has no punctuation. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_BULLETS = "Form is 0 because the response is only bullet points or very "
+            + "short sentences. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_NOT_ONE_SENTENCE = "Form is 0 because the response must be one single "
+            + "sentence, but it has %d sentences. A Form of 0 makes the whole score 0.";
+    public static final String FORM_REASON_LENGTH =
+            "Form is 0 because the response has %d words, outside the allowed length. A Form of 0 makes the whole score 0.";
 
     private PracticeConstants() {
     }

@@ -7,6 +7,7 @@ import com.pte.chat.internal.client.ChatAiUsage;
 import com.pte.chat.internal.client.ChatAiClient;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.constant.ChatConstants;
+import com.pte.chat.internal.exception.ChatAiDisabledException;
 import com.pte.chat.internal.exception.ChatBusyException;
 import com.pte.chat.internal.prompt.ChatPrompts;
 import com.pte.chat.internal.prompt.ChatPromptTexts;
@@ -17,6 +18,8 @@ import com.pte.chat.internal.service.session.ChatConcurrencyGate;
 import com.pte.chat.internal.service.session.ChatConcurrencyGate.Lease;
 import com.pte.chat.internal.service.usage.ChatUsageRecorder;
 import com.pte.practice.PracticeEntitlementGate;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,11 +57,12 @@ public class ChatService {
     private final ChatObservability observability;
     private final ChatSendValidator validator;
     private final ChatPromptTexts promptTexts;
+    private final AiCapabilityGate aiCapabilityGate;
 
     public ChatService(PracticeEntitlementGate entitlementGate, ChatAiProperties properties,
                        ChatQuotaService quotaService, ChatConcurrencyGate gate, ChatAiClient client,
                        ChatUsageRecorder usageRecorder, ChatObservability observability,
-                       ChatPromptTexts promptTexts) {
+                       ChatPromptTexts promptTexts, AiCapabilityGate aiCapabilityGate) {
         this.entitlementGate = entitlementGate;
         this.properties = properties;
         this.quotaService = quotaService;
@@ -67,6 +71,7 @@ public class ChatService {
         this.usageRecorder = usageRecorder;
         this.observability = observability;
         this.promptTexts = promptTexts;
+        this.aiCapabilityGate = aiCapabilityGate;
         this.validator = new ChatSendValidator(properties);
     }
 
@@ -77,6 +82,9 @@ public class ChatService {
 
     public ChatReply send(CurrentUser caller, ChatSendCommand command) {
         entitlementGate.assertUnlocked(caller, null);
+        if (!aiCapabilityGate.isEnabled(AiCapability.CHAT)) {
+            throw new ChatAiDisabledException();
+        }
         UUID studentId = caller.userId();
         ChatSendInput input = validator.validate(command);
         Lease studentLease = gate.lockStudent(studentId);

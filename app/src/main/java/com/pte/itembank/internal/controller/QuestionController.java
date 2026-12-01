@@ -1,5 +1,8 @@
 package com.pte.itembank.internal.controller;
 
+import com.pte.itembank.dto.request.BulkQuestionRequest;
+import com.pte.itembank.dto.response.BulkQuestionResult;
+import com.pte.itembank.internal.service.lifecycle.QuestionBulkStatusService;
 import com.pte.itembank.ItembankService;
 import com.pte.itembank.dto.request.CreateQuestionRequest;
 import com.pte.itembank.dto.request.RejectQuestionRequest;
@@ -41,12 +44,28 @@ public class QuestionController {
     private final ItembankService itembankService;
     private final QuestionDeletionService questionDeletionService;
     private final QuestionRevisionQuery questionRevisionQuery;
+    private final QuestionBulkStatusService bulkStatusService;
 
     public QuestionController(ItembankService itembankService, QuestionDeletionService questionDeletionService,
-            QuestionRevisionQuery questionRevisionQuery) {
+            QuestionRevisionQuery questionRevisionQuery, QuestionBulkStatusService bulkStatusService) {
         this.itembankService = itembankService;
         this.questionDeletionService = questionDeletionService;
         this.questionRevisionQuery = questionRevisionQuery;
+        this.bulkStatusService = bulkStatusService;
+    }
+
+    /** Sends the picked drafts, or every draft, for approval; a refused draft is skipped and reported with why. */
+    @PostMapping("/submit-approval")
+    public ApiResponse<BulkQuestionResult> submitApproval(@Valid @RequestBody BulkQuestionRequest request) {
+        return ApiResponse.success(bulkStatusService.submitForApproval(request, currentUser()));
+    }
+
+    /** Approves the picked questions, or every one waiting; the same roles as one approval, never one's own. */
+    @PostMapping("/approve")
+    public ApiResponse<BulkQuestionResult> approve(@Valid @RequestBody BulkQuestionRequest request) {
+        CurrentUser caller = currentUser();
+        caller.requireAnyRole(SecurityRoles.PLATFORM_ADMIN, SecurityRoles.ACADEMIC_MANAGER);
+        return ApiResponse.success(bulkStatusService.approve(request, caller));
     }
 
     @PostMapping

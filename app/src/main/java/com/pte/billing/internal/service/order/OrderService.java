@@ -214,6 +214,45 @@ public class OrderService {
                         orders.isFirst(), orders.isLast(), orders.hasNext(), orders.hasPrevious()));
     }
 
+    @Transactional
+    public OrderResponse cancelOrder(UUID orderPublicId, UUID tenantId, CurrentUser caller) {
+        Order order = orderRepository.findByPublicIdAndTenantIdAndDeletedFalse(orderPublicId, tenantId)
+                .orElseThrow(() -> new OrderException(HttpStatus.NOT_FOUND, BillingConstants.ORDER_NOT_FOUND));
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new OrderException(HttpStatus.CONFLICT, BillingConstants.ORDER_NOT_CANCELLABLE);
+        }
+
+        // Cancel the PayOS payment link first (if one exists)
+        if (order.getPaymentLinkUrl() != null) {
+            try {
+                payOsClient.cancelPaymentLink(order.getOrderCode());
+            } catch (RuntimeException ex) {
+                // If PayOS cancellation fails, keep the order PENDING so it can be retried
+                throw ex;
+            }
+        }
+
+        // Then cancel the local order (this frees the pending slot due to the index)
+        boolean cancelled = orderPersistenceService.cancelIfPending(orderPublicId);
+        if (!cancelled) {
+            throw new OrderException(HttpStatus.CONFLICT, BillingConstants.ORDER_NOT_CANCELLABLE);
+        }
+
+        // Record audit after successful cancellation (only if caller is provided)
+        if (caller != null) {
+            auditLogService.record(caller, BillingConstants.ORDER_AGGREGATE, orderPublicId.toString(),
+                    BillingConstants.AUDIT_ORDER_CANCELLED, BillingConstants.AUDIT_SUMMARY_ORDER_CANCELLED);
+        }
+
+        return OrderResponse.from(orderRepository.findByPublicIdAndTenantIdAndDeletedFalse(orderPublicId, tenantId)
+                .orElseThrow(() -> new OrderException(HttpStatus.NOT_FOUND, BillingConstants.ORDER_NOT_FOUND)));
+    }
+
+    public OrderResponse cancelOrder(UUID orderPublicId, UUID tenantId) {
+        return cancelOrder(orderPublicId, tenantId, null);
+    }
+
     @Transactional(readOnly = true)
     public OrderResponse getOrder(UUID publicId, UUID tenantId) {
         if (publicId == null || tenantId == null) {

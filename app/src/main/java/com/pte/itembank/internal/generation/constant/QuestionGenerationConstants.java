@@ -4,6 +4,7 @@ package com.pte.itembank.internal.generation.constant;
 public final class QuestionGenerationConstants {
 
     public static final String GENERATION_DISABLED = "GENERATION_DISABLED";
+    public static final String AI_GENERATION_DISABLED = "AI_GENERATION_DISABLED";
     public static final String GENERATION_TASK_TYPE_UNSUPPORTED = "GENERATION_TASK_TYPE_UNSUPPORTED";
     public static final String GENERATION_COUNT_OUT_OF_RANGE = "GENERATION_COUNT_OUT_OF_RANGE";
     public static final String GENERATION_CEFR_INVALID = "GENERATION_CEFR_INVALID";

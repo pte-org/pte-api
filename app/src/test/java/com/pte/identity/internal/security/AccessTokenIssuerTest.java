@@ -97,6 +97,48 @@ class AccessTokenIssuerTest {
                 .containsExactlyInAnyOrder("EXAMINER", "PROCTOR");
     }
 
+    // FR-07: claim name is the observable contract with the PasswordChangeRequiredFilter.
+    private static final String PWD_CHANGE_CLAIM = "pwd_change_required";
+
+    @Test
+    void staffWithTemporaryPassword_getsPasswordChangeRequiredClaim() {
+        for (Role role : List.of(Role.HOST_ADMIN, Role.PLATFORM_ADMIN, Role.EXAMINER, Role.PROCTOR)) {
+            encoder = mock(JwtEncoder.class);
+            Jwt signed = mock(Jwt.class);
+            when(signed.getTokenValue()).thenReturn("signed-fixture");
+            when(encoder.encode(any())).thenReturn(signed);
+            AuthTokenProperties properties = new AuthTokenProperties();
+            properties.setAccessTokenTtlSeconds(900);
+            issuer = new AccessTokenIssuer(encoder, properties, TestClocks.fixed());
+            User staff = account(role == Role.PLATFORM_ADMIN ? null : UUID.randomUUID(), role);
+            staff.setMustChangePassword(true);
+
+            issuer.issue(staff);
+
+            assertThat(issuedClaims().<Object>getClaim(PWD_CHANGE_CLAIM)).as(role.name()).isEqualTo(true);
+        }
+    }
+
+    @Test
+    void staffWithoutTemporaryPassword_getsNoPasswordChangeClaim() {
+        User staff = account(UUID.randomUUID(), Role.HOST_ADMIN);
+        staff.setMustChangePassword(false);
+
+        issuer.issue(staff);
+
+        assertThat(issuedClaims().hasClaim(PWD_CHANGE_CLAIM)).isFalse();
+    }
+
+    @Test
+    void studentWithMustChangePassword_isNeverBlocked_noClaim() {
+        User student = account(UUID.randomUUID(), Role.STUDENT);
+        student.setMustChangePassword(true);
+
+        issuer.issue(student);
+
+        assertThat(issuedClaims().hasClaim(PWD_CHANGE_CLAIM)).isFalse();
+    }
+
     @Test
     void expiryUsesTheConfiguredAccessLifetime() {
         issuer.issue(account(UUID.randomUUID(), Role.HOST_ADMIN));

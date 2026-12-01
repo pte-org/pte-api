@@ -1,6 +1,9 @@
 package com.pte.assessment;
 
+import com.pte.assessment.dto.response.ExamDefinitionResponse;
+import com.pte.assessment.dto.response.ExamPartTimesResponse;
 import com.pte.assessment.dto.response.ExaminerQuestionPromptView;
+import com.pte.assessment.internal.exception.ExamDefinitionNotFoundException;
 import com.pte.assessment.dto.response.ResolvedExamItemResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
 import com.pte.assessment.dto.response.SnapshotResponse;
@@ -64,6 +67,24 @@ public class AssessmentService {
     /** Answer-stripped summary - safe for {@code session} to validate composition against. */
     public SnapshotResponse getSummary(UUID snapshotPublicId) {
         return snapshotPublishService.getSummary(snapshotPublicId);
+    }
+
+    /**
+     * Reading and Listening part times of a template, read when an attempt starts. Templates are immutable once
+     * active, so this is the value the exam was built under. Unknown or missing templates give {@link
+     * ExamPartTimesResponse#NONE}, and the exam then times those parts from their items.
+     */
+    @Transactional(readOnly = true)
+    public ExamPartTimesResponse partTimes(UUID examDefinitionPublicId) {
+        if (examDefinitionPublicId == null) {
+            return ExamPartTimesResponse.NONE;
+        }
+        try {
+            ExamDefinitionResponse template = examDefinitionService.getByPublicId(examDefinitionPublicId);
+            return new ExamPartTimesResponse(template.readingSeconds(), template.listeningSeconds());
+        } catch (ExamDefinitionNotFoundException ex) {
+            return ExamPartTimesResponse.NONE;
+        }
     }
 
     /** Full-fidelity content including answer keys - trusted application call only. */

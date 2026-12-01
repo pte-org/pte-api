@@ -10,6 +10,7 @@ import com.pte.scoring.internal.rubric.workflow.RubricActivationWorkflow;
 import com.pte.scoring.internal.rubric.workflow.RubricWorkflowPolicy;
 import com.pte.scoring.internal.rubric.workflow.dto.RubricStatusRequest;
 import com.pte.scoring.internal.rubric.workflow.dto.RubricWriteRequest;
+import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -25,13 +26,15 @@ public class RubricVersionCommandService {
     private final RubricVersionService lifecycle;
     private final RubricParametersValidator validator;
     private final RubricActivationWorkflow activation;
+    private final AuditLogService auditLogService;
 
     public RubricVersionCommandService(ScoringRubricVersionRepository versions, RubricVersionService lifecycle,
-            RubricParametersValidator validator, RubricActivationWorkflow activation) {
+            RubricParametersValidator validator, RubricActivationWorkflow activation, AuditLogService auditLogService) {
         this.versions = versions;
         this.lifecycle = lifecycle;
         this.validator = validator;
         this.activation = activation;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -69,12 +72,17 @@ public class RubricVersionCommandService {
             case SUBMIT -> {
                 var submitted = lifecycle.submit(id);
                 submitted.recordUpdater(caller.userId());
+                auditLogService.record(caller, RubricConstants.RUBRIC_AUDIT_AGGREGATE, id.toString(),
+                        RubricConstants.RUBRIC_AUDIT_SUBMIT, RubricConstants.RUBRIC_AUDIT_SUBMIT_SUMMARY);
                 yield RubricResponseMapper.toVersionResponse(submitted);
             }
             case REJECT -> {
                 caller.requireAnyRole(com.pte.shared.security.SecurityRoles.PLATFORM_ADMIN,
                         com.pte.shared.security.SecurityRoles.ACADEMIC_MANAGER);
-                yield RubricResponseMapper.toVersionResponse(lifecycle.reject(id, caller.userId(), request.reason()));
+                var rejected = lifecycle.reject(id, caller.userId(), request.reason());
+                auditLogService.record(caller, RubricConstants.RUBRIC_AUDIT_AGGREGATE, id.toString(),
+                        RubricConstants.RUBRIC_AUDIT_REJECT, RubricConstants.RUBRIC_AUDIT_REJECT_SUMMARY);
+                yield RubricResponseMapper.toVersionResponse(rejected);
             }
             case DISCARD -> {
                 mutable(version, Set.of(RubricVersionStatus.DRAFT));

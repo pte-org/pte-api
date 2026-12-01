@@ -23,6 +23,8 @@ import com.pte.itembank.internal.generation.repository.GenerationBatchRepository
 import com.pte.itembank.internal.generation.repository.GenerationJobItemRepository;
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
 import com.pte.itembank.internal.generation.worker.GenerationCancelRequested;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -52,11 +54,13 @@ public class QuestionGenerationJobService {
     private final GenerationLimits limits;
     private final GenerationQuotaGuard quota;
     private final ApplicationEventPublisher events;
+    private final AiCapabilityGate aiCapabilityGate;
 
     public QuestionGenerationJobService(GenerationJobRepository jobs, GenerationJobItemRepository items,
                                         GenerationBatchRepository batches, GenerationTaskTypeCatalog catalog,
                                         QuestionGenerationProperties properties, GenerationLimits limits,
-                                        GenerationQuotaGuard quota, ApplicationEventPublisher events, Clock clock) {
+                                        GenerationQuotaGuard quota, ApplicationEventPublisher events, Clock clock,
+                                        AiCapabilityGate aiCapabilityGate) {
         this.events = events;
         this.limits = limits;
         this.quota = quota;
@@ -66,6 +70,7 @@ public class QuestionGenerationJobService {
         this.catalog = catalog;
         this.properties = properties;
         this.clock = clock;
+        this.aiCapabilityGate = aiCapabilityGate;
     }
 
     @Transactional
@@ -74,6 +79,10 @@ public class QuestionGenerationJobService {
         if (!properties.isEnabled()) {
             throw new GenerationDisabledException();
         }
+        if (!aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION)) {
+            throw new GenerationDisabledException(QuestionGenerationConstants.AI_GENERATION_DISABLED,
+                    "AI question generation is temporarily disabled.");
+        }
         PteTaskType taskType = catalog.find(request.taskType()).orElseThrow(() -> invalid(
                 QuestionGenerationConstants.GENERATION_TASK_TYPE_UNSUPPORTED,
                 QuestionGenerationConstants.GENERATION_TASK_TYPE_UNSUPPORTED_MESSAGE));
@@ -81,7 +90,7 @@ public class QuestionGenerationJobService {
         CefrLevel cefr = GenerationRequestFields.cefr(request.cefrLevel());
         QuestionPool pool = GenerationRequestFields.pool(request.pool());
         String topicHint = TopicHintPolicy.normalize(request.topicHint());
-        ImageKind imageKind = GenerationRequestFields.imageKind(request.imageKind(), properties.isPictureEnabled());
+        ImageKind imageKind = GenerationRequestFields.imageKind(request.imageKind(), limits.pictureEnabled());
 
         jobs.lockSubmissions(QuestionGenerationConstants.SUBMIT_ADVISORY_LOCK_KEY);
         checkCaps(caller, request.count(), request.savesQuestions());

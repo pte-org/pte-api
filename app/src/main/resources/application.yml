@@ -62,13 +62,16 @@ practice:
   entitlement:
     # When the practice app should ask again whether the student may practise.
     refresh-seconds: ${PRACTICE_ENTITLEMENT_REFRESH_SECONDS:300}
+  session:
+    expiry:
+      # How often the sweeper checks for and marks expired practice sessions.
+      sweep-delay-ms: ${PRACTICE_SESSION_EXPIRY_SWEEP_DELAY_MS:60000}
 
 # Student chat uses the question-generation provider; no separate chat API key is needed.
 # Provider settings are validated only when chat is enabled.
 chat:
   ai:
     enabled: ${CHAT_AI_ENABLED:false}
-    provider: openai-compatible
     api-key: ${itembank.generation.llm.api-key:}
     model: ${itembank.generation.llm.generator-model:Capstone}
     base-url: ${itembank.generation.llm.base-url:}
@@ -98,7 +101,7 @@ billing:
   order:
     pending-ttl-hours: ${BILLING_ORDER_PENDING_TTL_HOURS:24}
   order-expiration:
-    cron: ${BILLING_ORDER_EXPIRATION_CRON:0 0 * * * *}
+    cron: ${BILLING_ORDER_EXPIRATION_CRON:0 */5 * * * *}
   license-code-expiration:
     cron: ${BILLING_LICENSE_CODE_EXPIRATION_CRON:0 15 * * * *}
   license-code:
@@ -178,6 +181,11 @@ notification:
       initial-interval-ms: ${NOTIFICATION_EMAIL_RETRY_INITIAL_INTERVAL_MS:2000}
       max-interval-ms: ${NOTIFICATION_EMAIL_RETRY_MAX_INTERVAL_MS:10000}
 
+# AI providers, models and keys set on the admin AI page (module aiconfig). Without a master key, the providers
+# configured below in this file stay in use and the page cannot store keys.
+aiconfig:
+  master-key: ${AI_SECRETS_MASTER_KEY:}
+
 scoring:
   grading-reconciliation:
     poll-delay-ms: ${SCORING_GRADING_RECONCILIATION_POLL_DELAY_MS:60000}
@@ -204,20 +212,13 @@ scoring:
     # after which that vendor is left alone for a minute.
     retry-max-attempts: ${SCORING_AI_RETRY_MAX_ATTEMPTS:3}
     breaker-threshold: ${SCORING_AI_BREAKER_THRESHOLD:5}
-    # provider=azure-gemini: speech via Azure short-audio REST, text and images via Gemini.
-    # It reads connect-timeout-ms above but not read-timeout-ms; each vendor has its own timeout-ms.
+    # provider=azure-gemini (name kept for existing env files): speech via Azure short-audio REST; transcripts,
+    # essays and pictures via the AI gateway below. It reads connect-timeout-ms above but not read-timeout-ms;
+    # each vendor has its own timeout-ms.
     azure:
       speech-key: ${SCORING_AI_AZURE_SPEECH_KEY:}
       speech-region: ${SCORING_AI_AZURE_SPEECH_REGION:}
       timeout-ms: ${SCORING_AI_AZURE_TIMEOUT_MS:60000}
-    gemini:
-      api-key: ${SCORING_AI_GEMINI_API_KEY:}
-      model: ${SCORING_AI_GEMINI_MODEL:gemini-flash-lite-latest}
-      timeout-ms: ${SCORING_AI_GEMINI_TIMEOUT_MS:60000}
-    # Who reads transcripts, essays and pictures under azure-gemini (Azure Speech always does the audio):
-    # gemini = the Google API above; gateway = an OpenAI-compatible /chat/completions service, by default the same
-    # Capstone gateway as question generation and the student chat (AI_GATEWAY_*).
-    text-vendor: ${SCORING_AI_TEXT_VENDOR:gemini}
     # Who hears a practice speaking answer under azure-gemini: gateway = the scoring model above listens to the
     # recording with the Pearson rubric and writes the feedback; azure = the exam path. Exams always use Azure.
     practice-speech-vendor: ${SCORING_AI_PRACTICE_SPEECH_VENDOR:gateway}

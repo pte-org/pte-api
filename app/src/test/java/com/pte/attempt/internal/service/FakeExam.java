@@ -1,5 +1,6 @@
 package com.pte.attempt.internal.service;
 
+import com.pte.assessment.dto.response.ExamPartTimesResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
 import com.pte.attempt.internal.service.cache.ExamItemView;
 import com.pte.itembank.TaskRuntimeContractConstants;
@@ -56,6 +57,7 @@ public final class FakeExam {
                 sessionId, versionId, tenantId, now.minusSeconds(3600), now.plusSeconds(3600), policy));
         lenient().when(contentService.header(versionId)).thenReturn(
                 new SnapshotContentResponse(versionId, "exam", 1, definitionId, 1, tenantId, List.of()));
+        lenient().when(contentService.partTimes(any())).thenReturn(ExamPartTimesResponse.NONE);
         lenient().when(contentService.loadForStart(any(), any(), any(), any(), any()))
                 .thenAnswer(invocation -> List.copyOf(items));
         return versionId;

@@ -22,12 +22,16 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.mock;
+import com.pte.shared.ai.AiCapabilityGate;
+
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Decision B of the rubric plan (phase 4) on the practice path: with the real {@code stub} or
- * {@code openai-compatible} clients and no rubric scorer, a rubric task type fails as {@code INTERNAL} and the
+ * {@code openai-compatible} clients and no rubric scorer, a rubric task type fails as the retryable {@code PROVIDER_UNAVAILABLE} and the
  * LLM-supplied {@code rawScore} of the generic client never becomes a practice result.
  */
 class PracticeRubricProviderTest {
@@ -46,13 +50,13 @@ class PracticeRubricProviderTest {
         RubricResolver rubricResolver = mock(RubricResolver.class);
         PracticeAiScoringService service = new PracticeAiScoringService(List.of(), List.of(), clients.speech(), clients.essay(),
                 new ObjectiveScoringService(JsonMapper.builder().build()), CLOCK, new AiProviderProperties(),
-                rubricResolver);
+                rubricResolver, capability -> true);
 
         assertThatThrownBy(() -> service.score(new PracticeScoringRequest(taskType,
                 "Cities are warmer than the countryside because hard surfaces store heat.", "the source passage",
                 "the source passage", null, null, null, null, null, UUID.randomUUID())))
                 .isInstanceOfSatisfying(PracticeScoringException.class,
-                        ex -> assertThat(ex.failure()).isEqualTo(PracticeScoringFailure.INTERNAL));
+                        ex -> assertThat(ex.failure()).isEqualTo(PracticeScoringFailure.PROVIDER_UNAVAILABLE));
         clients.verifyNeverScored();
         verifyNoInteractions(rubricResolver);
     }

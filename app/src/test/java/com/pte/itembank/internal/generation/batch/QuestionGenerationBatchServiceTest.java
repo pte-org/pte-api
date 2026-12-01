@@ -24,6 +24,7 @@ import com.pte.itembank.internal.generation.repository.GenerationJobItemReposito
 import com.pte.itembank.internal.generation.repository.GenerationJobRepository;
 import com.pte.itembank.internal.generation.worker.GenerationCancelRequested;
 import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,15 +66,17 @@ class QuestionGenerationBatchServiceTest {
     private final QuestionGenerationBatchQueryService queries = mock(QuestionGenerationBatchQueryService.class);
     private final GenerationLimits limits = new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private final QuestionGenerationBatchService service = new QuestionGenerationBatchService(validator, jobs, items,
             batches, limits, audit, queries,
-            new GenerationQuotaGuard(jobs, limits, Clock.fixed(NOW, ZoneOffset.UTC)), events,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            new GenerationQuotaGuard(jobs, limits, Clock.fixed(NOW, ZoneOffset.UTC), aiCapabilityGate), events,
+            Clock.fixed(NOW, ZoneOffset.UTC), aiCapabilityGate);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
     private final SubmitGenerationBatchRequest request = new SubmitGenerationBatchRequest("PRACTICE", List.of());
 
     @BeforeEach
     void setUp() {
+        when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         // One child at a time unless a test says otherwise, so the run order stays easy to read.
         properties.getLimits().setMaxConcurrentJobs(1);
         BatchRow first = new BatchRow("MC_READING_SINGLE", CefrLevel.B2, 12, List.of(), ImageKind.AUTO);

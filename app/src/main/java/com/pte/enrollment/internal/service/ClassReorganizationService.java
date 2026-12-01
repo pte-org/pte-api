@@ -3,6 +3,8 @@ package com.pte.enrollment.internal.service;
 import com.pte.enrollment.internal.constant.EnrollmentConstants;
 import com.pte.enrollment.domain.ClassStudent;
 import com.pte.enrollment.domain.TrainingClass;
+import com.pte.enrollment.domain.enums.ClassStatus;
+import com.pte.enrollment.internal.exception.ClassNotActiveException;
 import com.pte.enrollment.internal.exception.StudentClassNameAlreadyUsedException;
 import com.pte.enrollment.internal.dto.request.MergeClassesRequest;
 import com.pte.enrollment.internal.dto.request.SplitClassRequest;
@@ -58,6 +60,7 @@ public class ClassReorganizationService {
     public MergeClassesResponse mergeClasses(UUID organizationPublicId, UUID programPublicId,
             UUID targetClassPublicId, MergeClassesRequest request, CurrentUser caller) {
         TrainingClass targetClass = classService.findOwned(organizationPublicId, programPublicId, targetClassPublicId, caller);
+        assertClassIsActive(targetClass);
 
         List<UUID> movedStudentPublicIds = new ArrayList<>();
         for (UUID sourceClassPublicId : request.sourceClassPublicIds()) {
@@ -123,4 +126,9 @@ public class ClassReorganizationService {
                 movedStudentPublicIds);
     }
 
+    private void assertClassIsActive(TrainingClass trainingClass) {
+        if (trainingClass.getStatus() != ClassStatus.ACTIVE) {
+            throw new ClassNotActiveException();
+        }
+    }
 }

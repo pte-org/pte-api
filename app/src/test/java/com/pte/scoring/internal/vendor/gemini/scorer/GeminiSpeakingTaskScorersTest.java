@@ -9,7 +9,7 @@ import com.pte.scoring.internal.vendor.azure.SpeechAssessment;
 import com.pte.scoring.internal.vendor.azure.SpeechSegmentResult;
 import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.PromptImageLoader;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.support.SpeakingRubrics;
@@ -51,7 +51,7 @@ class GeminiSpeakingTaskScorersTest {
     @Mock
     private AzureSpeechAssessor assessor;
     @Mock
-    private GeminiRestClient gemini;
+    private StructuredModelClient gemini;
     @Mock
     private PromptImageLoader images;
     private DescribeImageScorer describeImage;

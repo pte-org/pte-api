@@ -24,6 +24,7 @@ class AssessmentAccessPolicyTest {
         assertThat(policy.canModifyDraft(staff, managerId)).isFalse();
         assertThat(policy.canApprove(manager, staffId)).isTrue();
         assertThat(policy.canApprove(manager, managerId)).isFalse();
-        assertThat(policy.canApprove(manager, null)).isFalse();
+        // A legacy item without an author has nobody to self-approve, so a manager may review it.
+        assertThat(policy.canApprove(manager, null)).isTrue();
     }
 }

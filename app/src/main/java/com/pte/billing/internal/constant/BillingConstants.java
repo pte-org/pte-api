@@ -48,6 +48,12 @@ public final class BillingConstants {
     public static final String PLAN_ACTIVATED_SUMMARY = "Activated plan";
     public static final String PLAN_ARCHIVED_SUMMARY = "Archived plan";
     public static final String AUDIT_LICENSE_ISSUE = "LICENSE_ISSUE";
+    public static final String AUDIT_LICENSE_REDEEM = "LICENSE_REDEEM";
+    public static final String AUDIT_LICENSE_REVOKE = "LICENSE_REVOKE";
+    public static final String AUDIT_ORDER_PAID = "ORDER_PAID";
+    public static final String AUDIT_ORDER_PAID_AFTER_CLOSE = "ORDER_PAID_AFTER_CLOSE";
+    public static final String AUDIT_ORDER_CANCELLED = "ORDER_CANCELLED";
+    public static final java.util.UUID SYSTEM_ACTOR_USER_ID = java.util.UUID.fromString("00000000-0000-0000-0000-000000000000");
 
     public static final String TENANT_APPLICATION_NOT_FOUND = "TENANT_APPLICATION_NOT_FOUND";
     public static final String TENANT_APPLICATION_INVALID = "TENANT_APPLICATION_INVALID";
@@ -92,6 +98,7 @@ public final class BillingConstants {
     public static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     public static final String ORDER_PLAN_NOT_ACTIVE = "ORDER_PLAN_NOT_ACTIVE";
     public static final String ORDER_PENDING_EXISTS = "ORDER_PENDING_EXISTS";
+    public static final String ORDER_NOT_CANCELLABLE = "ORDER_NOT_CANCELLABLE";
     public static final String ORDER_AMOUNT_INVALID = "ORDER_AMOUNT_INVALID";
     public static final String ORDER_CURRENCY_UNSUPPORTED = "ORDER_CURRENCY_UNSUPPORTED";
     public static final String PAYOS_CLIENT_ID_REQUIRED = "PAYOS_CLIENT_ID_REQUIRED";
@@ -163,7 +170,28 @@ public final class BillingConstants {
     public static final int DEFAULT_TENANT_APPLICATION_RESPONSE_SLA_HOURS = 72;
     public static final String TENANT_APPLICATION_RESPONSE_SLA_HOURS_SETTING_KEY =
             "tenant_application_response_sla_hours";
+    public static final String ORDER_PENDING_TTL_MINUTES_SETTING_KEY = "order_pending_ttl_minutes";
     public static final String SUSPENSION_DEFAULT_DAYS_SETTING_KEY = "suspension_default_days";
+    public static final String EXAM_ANSWER_GRACE_SECONDS_SETTING_KEY = "exam_answer_grace_seconds";
+    /** Role carried by the audit actor of system-triggered changes such as a PayOS confirmation. */
+    public static final String SYSTEM_ACTOR_ROLE = "SYSTEM";
+    public static final String AUDIT_SUMMARY_ORDER_PAID = "Payment received and processed";
+    public static final String AUDIT_SUMMARY_ORDER_PAID_NOT_ACTIVATED = "Payment received but plan not activated: ";
+    public static final String AUDIT_SUMMARY_ORDER_PAID_AFTER_CLOSE = "Payment received after order closed: ";
+    public static final String AUDIT_SUMMARY_ORDER_CANCELLED = "Order cancelled by host";
+    public static final String AUDIT_SUMMARY_LICENSE_REDEEMED = "License code redeemed";
+    public static final String AUDIT_SUMMARY_LICENSE_REVOKED = "License code revoked: ";
+    public static final String AI_QUESTION_GENERATION_ENABLED_SETTING_KEY = "ai_question_generation_enabled";
+    public static final String AI_EXAM_SCORING_ENABLED_SETTING_KEY = "ai_exam_scoring_enabled";
+    public static final String AI_PRACTICE_SCORING_ENABLED_SETTING_KEY = "ai_practice_scoring_enabled";
+    public static final String AI_CHAT_ENABLED_SETTING_KEY = "ai_chat_enabled";
+    public static final String PRACTICE_SCORING_RATE_LIMIT_SETTING_KEY = "practice_scoring_rate_limit_per_minute";
+    public static final String CHAT_DAILY_LIMIT_SETTING_KEY = "chat_daily_limit";
+    public static final String AI_PICTURE_GENERATION_ENABLED_SETTING_KEY = "ai_picture_generation_enabled";
+    public static final String PRACTICE_SCORING_MAX_RETRIES_SETTING_KEY = "practice_scoring_max_retries";
+    /** Deployment flags that must also be on: provider keys and models are configured there, not in settings. */
+    public static final String QUESTION_GENERATION_ENV_FLAG = "itembank.generation.enabled";
+    public static final String CHAT_AI_ENV_FLAG = "chat.ai.enabled";
     public static final String PLATFORM_SETTING_AGGREGATE = "PlatformSetting";
     public static final String PLATFORM_SETTING_UPDATED = "PLATFORM_SETTING_UPDATED";
     public static final String PLATFORM_SETTING_KEY_UNSUPPORTED = "PLATFORM_SETTING_KEY_UNSUPPORTED";
@@ -172,6 +200,7 @@ public final class BillingConstants {
     public static final String PLATFORM_SETTING_BATCH_MAX =
             "A platform setting batch must contain at most 20 values";
     public static final String PLATFORM_SETTING_BATCH_DUPLICATE = "PLATFORM_SETTING_BATCH_DUPLICATE";
+    public static final String GENERATION_USER_LIMIT_ABOVE_GLOBAL = "GENERATION_USER_LIMIT_ABOVE_GLOBAL";
     public static final int MAX_PLATFORM_SETTING_BATCH_SIZE = 20;
 
     public static final String ORG_NAME_REQUIRED = "Organization name is required";

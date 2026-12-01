@@ -1,5 +1,6 @@
 package com.pte.identity.internal.config;
 
+import com.pte.identity.internal.security.PasswordChangeRequiredFilter;
 import com.pte.shared.security.ResourceServerJwt;
 import com.pte.shared.web.RateLimitFilter;
 import com.pte.shared.web.RateLimitSettings;
@@ -76,8 +77,10 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(ResourceServerJwt.rolesConverter())))
+                .addFilterAfter(new PasswordChangeRequiredFilter(jsonMapper),
+                        BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new RateLimitFilter(rateLimitProxyManager, jsonMapper, rateLimits),
-                        BearerTokenAuthenticationFilter.class);
+                        PasswordChangeRequiredFilter.class);
         return http.build();
     }
 

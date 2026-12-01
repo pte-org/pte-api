@@ -30,7 +30,20 @@ public record ExamDefinitionResponse(
         Boolean pearsonStandard,
         List<String> standardDeviations,
         List<CefrTargetResponse> cefrTargets,
-        UUID rubricVersionPublicId) {
+        UUID rubricVersionPublicId,
+        Integer readingSeconds,
+        Integer listeningSeconds) {
+
+    /** Constructor for callers that do not carry the Reading and Listening part times. */
+    public ExamDefinitionResponse(UUID publicId, String code, int version, String name, String status,
+            String rejectionReason, List<ExamDefinitionItemResponse> items, String templatePolicy, UUID tenantId,
+            UUID baseDefinitionPublicId, Instant createdAt, Instant updatedAt, UUID authorUserPublicId,
+            String authorName, ExamTimeFrameResponse timeFrame, Boolean pearsonStandard,
+            List<String> standardDeviations, List<CefrTargetResponse> cefrTargets, UUID rubricVersionPublicId) {
+        this(publicId, code, version, name, status, rejectionReason, items, templatePolicy, tenantId,
+                baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId, authorName, timeFrame,
+                pearsonStandard, standardDeviations, cefrTargets, rubricVersionPublicId, null, null);
+    }
 
     /** Constructor for callers that do not carry the CEFR mix or a rubric pin. */
     public ExamDefinitionResponse(UUID publicId, String code, int version, String name, String status,
@@ -64,14 +77,16 @@ public record ExamDefinitionResponse(
     public ExamDefinitionResponse withAuthorName(String resolvedName) {
         return new ExamDefinitionResponse(publicId, code, version, name, status, rejectionReason, items,
                 templatePolicy, tenantId, baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId,
-                resolvedName, timeFrame, pearsonStandard, standardDeviations, cefrTargets, rubricVersionPublicId);
+                resolvedName, timeFrame, pearsonStandard, standardDeviations, cefrTargets, rubricVersionPublicId,
+                readingSeconds, listeningSeconds);
     }
 
     /** Adds whether a host template still follows the platform template it was cloned from, and why not. */
     public ExamDefinitionResponse withStandardLabel(boolean standard, List<String> deviations) {
         return new ExamDefinitionResponse(publicId, code, version, name, status, rejectionReason, items,
                 templatePolicy, tenantId, baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId,
-                authorName, timeFrame, standard, deviations, cefrTargets, rubricVersionPublicId);
+                authorName, timeFrame, standard, deviations, cefrTargets, rubricVersionPublicId, readingSeconds,
+                listeningSeconds);
     }
 
     /** Source-compatible constructor for existing trusted module callers. */

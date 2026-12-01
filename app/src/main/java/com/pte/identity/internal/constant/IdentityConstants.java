@@ -16,6 +16,7 @@ public final class IdentityConstants {
     public static final String INVALID_LOGIN = "INVALID_LOGIN";
     public static final String TOO_MANY_LOGIN_ATTEMPTS = "TOO_MANY_LOGIN_ATTEMPTS";
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";
+    public static final String PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
     public static final String IDENTITY_NOT_ELIGIBLE = "IDENTITY_NOT_ELIGIBLE";
     public static final String EMAIL_ALREADY_USED = "EMAIL_ALREADY_USED";
     public static final String USER_EMAIL_REQUIRED = "USER_EMAIL_REQUIRED";
@@ -59,6 +60,14 @@ public final class IdentityConstants {
     public static final String USER_PASSWORD_RESET_SELF_SUMMARY = "User reset their own password from an e-mailed link.";
     public static final String USER_PROFILE_UPDATED = "UserProfileUpdated";
     public static final String USER_PROFILE_UPDATED_SUMMARY = "User updated their profile.";
+    public static final String USER_CREATED = "USER_CREATED";
+    public static final String USER_CREATED_SUMMARY = "%s";
+    public static final String USER_BULK_IMPORTED = "USER_BULK_IMPORTED";
+    public static final String STAFF_BULK_IMPORTED = "STAFF_BULK_IMPORTED";
+    public static final String USER_REACTIVATED_SUMMARY = "User reactivated";
+    public static final String USER_REACTIVATED = "USER_REACTIVATED";
+    public static final String USER_BULK_IMPORTED_SUMMARY = "%d created, %d skipped";
+    public static final String STAFF_BULK_IMPORTED_SUMMARY = "%d created, %d skipped";
     public static final String INVALID_EXAM_STAFF_QUERY = "INVALID_EXAM_STAFF_QUERY";
     public static final String DUPLICATE_EMAIL_IN_BATCH = "DUPLICATE_EMAIL_IN_BATCH";
     public static final String ROSTER_IMPORT_FAILED = "ROSTER_IMPORT_FAILED";
@@ -66,6 +75,9 @@ public final class IdentityConstants {
     /** Whole roster rejected because at least one row breaks a format rule; {@code data} lists every row error. */
     public static final String ROSTER_VALIDATION_FAILED = "ROSTER_VALIDATION_FAILED";
     public static final String ROSTER_FIELD_EMAIL = "email";
+    public static final String ROSTER_FIELD_ROLE = "role";
+    /** A bulk staff row asked for a role other than Proctor or Examiner. */
+    public static final String STAFF_ROLE_INVALID = "STAFF_ROLE_INVALID";
     public static final String ROSTER_FIELD_FULL_NAME = "fullName";
     public static final String ROSTER_FIELD_STUDENT_CODE = "studentCode";
     public static final String ROSTER_FIELD_CLASS_NAME = "className";

@@ -1,5 +1,8 @@
 package com.pte.scoring.internal.config;
 
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnections;
+import java.util.Optional;
 import com.pte.media.MediaService;
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.vendor.AiAnswerScorer;
@@ -17,7 +20,6 @@ import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeGroupDiscussionSco
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeSpokenTextScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeWrittenTextScorer;
 import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
 import com.pte.scoring.internal.vendor.gemini.StoredPromptModelClient;
 import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.itembank.PromptTexts;
@@ -41,8 +43,9 @@ class AzureGeminiProviderConfigTest {
             "scoring.ai.provider=azure-gemini",
             "scoring.ai.azure.speech-key=test-azure-key",
             "scoring.ai.azure.speech-region=southeastasia",
-            "scoring.ai.gemini.api-key=test-gemini-key",
-            "scoring.ai.gemini.model=gemini-flash-lite-latest"
+            "scoring.ai.gateway.base-url=https://gateway.example/v1",
+            "scoring.ai.gateway.api-key=test-gateway-key",
+            "scoring.ai.gateway.model=Capstone"
     };
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -50,6 +53,8 @@ class AzureGeminiProviderConfigTest {
             .withBean(Clock.class, Clock::systemUTC)
             .withBean(MediaService.class, () -> mock(MediaService.class))
             .withBean(PromptTexts.class, () -> mock(PromptTexts.class))
+            .withBean(AiConnections.class, () -> feature -> Optional.empty())
+            .withBean(AiCallMonitor.class, () -> (feature, outcome, code) -> { })
             .withUserConfiguration(AiProviderConfig.class, AzureGeminiProviderConfig.class,
                     StubSpeechScoringClient.class, StubEssayScoringClient.class, SpeechAudioLoader.class,
                     ReadAloudScorer.class, RepeatSentenceScorer.class, ShortQuestionScorer.class,
@@ -63,16 +68,15 @@ class AzureGeminiProviderConfigTest {
             assertThat(context).hasNotFailed();
             assertThat(context).hasSingleBean(StubSpeechScoringClient.class);
             assertThat(context).doesNotHaveBean(AzureSpeechRestClient.class);
-            assertThat(context).doesNotHaveBean(GeminiRestClient.class);
+            assertThat(context).doesNotHaveBean(StructuredModelClient.class);
             assertThat(context).doesNotHaveBean(AiAnswerScorer.class);
         });
     }
 
     @Test
-    void completeSettingsCreateTheVendorClientsAndEveryAzureAndGeminiScorer() {
+    void completeSettingsCreateTheVendorClientsAndEveryAzureAndGatewayScorer() {
         runner.withPropertyValues(COMPLETE_SETTINGS).run(context -> {
             assertThat(context).hasNotFailed();
-            assertThat(context).hasSingleBean(AzureSpeechRestClient.class);
             assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
             // The vendor client is wrapped so every call goes out with the stored prompt in use.
             assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
@@ -94,83 +98,23 @@ class AzureGeminiProviderConfigTest {
     }
 
     @Test
-    void missingSettingsFailStartupAndNameEveryOneOfThem() {
+    void nothingIsRequiredAtStartupBecauseTheProvidersComeFromTheAdminPage() {
         runner.withPropertyValues("scoring.ai.provider=azure-gemini").run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(failureMessages(context.getStartupFailure()))
-                    .contains("SCORING_AI_AZURE_SPEECH_KEY")
-                    .contains("SCORING_AI_AZURE_SPEECH_REGION")
-                    .contains("SCORING_AI_GEMINI_API_KEY")
-                    .doesNotContain("SCORING_AI_GEMINI_MODEL");
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
+            assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
         });
     }
 
     @Test
-    void regionThatIsNotAPlainAzureRegionNameFailsStartup() {
+    void anOldTextVendorSettingIsIgnoredAndTheGatewayStillReadsTheText() {
         runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.azure.speech-region=evil.example.com/x")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure()))
-                            .contains("SCORING_AI_AZURE_SPEECH_REGION")
-                            .doesNotContain("SCORING_AI_AZURE_SPEECH_KEY");
-                });
-    }
-
-    @Test
-    void blankModelFailsStartup() {
-        runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.gemini.model=")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure())).contains("SCORING_AI_GEMINI_MODEL");
-                });
-    }
-
-    @Test
-    void keyThatCannotBeSentAsAHeaderFailsStartupWithoutEchoingIt() {
-        runner.withPropertyValues(COMPLETE_SETTINGS)
-                .withPropertyValues("scoring.ai.gemini.api-key=pasted gemini key")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure()))
-                            .contains("SCORING_AI_GEMINI_API_KEY")
-                            .doesNotContain("SCORING_AI_AZURE_SPEECH_KEY")
-                            .doesNotContain("pasted gemini key");
-                });
-    }
-
-    @Test
-    void gatewayTextVendorReplacesGeminiAndKeepsAzure() {
-        runner.withPropertyValues("scoring.ai.provider=azure-gemini",
-                        "scoring.ai.azure.speech-key=test-azure-key",
-                        "scoring.ai.azure.speech-region=southeastasia",
-                        "scoring.ai.text-vendor=gateway",
-                        "scoring.ai.gateway.base-url=https://gateway.example/v1",
-                        "scoring.ai.gateway.api-key=test-gateway-key",
-                        "scoring.ai.gateway.model=Capstone")
+                .withPropertyValues("scoring.ai.text-vendor=gemini")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context).hasSingleBean(AzureSpeechRestClient.class);
                     assertThat(context).getBean(StructuredModelClient.class)
                             .isInstanceOf(StoredPromptModelClient.class);
                     assertThat(context.getBeansOfType(AiAnswerScorer.class)).hasSize(10);
-                });
-    }
-
-    @Test
-    void gatewayWithoutSettingsFailsStartupNamingTheGatewayNotGemini() {
-        runner.withPropertyValues("scoring.ai.provider=azure-gemini",
-                        "scoring.ai.azure.speech-key=test-azure-key",
-                        "scoring.ai.azure.speech-region=southeastasia",
-                        "scoring.ai.text-vendor=gateway")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(failureMessages(context.getStartupFailure()))
-                            .contains("SCORING_AI_GATEWAY_BASE_URL")
-                            .contains("SCORING_AI_GATEWAY_API_KEY")
-                            .contains("SCORING_AI_GATEWAY_MODEL")
-                            .doesNotContain("SCORING_AI_GEMINI_API_KEY");
                 });
     }
 

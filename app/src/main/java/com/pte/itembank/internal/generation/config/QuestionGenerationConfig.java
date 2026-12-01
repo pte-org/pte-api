@@ -2,10 +2,13 @@ package com.pte.itembank.internal.generation.config;
 
 import com.pte.billing.QuestionGenerationLimit;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
-import com.pte.itembank.internal.generation.llm.FallbackLlmGateway;
+import com.pte.itembank.internal.generation.llm.BindingLlmGateway;
 import com.pte.itembank.internal.generation.llm.LlmGateway;
 import com.pte.itembank.internal.generation.llm.NineRouterLlmGateway;
 import com.pte.itembank.internal.generation.usage.GenerationUsageRecorder;
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnection;
+import com.pte.shared.ai.AiConnections;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -34,22 +37,38 @@ public class QuestionGenerationConfig {
     }
 
     /**
-     * Present only when generation is on and the stub is not: the real transport. With a primary provider set, it is
-     * asked first and the usual gateway (9router) answers when it fails.
+     * Present only when generation is on and the stub is not: the real transport. Each call goes to the provider and
+     * model the admin bound to the feature (generator, reviewer, picture), then to the shared backup when it fails.
      */
     @Bean
     @ConditionalOnExpression("${itembank.generation.enabled:false} and !${itembank.generation.stub:false}")
     public LlmGateway nineRouterLlmGateway(QuestionGenerationProperties properties, JsonMapper jsonMapper,
-                                           GenerationUsageRecorder usageRecorder) {
-        LlmGateway usual = gatewayFor(properties.getLlm(), jsonMapper, usageRecorder);
-        QuestionGenerationProperties.Llm primary = properties.getPrimary();
-        if (primary.getBaseUrl() == null || primary.getBaseUrl().isBlank()) {
-            return usual;
-        }
-        return new FallbackLlmGateway(gatewayFor(primary, jsonMapper, usageRecorder), usual);
+                                           GenerationUsageRecorder usageRecorder, AiConnections connections,
+                                           AiCallMonitor monitor) {
+        return new BindingLlmGateway(connections, monitor,
+                connection -> gatewayFor(settingsFor(properties.getLlm(), connection), jsonMapper, usageRecorder));
     }
 
-    private static NineRouterLlmGateway gatewayFor(QuestionGenerationProperties.Llm llm, JsonMapper jsonMapper,
+    /** The deployment's timeouts and temperatures, with the bound provider's address, key and model. */
+    static QuestionGenerationProperties.Llm settingsFor(QuestionGenerationProperties.Llm template,
+                                                       AiConnection connection) {
+        QuestionGenerationProperties.Llm llm = new QuestionGenerationProperties.Llm();
+        llm.setBaseUrl(connection.baseUrl());
+        llm.setApiKey(connection.apiKey() == null ? "" : connection.apiKey());
+        llm.setGeneratorModel(connection.model());
+        llm.setReviewerModel(connection.model());
+        llm.setImageModel(connection.model());
+        llm.setGeneratorTemperature(template.getGeneratorTemperature());
+        llm.setReviewerTemperature(template.getReviewerTemperature());
+        llm.setMaxTokens(template.getMaxTokens());
+        llm.setConnectTimeout(template.getConnectTimeout());
+        llm.setReadTimeout(template.getReadTimeout());
+        llm.setRetryDelay(template.getRetryDelay());
+        llm.setImageMaxAttempts(template.getImageMaxAttempts());
+        return llm;
+    }
+
+    public static NineRouterLlmGateway gatewayFor(QuestionGenerationProperties.Llm llm, JsonMapper jsonMapper,
                                                    GenerationUsageRecorder usageRecorder) {
         // Redirects are never followed: a 3xx must not carry the bearer key to another host.
         HttpClient httpClient = HttpClient.newBuilder()

@@ -1,5 +1,7 @@
 package com.pte.chat.internal.service.quota;
 
+import com.pte.billing.BillingSettingsService;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.constant.ChatConstants;
 import com.pte.chat.internal.exception.ChatQuotaExceededException;
@@ -31,18 +33,32 @@ public class ChatQuotaService {
     private final ChatAiProperties properties;
     private final Clock vnClock;
     private final ChatObservability observability;
+    /** The admin's daily limit; null in tests built by hand, where the deployment value applies. */
+    private final BillingSettingsService settings;
 
+    @Autowired
     public ChatQuotaService(ChatQuotaRepository repository, ChatAiProperties properties, Clock clock,
-                            ChatObservability observability) {
+                            ChatObservability observability, BillingSettingsService settings) {
         this.repository = repository;
         this.properties = properties;
         this.vnClock = clock.withZone(ChatConstants.ZONE);
         this.observability = observability;
+        this.settings = settings;
+    }
+
+    public ChatQuotaService(ChatQuotaRepository repository, ChatAiProperties properties, Clock clock,
+                            ChatObservability observability) {
+        this(repository, properties, clock, observability, null);
+    }
+
+    /** Read per message, so the admin's change applies to the next one without a restart. */
+    private int dailyLimit() {
+        return settings == null ? properties.getDailyLimit() : settings.chatDailyLimit(properties.getDailyLimit());
     }
 
     public ChatQuotaTicket consume(UUID studentId) {
         LocalDate day = LocalDate.now(vnClock);
-        int limit = properties.getDailyLimit();
+        int limit = dailyLimit();
         boolean unlimited = limit == ChatConstants.UNLIMITED_DAILY_LIMIT;
         OptionalInt used = repository.consume(studentId, day, unlimited ? ChatConstants.NO_DAILY_LIMIT_GUARD : limit);
         if (used.isEmpty() && !unlimited) {
@@ -69,7 +85,7 @@ public class ChatQuotaService {
     }
 
     private ChatQuotaSnapshot snapshot(UUID studentId, LocalDate day) {
-        int limit = properties.getDailyLimit();
+        int limit = dailyLimit();
         int used = repository.used(studentId, day);
         if (limit == ChatConstants.UNLIMITED_DAILY_LIMIT) {
             return new ChatQuotaSnapshot(used, null, null, null, true);

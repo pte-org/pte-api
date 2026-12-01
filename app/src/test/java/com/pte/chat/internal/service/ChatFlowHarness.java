@@ -1,7 +1,7 @@
 package com.pte.chat.internal.service;
 
 import com.pte.chat.internal.prompt.ChatPromptTexts;
-import com.pte.chat.internal.client.GeminiChatClient;
+import com.pte.chat.internal.client.OpenAiChatClient;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.service.quota.ChatQuotaRepository;
 import com.pte.chat.internal.service.quota.ChatQuotaService;
@@ -9,7 +9,8 @@ import com.pte.chat.internal.service.session.ChatConcurrencyGate;
 import com.pte.chat.internal.service.usage.ChatUsageDailyRepository;
 import com.pte.chat.internal.service.usage.ChatUsageRecorder;
 import com.pte.chat.support.ChatTestData;
-import com.pte.chat.support.FakeGeminiServer;
+import com.pte.chat.support.FakeChatProviderServer;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.chat.support.MutableClock;
 import com.pte.shared.security.CurrentUser;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -25,19 +26,23 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+
 /**
  * The real chat stack on a real Postgres with only the provider faked: real SQL, the real
- * {@link GeminiChatClient} talking to a loopback {@link FakeGeminiServer}. Built by hand (not by Spring) so each
+ * {@link OpenAiChatClient} talking to a loopback {@link FakeChatProviderServer}. Built by hand (not by Spring) so each
  * test can pick its own limit, slot count, timeout and clock.
  */
 final class ChatFlowHarness implements AutoCloseable {
 
-    static final String MODEL = "gemini-2.5-flash-lite";
+    static final String MODEL = "Capstone";
     /** 2026-10-28 15:00 in Vietnam. */
     static final Instant START = Instant.parse("2026-10-28T08:00:00Z");
     static final LocalDate DAY = LocalDate.of(2026, 10, 28);
 
-    final FakeGeminiServer server;
+    final FakeChatProviderServer server;
     final MutableClock clock = new MutableClock(START);
     final ChatAiProperties properties = new ChatAiProperties();
     final SimpleMeterRegistry meters = new SimpleMeterRegistry();
@@ -47,23 +52,25 @@ final class ChatFlowHarness implements AutoCloseable {
 
     ChatFlowHarness(NamedParameterJdbcTemplate jdbc, Consumer<ChatAiProperties> tuning, Duration providerTimeout)
             throws IOException {
-        server = FakeGeminiServer.start();
+        server = FakeChatProviderServer.start();
         properties.setEnabled(true);
-        properties.setApiKey("AIza-dummy-key_1");
+        properties.setApiKey("gateway-dummy-key_1");
         properties.setModel(MODEL);
         tuning.accept(properties);
         data = new ChatTestData(jdbc);
         ChatObservability observability = new ChatObservability(meters);
-        GeminiChatClient client = new GeminiChatClient(
+        OpenAiChatClient client = new OpenAiChatClient(
                 HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(),
                 JsonMapper.builder().build(), server.baseUri(), properties.getApiKey(), properties.getModel(),
                 properties.getTemperature(), properties.getMaxTokens(), providerTimeout);
         quota = new ChatQuotaService(new ChatQuotaRepository(jdbc), properties, clock, observability);
         ChatUsageRecorder recorder = new ChatUsageRecorder(new ChatUsageDailyRepository(jdbc), properties, clock,
                 observability);
+        AiCapabilityGate aiGate = mock(AiCapabilityGate.class);
+        when(aiGate.isEnabled(any())).thenReturn(true);
         service = new ChatService((caller, organization) -> { }, properties, quota,
                 new ChatConcurrencyGate(properties, observability), client, recorder, observability,
-                ChatPromptTexts.builtIn());
+                ChatPromptTexts.builtIn(), aiGate);
     }
 
     /** A harness whose entitlement gate lets everyone in. */

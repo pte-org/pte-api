@@ -8,6 +8,7 @@ import com.pte.itembank.internal.generation.pipeline.GenerationPipeline;
 import com.pte.itembank.internal.generation.pipeline.ItemOutcome;
 import com.pte.itembank.internal.generation.pipeline.JobClaim;
 import com.pte.itembank.internal.generation.stop.GenerationStop;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,18 +32,25 @@ public class GenerationJobRunner {
     private final GenerationPipeline pipeline;
     private final GenerationCallerResolver callers;
     private final QuestionGenerationProperties properties;
+    private final AiCapabilityGate aiCapabilityGate;
 
     public GenerationJobRunner(JobLeaseService leases, GenerationItemStateService itemState,
                                GenerationPipeline pipeline, GenerationCallerResolver callers,
-                               QuestionGenerationProperties properties) {
+                               QuestionGenerationProperties properties, AiCapabilityGate aiCapabilityGate) {
         this.leases = leases;
         this.itemState = itemState;
         this.pipeline = pipeline;
         this.callers = callers;
         this.properties = properties;
+        this.aiCapabilityGate = aiCapabilityGate;
     }
 
     public void run(JobClaim claim) {
+        if (!aiCapabilityGate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)) {
+            itemState.failOpen(claim, QuestionGenerationConstants.GENERATION_PROVIDER_UNAVAILABLE);
+            leases.finish(claim, JobStatus.FAILED, QuestionGenerationConstants.GENERATION_PROVIDER_UNAVAILABLE);
+            return;
+        }
         Optional<CurrentUser> caller = callers.resolve(claim.requesterId());
         if (caller.isEmpty()) {
             itemState.cancelOpen(claim);

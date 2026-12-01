@@ -226,6 +226,13 @@ public class PracticeMockTestService {
         return scoreTemplateService.findActive().orElse(null);
     }
 
+    /** Estimated length of a mock test, or {@code null} when it is unknown; it sizes the session deadline. */
+    @Transactional(readOnly = true)
+    public Integer estimatedMinutesOf(Long mockTestId) {
+        return java.util.Optional.ofNullable(mockTestId).flatMap(mockTestRepository::findById)
+                .map(PracticeMockTest::getEstimatedMinutes).orElse(null);
+    }
+
     private Map<UUID, ExamDefinitionResponse> templatesFor(Collection<PracticeMockTest> tests) {
         Set<UUID> ids = tests.stream().map(PracticeMockTest::getTemplatePublicId)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet());

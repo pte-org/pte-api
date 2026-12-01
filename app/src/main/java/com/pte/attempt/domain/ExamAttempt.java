@@ -87,6 +87,16 @@ public class ExamAttempt extends BaseEntity {
     @Column
     private Instant examEndTime;
 
+    /**
+     * Reading and Listening part times copied from the template when the attempt starts, so a later template edit
+     * never moves a running attempt. Null for exams whose template set none: the part then sums its items' times.
+     */
+    @Column(name = "reading_budget_seconds")
+    private Integer readingBudgetSeconds;
+
+    @Column(name = "listening_budget_seconds")
+    private Integer listeningBudgetSeconds;
+
     /** Audit fact only — set once at creation from the accepted {@code deviceCheckConfirmed} flag, never re-checked. */
     @Column
     private Instant deviceCheckPassedAt;

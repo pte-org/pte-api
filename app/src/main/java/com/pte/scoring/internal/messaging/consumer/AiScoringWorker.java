@@ -20,6 +20,8 @@ import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
+import com.pte.shared.ai.AiCapability;
+import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.shared.exception.DomainException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,15 +75,16 @@ public class AiScoringWorker {
     private final AiProviderProperties properties;
     private final AnswerContentReader contentReader;
     private final RubricResolver rubricResolver;
+    private final AiCapabilityGate aiCapabilityGate;
 
     @Autowired
     public AiScoringWorker(AiEvaluationRepository scoringAnswerRepository, SpeechScoringClient speechScoringClient,
                            EssayScoringClient essayScoringClient, ObjectProvider<AiAnswerScorer> scorers,
                            AiScoringResultPersistenceService resultPersistenceService, Clock clock,
                            AiProviderProperties properties, AnswerContentReader contentReader,
-                           RubricResolver rubricResolver) {
+                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
         this(scoringAnswerRepository, speechScoringClient, essayScoringClient, scorers.orderedStream().toList(),
-                resultPersistenceService, clock, properties, contentReader, rubricResolver);
+                resultPersistenceService, clock, properties, contentReader, rubricResolver, aiCapabilityGate);
     }
 
     /**
@@ -92,7 +95,7 @@ public class AiScoringWorker {
                            EssayScoringClient essayScoringClient, List<AiAnswerScorer> scorers,
                            AiScoringResultPersistenceService resultPersistenceService, Clock clock,
                            AiProviderProperties properties, AnswerContentReader contentReader,
-                           RubricResolver rubricResolver) {
+                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
         this.contentReader = contentReader;
         this.rubricResolver = rubricResolver;
         this.scoringAnswerRepository = scoringAnswerRepository;
@@ -102,6 +105,7 @@ public class AiScoringWorker {
         this.resultPersistenceService = resultPersistenceService;
         this.clock = clock;
         this.properties = properties;
+        this.aiCapabilityGate = aiCapabilityGate;
     }
 
     private static Map<String, AiAnswerScorer> byTaskType(List<AiAnswerScorer> scorers) {
@@ -121,6 +125,21 @@ public class AiScoringWorker {
         Long token = job.dispatchToken();
         if (token == null) {
             return; // Queued before dispatch tokens; the row is re-sent as stale on the host's next request.
+        }
+        if (!aiCapabilityGate.isEnabled(AiCapability.EXAM_SCORING)) {
+            // Gate is off: mark as AI_DISABLED without calling vendor
+            AiEvaluation answer = scoringAnswerRepository.findByAnswerPublicId(job.answerPublicId()).orElse(null);
+            if (answer != null) {
+                try {
+                    if (answer.isAwaitingAiResult(job.tenantId(), job.sessionPublicId(), job.attemptPublicId(), token)) {
+                        resultPersistenceService.markScoringFailed(job.answerPublicId(), job.attemptPublicId(), job.tenantId(),
+                                job.sessionPublicId(), token, AiFailureReason.AI_DISABLED);
+                    }
+                } catch (Exception ex) {
+                    log.debug("Error checking answer state during AI_DISABLED: {}", ex.getMessage());
+                }
+            }
+            return;
         }
         // A terminal row or a newer dispatch both fail this check — redelivery never re-calls the vendor.
         AiEvaluation answer = scoringAnswerRepository.findByAnswerPublicId(job.answerPublicId())
@@ -176,7 +195,8 @@ public class AiScoringWorker {
         AiAnswerScorer scorer = scorersByTaskType.get(answer.taskType());
         if (ScoringConstants.RUBRIC_SCORED_TASK_TYPES.contains(answer.taskType())) {
             if (scorer == null) {
-                throw new AiProviderException(ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
+                throw new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE,
+                        ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
             }
             return scorer.score(request(answer, resolveRubric(evaluation, answer.taskType())));
         }

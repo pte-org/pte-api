@@ -77,9 +77,9 @@ public class LicenseCodeService {
         this.revoker = new LicenseCodeRevoker(licenseCodeRepository, subscriptionRepository, eventPublisher,
                 new LicenseRevokeScopeResolver(licenseCodeRepository, planRepository, subscriptionRepository,
                         eventPublisher, clock),
-                revokePreviewTtl, clock);
+                revokePreviewTtl, clock, auditLogService);
         this.redeemer = new LicenseCodeRedeemer(licenseCodeRepository, planRepository, subscriptionRepository,
-                subscriptionActivationService, eventPublisher, clock);
+                subscriptionActivationService, eventPublisher, auditLogService, clock);
     }
 
     public LicenseIssueReceipt issue(UUID planPublicId, Instant codeExpiresAt, UUID key, CurrentUser caller) {
@@ -142,12 +142,12 @@ public class LicenseCodeService {
     public LicenseRevokeResponse revoke(UUID publicId, ConfirmLicenseRevokeRequest request,
             CurrentUser caller) {
         accessPolicy.requirePlatformAdmin(caller);
-        return revoker.revoke(publicId, request, caller.userId());
+        return revoker.revoke(publicId, request, caller.userId(), caller);
     }
 
     @Transactional
     public SubscriptionActivationResponse redeem(String rawCode, CurrentUser caller) {
         UUID tenantId = accessPolicy.requireHostTenant(caller);
-        return redeemer.redeem(rawCode, tenantId);
+        return redeemer.redeem(rawCode, tenantId, caller);
     }
 }

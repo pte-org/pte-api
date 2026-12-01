@@ -1,5 +1,6 @@
 package com.pte.billing.internal.service.order;
 
+import com.pte.billing.BillingSettingsService;
 import com.pte.billing.internal.service.order.OrderExpirationService;
 import com.pte.billing.internal.service.order.OrderPersistenceService;
 import com.pte.billing.domain.Order;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
@@ -36,11 +38,16 @@ class OrderExpirationServiceTest {
     @Mock
     private PayOsClient payOsClient;
 
+    @Mock
+    private BillingSettingsService billingSettingsService;
+
     private OrderExpirationService service;
 
     @BeforeEach
     void setUp() {
-        service = new OrderExpirationService(orderRepository, orderPersistenceService, payOsClient, 24, com.pte.TestClocks.fixed());
+        when(billingSettingsService.pendingOrderTtlMinutes(anyInt())).thenReturn(1440);
+        service = new OrderExpirationService(orderRepository, orderPersistenceService, payOsClient,
+                billingSettingsService, 24, com.pte.TestClocks.fixed());
     }
 
     @Test

@@ -116,6 +116,10 @@ public class QuestionApprovalService {
         if (question.getStatus() != QuestionStatus.DRAFT) {
             throw new InvalidQuestionStatusTransitionException();
         }
+        // Phase 02 (FR-06): PUBLISH runs same CEFR checks as submitApproval for Exam channel
+        if (question.isAvailableForExam() && question.getCefrLevel() == null) {
+            throw new QuestionValidationException(ItembankConstants.CEFR_LEVEL_REQUIRED);
+        }
         validationHelper.validate(question);
         mediaValidator.validate(question, caller);
         archiveSupersededQuestion(question);

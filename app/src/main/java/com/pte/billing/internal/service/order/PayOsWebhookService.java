@@ -19,6 +19,8 @@ import com.pte.billing.internal.exception.SubscriptionActivationException;
 import com.pte.billing.internal.repository.OrderRepository;
 import com.pte.billing.internal.repository.ServicePlanRepository;
 import com.pte.billing.internal.vendor.payos.PayOsClient;
+import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
 
 /** Verifies, audits, and applies PayOS payment notifications idempotently. */
 @Service
@@ -42,12 +46,13 @@ public class PayOsWebhookService {
     private final ServicePlanRepository planRepository;
     private final SubscriptionActivationService subscriptionActivationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditLogService auditLogService;
     private final Clock clock;
 
     public PayOsWebhookService(JsonMapper jsonMapper, PayOsClient payOsClient,
             OrderRepository orderRepository, ServicePlanRepository planRepository,
             SubscriptionActivationService subscriptionActivationService,
-            ApplicationEventPublisher eventPublisher,
+            ApplicationEventPublisher eventPublisher, AuditLogService auditLogService,
             Clock clock) {
         this.jsonMapper = jsonMapper;
         this.payOsClient = payOsClient;
@@ -55,6 +60,7 @@ public class PayOsWebhookService {
         this.planRepository = planRepository;
         this.subscriptionActivationService = subscriptionActivationService;
         this.eventPublisher = eventPublisher;
+        this.auditLogService = auditLogService;
         this.clock = clock;
     }
 
@@ -93,7 +99,16 @@ public class PayOsWebhookService {
             LOGGER.warn("Signed PayOS payment for an order that is no longer pending, orderCode={} status={}; "
                     + "money was received and needs a manual refund or reconciliation",
                     orderCode, order.getStatus());
+            boolean hasProcessedPayment = order.getPayments().stream().anyMatch(OrderPayment::isProcessed);
             receipt.markProcessed();
+            // Record payment received after close for audit purposes (only if no prior processed payment)
+            if (!hasProcessedPayment) {
+                CurrentUser systemActor = systemActor(order);
+                auditLogService.record(systemActor, BillingConstants.ORDER_AGGREGATE,
+                        String.valueOf(order.getPublicId()),
+                        BillingConstants.AUDIT_ORDER_PAID_AFTER_CLOSE,
+                        BillingConstants.AUDIT_SUMMARY_ORDER_PAID_AFTER_CLOSE + order.getStatus());
+            }
             return;
         }
 
@@ -114,6 +129,10 @@ public class PayOsWebhookService {
             return;
         }
         order.markPaid(clock.instant());
+        // Log audit after order status is committed
+        CurrentUser systemActor = systemActor(order);
+        auditLogService.record(systemActor, BillingConstants.ORDER_AGGREGATE, String.valueOf(order.getPublicId()),
+                BillingConstants.AUDIT_ORDER_PAID, BillingConstants.AUDIT_SUMMARY_ORDER_PAID);
         eventPublisher.publishEvent(new CommercialOutcomeConfirmedEvent(
                 order.getTenantId(),
                 plan.getPublicId(),
@@ -135,6 +154,10 @@ public class PayOsWebhookService {
      */
     private void settlePaidWithoutActivation(Order order, String reason) {
         order.markPaid(clock.instant());
+        // Log audit after order status is committed
+        CurrentUser systemActor = systemActor(order);
+        auditLogService.record(systemActor, BillingConstants.ORDER_AGGREGATE, String.valueOf(order.getPublicId()),
+                BillingConstants.AUDIT_ORDER_PAID, BillingConstants.AUDIT_SUMMARY_ORDER_PAID_NOT_ACTIVATED + reason);
         LOGGER.error("PayOS payment received but the plan was not activated, orderCode={} tenantId={} planId={}: {}. "
                 + "Reconcile by hand (activate the plan or refund).",
                 order.getOrderCode(), order.getTenantId(), order.getPlanId(), reason);
@@ -204,5 +227,11 @@ public class PayOsWebhookService {
                     order.getOrderCode(), order.getCurrency(), currency);
             throw new PaymentWebhookException(BillingConstants.PAYOS_ORDER_CURRENCY_MISMATCH);
         }
+    }
+
+    /** PayOS confirmations have no signed-in user: the audit row names the platform itself, scoped to the order's tenant. */
+    private static CurrentUser systemActor(Order order) {
+        return new CurrentUser(BillingConstants.SYSTEM_ACTOR_USER_ID, order.getTenantId(),
+                List.of(BillingConstants.SYSTEM_ACTOR_ROLE));
     }
 }
