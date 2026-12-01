@@ -188,7 +188,6 @@ public final class BillingConstants {
     public static final String PRACTICE_SCORING_RATE_LIMIT_SETTING_KEY = "practice_scoring_rate_limit_per_minute";
     public static final String CHAT_DAILY_LIMIT_SETTING_KEY = "chat_daily_limit";
     public static final String AI_PICTURE_GENERATION_ENABLED_SETTING_KEY = "ai_picture_generation_enabled";
-    public static final String AI_PRACTICE_SPEECH_AZURE_SETTING_KEY = "ai_practice_speech_azure";
     public static final String PRACTICE_SCORING_MAX_RETRIES_SETTING_KEY = "practice_scoring_max_retries";
     /** Deployment flags that must also be on: provider keys and models are configured there, not in settings. */
     public static final String QUESTION_GENERATION_ENV_FLAG = "itembank.generation.enabled";

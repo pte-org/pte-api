@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.function.BooleanSupplier;
 
 /**
  * Deployment-owned settings for the optional AI provider adapter.
@@ -44,7 +43,6 @@ public class AiProviderProperties {
     private String practiceSpeechVendor = PRACTICE_SPEECH_GATEWAY;
 
     private final ScoringGatewayProperties gateway = new ScoringGatewayProperties();
-    private volatile BooleanSupplier practiceSpeechUsesModelSource;
 
     public String getProvider() {
         return provider;
@@ -181,16 +179,6 @@ public class AiProviderProperties {
 
     public void setPracticeSpeechVendor(String practiceSpeechVendor) {
         this.practiceSpeechVendor = practiceSpeechVendor;
-    }
-
-    /** The admin's setting when one is wired ({@code PracticeSpeechSettingBridge}), else the deployment value. */
-    public boolean practiceSpeechUsesModel() {
-        BooleanSupplier source = practiceSpeechUsesModelSource;
-        return source == null ? PRACTICE_SPEECH_GATEWAY.equalsIgnoreCase(practiceSpeechVendor) : source.getAsBoolean();
-    }
-
-    public void setPracticeSpeechUsesModelSource(BooleanSupplier source) {
-        this.practiceSpeechUsesModelSource = source;
     }
 
     @Valid
