@@ -8,7 +8,8 @@ import java.util.UUID;
 
 /**
  * A connection test of unsaved values, or of a saved provider ({@code providerId}) with any field overridden. With
- * {@code picture} true the model is asked to draw instead of to answer a short chat (OpenAI-compatible only).
+ * {@code picture} true the model is asked to draw, and with {@code audio} true to write down a short recording,
+ * instead of answering a short chat (OpenAI-compatible only).
  */
 public record ProviderTestRequest(
         UUID providerId,
@@ -17,7 +18,8 @@ public record ProviderTestRequest(
         @Pattern(regexp = "[a-z0-9]+") @Size(max = 40) String region,
         @Size(max = 500) String apiKey,
         @Pattern(regexp = "[A-Za-z0-9._:/@+-]+") @Size(max = 100) String model,
-        Boolean picture) {
+        Boolean picture,
+        Boolean audio) {
 
     @Override
     public String toString() {

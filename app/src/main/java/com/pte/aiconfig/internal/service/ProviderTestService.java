@@ -7,6 +7,7 @@ import com.pte.aiconfig.internal.dto.ProbeResponse;
 import com.pte.aiconfig.internal.dto.ProviderTestRequest;
 import com.pte.aiconfig.internal.exception.AiConfigException;
 import com.pte.aiconfig.internal.guard.ProviderAddressGuard;
+import com.pte.aiconfig.internal.probe.AudioProbe;
 import com.pte.aiconfig.internal.probe.ModelList;
 import com.pte.aiconfig.internal.probe.PictureProbe;
 import com.pte.aiconfig.internal.probe.ProbeResult;
@@ -33,26 +34,29 @@ public class ProviderTestService {
     private final ProviderAddressGuard guard;
     private final ProviderProbe probe;
     private final PictureProbe pictures;
+    private final AudioProbe audios;
 
     public ProviderTestService(AiProviderRepository providers, ProviderKeyCodec keys, ProviderAddressGuard guard,
-                               ProviderProbe probe, PictureProbe pictures) {
+                               ProviderProbe probe, PictureProbe pictures, AudioProbe audios) {
         this.providers = providers;
         this.keys = keys;
         this.guard = guard;
         this.probe = probe;
         this.pictures = pictures;
+        this.audios = audios;
     }
 
     /** Tests unsaved values, or a saved provider with any non-null field of the request taking precedence. */
     @Transactional(readOnly = true)
     public ProbeResponse test(ProviderTestRequest request) {
         ProbeTarget target = request.providerId() == null ? fromRequest(request) : merged(request);
-        if (Boolean.TRUE.equals(request.picture())) {
+        boolean picture = Boolean.TRUE.equals(request.picture());
+        if (picture || Boolean.TRUE.equals(request.audio())) {
             if (target.kind() != AiProviderKind.OPENAI_COMPATIBLE) {
                 throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_FIELDS_INVALID);
             }
             ProbeResult refused = refusal(target);
-            return toResponse(refused != null ? refused : pictures.test(target));
+            return toResponse(refused != null ? refused : picture ? pictures.test(target) : audios.test(target));
         }
         return toResponse(run(target));
     }
