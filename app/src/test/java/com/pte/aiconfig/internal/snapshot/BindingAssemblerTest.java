@@ -26,18 +26,17 @@ class BindingAssemblerTest {
 
     private static Map<AiFeature, SlotSpec> slots() {
         Map<AiFeature, SlotSpec> slots = new EnumMap<>(AiFeature.class);
-        slots.put(AiFeature.GENERATION_GENERATOR, new SlotSpec("CLIProxyAPI", "gpt-6-luna"));
-        slots.put(AiFeature.GENERATION_PICTURE, new SlotSpec(null, "gpt-image-2"));
-        slots.put(AiFeature.CHAT, new SlotSpec("Capstone", "Capstone"));
+        slots.put(AiFeature.GENERATION_GENERATOR,
+                new SlotSpec("CLIProxyAPI", "gpt-6-luna").withBackup("Capstone", "Capstone"));
+        slots.put(AiFeature.GENERATION_PICTURE, new SlotSpec(null, "gpt-image-2").withBackup("Capstone", "cx/gpt-6-luna"));
+        slots.put(AiFeature.CHAT, new SlotSpec("Capstone", "Capstone").withBackup("Capstone", "Capstone"));
         slots.put(AiFeature.SPEECH_SYNTHESIS, new SlotSpec("Kokoro", null));
         slots.put(AiFeature.SCORING_AUDIO, new SlotSpec("Azure", null));
-        slots.put(AiFeature.BACKUP_TEXT, new SlotSpec("Capstone", "Capstone"));
-        slots.put(AiFeature.BACKUP_PICTURE, new SlotSpec("Capstone", "ag/gemini-3.1-flash-image"));
         return slots;
     }
 
     @Test
-    void generationFallsBackToTheSharedBackupAndThePictureDrawsWithTheGeneratorsProvider() {
+    void eachFeatureFallsBackToItsOwnBackupAndThePictureDrawsWithTheGeneratorsProvider() {
         Map<AiFeature, AiBinding> bindings = BindingAssembler.assemble(providers(), slots(), 3);
 
         AiBinding generator = bindings.get(AiFeature.GENERATION_GENERATOR);
@@ -47,7 +46,8 @@ class BindingAssemblerTest {
         AiBinding picture = bindings.get(AiFeature.GENERATION_PICTURE);
         assertThat(picture.primary().providerName()).isEqualTo("CLIProxyAPI");
         assertThat(picture.primary().model()).isEqualTo("gpt-image-2");
-        assertThat(picture.backup().model()).isEqualTo("ag/gemini-3.1-flash-image");
+        assertThat(picture.backup().providerName()).isEqualTo("Capstone");
+        assertThat(picture.backup().model()).isEqualTo("cx/gpt-6-luna");
     }
 
     @Test
@@ -59,12 +59,32 @@ class BindingAssemblerTest {
     }
 
     @Test
-    void speechServicesHaveNoBackupAndNoModel() {
+    void speechServicesHaveNoModelAndBackUpOnlyWithTheirOwnKind() {
         Map<AiFeature, AiBinding> bindings = BindingAssembler.assemble(providers(), slots(), 1);
 
         assertThat(bindings.get(AiFeature.SPEECH_SYNTHESIS).hasBackup()).isFalse();
         assertThat(bindings.get(AiFeature.SPEECH_SYNTHESIS).primary().model()).isNull();
         assertThat(bindings.get(AiFeature.SCORING_AUDIO).primary().region()).isEqualTo("southeastasia");
+
+        Map<String, ProviderSpec> providers = providers();
+        providers.put("Kokoro 2", new ProviderSpec(null, "Kokoro 2", AiProviderKind.KOKORO, "https://tts2.example", null, ""));
+        Map<AiFeature, SlotSpec> slots = slots();
+        slots.put(AiFeature.SPEECH_SYNTHESIS, new SlotSpec("Kokoro", null).withBackup("Kokoro 2", null));
+        slots.put(AiFeature.SCORING_AUDIO, new SlotSpec("Azure", null).withBackup("Capstone", "m"));
+        Map<AiFeature, AiBinding> withBackups = BindingAssembler.assemble(providers, slots, 1);
+        assertThat(withBackups.get(AiFeature.SPEECH_SYNTHESIS).backup().baseUrl()).isEqualTo("https://tts2.example");
+        assertThat(withBackups.get(AiFeature.SCORING_AUDIO).hasBackup()).isFalse();
+    }
+
+    @Test
+    void practiceSpeakingTakesAzureOrAModelAndBacksUpAcrossKinds() {
+        Map<AiFeature, SlotSpec> slots = slots();
+        slots.put(AiFeature.PRACTICE_SCORING_AUDIO, new SlotSpec("Capstone", "audio-model").withBackup("Azure", null));
+
+        AiBinding practice = BindingAssembler.assemble(providers(), slots, 1).get(AiFeature.PRACTICE_SCORING_AUDIO);
+
+        assertThat(practice.primary().kind()).isEqualTo(AiProviderKind.OPENAI_COMPATIBLE);
+        assertThat(practice.backup().kind()).isEqualTo(AiProviderKind.AZURE_SPEECH);
     }
 
     @Test

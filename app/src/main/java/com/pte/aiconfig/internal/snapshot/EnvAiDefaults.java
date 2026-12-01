@@ -69,8 +69,15 @@ public class EnvAiDefaults {
         slots.put(AiFeature.SCORING_TEXT,
                 new SlotSpec(scoringProvider, text(AiConfigConstants.ENV_SCORING_MODEL, gatewayModel)));
         slots.put(AiFeature.SCORING_AUDIO, new SlotSpec(AiConfigConstants.SEED_AZURE_NAME, null));
-        slots.put(AiFeature.BACKUP_TEXT, new SlotSpec(gateway, gatewayModel));
-        putPicture(slots, AiFeature.BACKUP_PICTURE, gateway, gatewayPicture);
+        if (AiConfigConstants.PRACTICE_SPEECH_AZURE.equalsIgnoreCase(text(AiConfigConstants.ENV_PRACTICE_SPEECH_VENDOR))) {
+            slots.put(AiFeature.PRACTICE_SCORING_AUDIO, new SlotSpec(AiConfigConstants.SEED_AZURE_NAME, null));
+        }
+        // The gateway backs up every text feature, and the picture when the gateway names a picture model; a backup
+        // equal to the main provider and model is dropped when the bindings are built.
+        slots.replaceAll((feature, slot) -> feature.isText() ? slot.withBackup(gateway, gatewayModel) : slot);
+        if (!gatewayPicture.isBlank()) {
+            slots.computeIfPresent(AiFeature.GENERATION_PICTURE, (feature, slot) -> slot.withBackup(gateway, gatewayPicture));
+        }
         return slots;
     }
 

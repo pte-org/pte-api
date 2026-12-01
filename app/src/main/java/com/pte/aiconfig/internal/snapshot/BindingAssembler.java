@@ -9,8 +9,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Turns providers and slots into the binding of every feature: the main connection, plus the shared backup unless
- * the feature has none (Azure, Kokoro) or the backup would hit the same provider and model as the main one.
+ * Turns providers and slots into the binding of every feature: the main connection, plus the feature's own backup
+ * unless it has none or the backup would hit the same provider and model as the main one.
  */
 public final class BindingAssembler {
 
@@ -25,8 +25,10 @@ public final class BindingAssembler {
             if (primary == null) {
                 continue;
             }
-            AiFeature backupSlot = feature.backupSlot();
-            AiConnection backup = backupSlot == null ? null : connection(backupSlot, providers, slots);
+            SlotSpec slot = slots.get(feature);
+            ProviderSpec backupProvider = slot.backupProviderName() == null ? null
+                    : providers.get(slot.backupProviderName());
+            AiConnection backup = connect(feature, backupProvider, slot.backupModel());
             if (backup != null && backup.sameTargetAs(primary)) {
                 backup = null;
             }
@@ -43,16 +45,20 @@ public final class BindingAssembler {
             return null;
         }
         String providerName = feature == AiFeature.GENERATION_PICTURE ? generatorProvider(slots) : slot.providerName();
-        ProviderSpec provider = providerName == null ? null : providers.get(providerName);
-        if (provider == null || provider.kind() != feature.requiredKind()) {
+        return connect(feature, providerName == null ? null : providers.get(providerName), slot.model());
+    }
+
+    /** Null when there is no provider, it is of a kind the feature does not accept, or a model it needs is missing. */
+    private static AiConnection connect(AiFeature feature, ProviderSpec provider, String model) {
+        if (provider == null || !feature.accepts(provider.kind())) {
             return null;
         }
         boolean needsModel = provider.kind() == AiProviderKind.OPENAI_COMPATIBLE;
-        if (needsModel && (slot.model() == null || slot.model().isBlank())) {
+        if (needsModel && (model == null || model.isBlank())) {
             return null;
         }
         return new AiConnection(provider.id(), provider.name(), provider.kind(), provider.baseUrl(), provider.region(),
-                provider.apiKey(), needsModel ? slot.model().strip() : null);
+                provider.apiKey(), needsModel ? model.strip() : null);
     }
 
     private static String generatorProvider(Map<AiFeature, SlotSpec> slots) {

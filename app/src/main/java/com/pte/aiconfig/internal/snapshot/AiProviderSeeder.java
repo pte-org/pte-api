@@ -64,6 +64,9 @@ public class AiProviderSeeder {
             binding.setFeature(slot.getKey());
             binding.setProviderId(providerId);
             binding.setModel(slot.getValue().model());
+            String backupName = slot.getValue().backupProviderName();
+            binding.setBackupProviderId(backupName == null ? null : idsByName.get(backupName));
+            binding.setBackupModel(binding.getBackupProviderId() == null ? null : slot.getValue().backupModel());
             bindings.save(binding);
         }
         revisions.bump();

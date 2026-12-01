@@ -46,7 +46,10 @@ public class SnapshotLoader {
         Map<AiFeature, SlotSpec> slots = new EnumMap<>(AiFeature.class);
         for (AiFeatureBinding binding : bindings.findAll()) {
             String providerName = binding.getProviderId() == null ? null : namesById.get(binding.getProviderId());
-            slots.put(binding.getFeature(), new SlotSpec(providerName, binding.getModel()));
+            String backupName = binding.getBackupProviderId() == null ? null
+                    : namesById.get(binding.getBackupProviderId());
+            slots.put(binding.getFeature(),
+                    new SlotSpec(providerName, binding.getModel(), backupName, binding.getBackupModel()));
         }
         return BindingAssembler.assemble(specs, slots, revision);
     }

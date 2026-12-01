@@ -12,7 +12,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Which provider and model one feature slot uses. {@code providerId} is null for the picture slot. */
+/**
+ * Which provider and model one feature uses, and its own backup. {@code providerId} is null for the picture feature,
+ * whose main model draws with the generator's provider; its backup names a provider of its own.
+ */
 @Entity
 @Table(name = "ai_feature_bindings")
 @Getter
@@ -28,6 +31,11 @@ public class AiFeatureBinding extends BaseEntity {
 
     @Column(length = 100)
     private String model;
+
+    private Long backupProviderId;
+
+    @Column(length = 100)
+    private String backupModel;
 
     @Version
     @Column(nullable = false)

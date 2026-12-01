@@ -4,14 +4,13 @@ import com.pte.aiconfig.AiConnectionsService;
 import com.pte.aiconfig.internal.constant.AiConfigConstants;
 import com.pte.aiconfig.internal.domain.AiFeatureBinding;
 import com.pte.aiconfig.internal.domain.AiProvider;
-import com.pte.aiconfig.internal.dto.BackupRequest;
 import com.pte.aiconfig.internal.dto.FeatureBindingRequest;
 import com.pte.aiconfig.internal.dto.FeatureBindingResponse;
+import com.pte.aiconfig.internal.dto.TextBackupRequest;
 import com.pte.aiconfig.internal.exception.AiConfigException;
 import com.pte.aiconfig.internal.repository.AiConfigRevisionRepository;
 import com.pte.aiconfig.internal.repository.AiFeatureBindingRepository;
 import com.pte.aiconfig.internal.repository.AiProviderRepository;
-import com.pte.shared.ai.AiBinding;
 import com.pte.shared.ai.AiFeature;
 import com.pte.shared.ai.AiProviderKind;
 import com.pte.shared.audit.AuditLogService;
@@ -25,101 +24,124 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * Which provider and model each feature uses, and the shared backup. Changing a model needs no password: the key and
- * address do not move. The picture slot takes a model only and draws with the generator's provider.
+ * Which provider and model each feature uses, and its own backup. Changing a model needs no password: the key and
+ * address do not move. The picture feature's main model draws with the generator's provider; its backup names one.
  */
 @Service
 public class FeatureBindingService {
 
-    private static final String BACKUP_ACTIVE = "ACTIVE";
-    private static final String BACKUP_SAME = "SAME_AS_MAIN";
-    private static final String BACKUP_NONE = "NONE";
     private static final String ARROW = " -> ";
+    private static final String NONE = "-";
     private static final Set<AiFeature> OPTIONAL = EnumSet.of(AiFeature.SCORING_AUDIO, AiFeature.SPEECH_SYNTHESIS,
-            AiFeature.PRACTICE_SCORING_TEXT);
+            AiFeature.PRACTICE_SCORING_TEXT, AiFeature.PRACTICE_SCORING_AUDIO);
 
     private final AiFeatureBindingRepository bindings;
     private final AiProviderRepository providers;
     private final AiConfigRevisionRepository revisions;
     private final AiConnectionsService connections;
-    private final InMemoryAiCallMonitor monitor;
+    private final FeatureBindingViews views;
     private final AuditLogService audit;
 
     public FeatureBindingService(AiFeatureBindingRepository bindings, AiProviderRepository providers,
                                  AiConfigRevisionRepository revisions, AiConnectionsService connections,
-                                 InMemoryAiCallMonitor monitor, AuditLogService audit) {
+                                 FeatureBindingViews views, AuditLogService audit) {
         this.bindings = bindings;
         this.providers = providers;
         this.revisions = revisions;
         this.connections = connections;
-        this.monitor = monitor;
+        this.views = views;
         this.audit = audit;
     }
 
     public List<FeatureBindingResponse> list() {
-        return Arrays.stream(AiFeature.values()).map(this::toResponse).toList();
+        return Arrays.stream(AiFeature.values()).map(views::toResponse).toList();
     }
 
+    /** Sets the feature's main provider and model and its backup; a null backup provider removes the backup. */
     @Transactional
     public FeatureBindingResponse bind(AiFeature feature, FeatureBindingRequest request, CurrentUser caller) {
-        if (feature.backupSlot() == null && feature.requiredKind() == AiProviderKind.OPENAI_COMPATIBLE) {
-            throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_FEATURE_NOT_BINDABLE);
+        Optional<AiFeatureBinding> stored = bindings.findByFeature(feature);
+        if (feature != AiFeature.GENERATION_PICTURE && request.providerId() == null) {
+            unbindOptional(feature, stored, caller);
+            return views.toResponse(feature);
         }
-        Long providerId = null;
-        if (feature != AiFeature.GENERATION_PICTURE) {
-            if (request.providerId() == null) {
-                unbindOptional(feature, caller);
-                return toResponse(feature);
-            }
-            providerId = requireKind(request.providerId(), feature.requiredKind()).getId();
+        AiFeatureBinding binding = stored.orElseGet(() -> newBinding(feature));
+        String before = describe(binding);
+        if (feature == AiFeature.GENERATION_PICTURE) {
+            binding.setProviderId(null);
+            binding.setModel(requireModel(request.model()));
+        } else {
+            AiProvider main = requireAccepted(request.providerId(), feature);
+            binding.setProviderId(main.getId());
+            binding.setModel(modelFor(main.getKind(), request.model()));
         }
-        save(feature, providerId, modelFor(feature, request.model()), caller);
-        return toResponse(feature);
+        setBackup(binding, feature, request.backupProviderId(), request.backupModel());
+        bindings.save(binding);
+        recordChange(caller, feature, before + ARROW + describe(binding));
+        bumpRevision();
+        return views.toResponse(feature);
     }
 
+    /** One backup for every bound text feature, in one save and one revision. */
     @Transactional
-    public List<FeatureBindingResponse> bindBackup(BackupRequest request, CurrentUser caller) {
-        Long providerId = requireKind(request.providerId(), AiProviderKind.OPENAI_COMPATIBLE).getId();
-        save(AiFeature.BACKUP_TEXT, providerId, requireModel(request.textModel()), caller);
-        if (request.pictureModel() == null || request.pictureModel().isBlank()) {
-            bindings.findByFeature(AiFeature.BACKUP_PICTURE).ifPresent(bindings::delete);
-        } else {
-            save(AiFeature.BACKUP_PICTURE, providerId, request.pictureModel().strip(), caller);
+    public List<FeatureBindingResponse> applyTextBackup(TextBackupRequest request, CurrentUser caller) {
+        AiProvider provider = requireAccepted(request.providerId(), AiFeature.CHAT);
+        String model = requireModel(request.model());
+        for (AiFeature feature : AiFeature.values()) {
+            if (!feature.isText()) {
+                continue;
+            }
+            bindings.findByFeature(feature).ifPresent(binding -> {
+                String before = describe(binding);
+                binding.setBackupProviderId(provider.getId());
+                binding.setBackupModel(model);
+                bindings.save(binding);
+                recordChange(caller, feature, before + ARROW + describe(binding));
+            });
         }
+        bumpRevision();
         return list();
     }
 
     /**
-     * Pronunciation, reading aloud and the practice scoring slot may be left without a provider (an empty practice slot
-     * means practice uses the exam configuration); the other features always need one.
+     * Pronunciation, reading aloud and the practice slots may be left without a provider (an empty practice slot means
+     * practice follows the exam configuration); the other features always need one. Without a main provider the
+     * backup goes too.
      */
-    private void unbindOptional(AiFeature feature, CurrentUser caller) {
+    private void unbindOptional(AiFeature feature, Optional<AiFeatureBinding> stored, CurrentUser caller) {
         if (!OPTIONAL.contains(feature)) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_NOT_FOUND);
         }
-        bindings.findByFeature(feature).ifPresent(binding -> {
+        stored.ifPresent(binding -> {
+            String before = describe(binding);
             bindings.delete(binding);
-            changed(caller, feature, describe(binding) + ARROW + "-");
+            recordChange(caller, feature, before + ARROW + NONE);
+            bumpRevision();
         });
     }
 
-    private void save(AiFeature feature, Long providerId, String model, CurrentUser caller) {
-        AiFeatureBinding binding = bindings.findByFeature(feature).orElseGet(() -> {
-            AiFeatureBinding created = new AiFeatureBinding();
-            created.setFeature(feature);
-            return created;
-        });
-        String before = describe(binding);
-        binding.setProviderId(providerId);
-        binding.setModel(model);
-        bindings.save(binding);
-        changed(caller, feature, before + ARROW + describe(binding));
+    private void setBackup(AiFeatureBinding binding, AiFeature feature, UUID providerId, String model) {
+        if (providerId == null) {
+            binding.setBackupProviderId(null);
+            binding.setBackupModel(null);
+            return;
+        }
+        AiProvider backup = requireAccepted(providerId, feature);
+        binding.setBackupProviderId(backup.getId());
+        binding.setBackupModel(modelFor(backup.getKind(), model));
     }
 
-    private String modelFor(AiFeature feature, String model) {
-        return feature.requiredKind() == AiProviderKind.OPENAI_COMPATIBLE ? requireModel(model) : null;
+    private static AiFeatureBinding newBinding(AiFeature feature) {
+        AiFeatureBinding created = new AiFeatureBinding();
+        created.setFeature(feature);
+        return created;
+    }
+
+    private static String modelFor(AiProviderKind kind, String model) {
+        return kind == AiProviderKind.OPENAI_COMPATIBLE ? requireModel(model) : null;
     }
 
     private static String requireModel(String model) {
@@ -129,43 +151,35 @@ public class FeatureBindingService {
         return model.strip();
     }
 
-    private AiProvider requireKind(java.util.UUID providerId, AiProviderKind kind) {
+    private AiProvider requireAccepted(UUID providerId, AiFeature feature) {
         AiProvider provider = providers.findByPublicIdAndDeletedFalse(providerId)
                 .orElseThrow(() -> new AiConfigException(HttpStatus.NOT_FOUND, AiConfigConstants.AI_PROVIDER_NOT_FOUND));
-        if (provider.getKind() != kind) {
+        if (!feature.accepts(provider.getKind())) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_KIND_MISMATCH);
         }
         return provider;
     }
 
-    private void changed(CurrentUser caller, AiFeature feature, String summary) {
-        revisions.bump();
-        connections.invalidate();
+    private void recordChange(CurrentUser caller, AiFeature feature, String summary) {
         audit.record(caller, AiConfigConstants.AUDIT_AGGREGATE_BINDING, feature.name(), AiConfigConstants.AUDIT_UPDATED,
                 feature.name() + ": " + summary);
     }
 
-    private String describe(AiFeatureBinding binding) {
-        String provider = binding.getProviderId() == null ? "-" : providers.findById(binding.getProviderId())
-                .map(AiProvider::getName).orElse("-");
-        return provider + "/" + (binding.getModel() == null ? "-" : binding.getModel());
+    private void bumpRevision() {
+        revisions.bump();
+        connections.invalidate();
     }
 
-    private FeatureBindingResponse toResponse(AiFeature feature) {
-        Optional<AiBinding> binding = connections.resolve(feature);
-        InMemoryAiCallMonitor.LastCall last = monitor.last(feature);
-        String backupState = feature.backupSlot() == null ? BACKUP_NONE
-                : binding.map(b -> b.hasBackup() ? BACKUP_ACTIVE : BACKUP_SAME).orElse(BACKUP_NONE);
-        if (BACKUP_SAME.equals(backupState) && connections.resolve(feature.backupSlot()).isEmpty()) {
-            backupState = BACKUP_NONE;
-        }
-        return new FeatureBindingResponse(feature,
-                binding.map(b -> b.primary().providerId()).orElse(null),
-                binding.map(b -> b.primary().providerName()).orElse(null),
-                binding.map(b -> b.primary().model()).orElse(null), backupState,
-                binding.filter(AiBinding::hasBackup).map(b -> b.backup().providerName()).orElse(null),
-                binding.filter(AiBinding::hasBackup).map(b -> b.backup().model()).orElse(null),
-                last == null ? null : last.outcome().name(), last == null ? null : last.code(),
-                last == null ? null : last.at());
+    private String describe(AiFeatureBinding binding) {
+        return nameOf(binding.getProviderId()) + "/" + orNone(binding.getModel()) + " backup "
+                + nameOf(binding.getBackupProviderId()) + "/" + orNone(binding.getBackupModel());
+    }
+
+    private String nameOf(Long providerId) {
+        return providerId == null ? NONE : providers.findById(providerId).map(AiProvider::getName).orElse(NONE);
+    }
+
+    private static String orNone(String value) {
+        return value == null ? NONE : value;
     }
 }

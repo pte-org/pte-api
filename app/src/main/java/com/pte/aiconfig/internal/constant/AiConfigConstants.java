@@ -1,5 +1,7 @@
 package com.pte.aiconfig.internal.constant;
 
+import java.util.List;
+
 /** Names, codes and fixed values of the AI configuration module. */
 public final class AiConfigConstants {
 
@@ -24,6 +26,9 @@ public final class AiConfigConstants {
     public static final String ENV_PRIMARY_GENERATOR_MODEL = "itembank.generation.primary.generator-model";
     public static final String ENV_PRIMARY_REVIEWER_MODEL = "itembank.generation.primary.reviewer-model";
     public static final String ENV_PRIMARY_PICTURE_MODEL = "itembank.generation.primary.image-model";
+    /** "azure" binds practice speaking to Azure on the first start; anything else leaves it to the scoring model. */
+    public static final String ENV_PRACTICE_SPEECH_VENDOR = "scoring.ai.practice-speech-vendor";
+    public static final String PRACTICE_SPEECH_AZURE = "azure";
     public static final String ENV_KOKORO_URL = "itembank.generation.kokoro.base-url";
     public static final String ENV_KOKORO_KEY = "itembank.generation.kokoro.api-key";
     public static final String ENV_CHAT_MODEL = "chat.ai.model";
@@ -68,6 +73,8 @@ public final class AiConfigConstants {
     public static final String PROBE_REJECTED = "REJECTED";
     /** The model answered but drew nothing: it cannot be a picture model. */
     public static final String PROBE_NO_PICTURE = "NO_PICTURE";
+    /** The model answered without hearing the recording: it cannot score speaking. */
+    public static final String PROBE_NO_AUDIO_SUPPORT = "NO_AUDIO_SUPPORT";
 
     public static final String AUDIT_AGGREGATE_PROVIDER = "AI_PROVIDER";
     public static final String AUDIT_AGGREGATE_BINDING = "AI_FEATURE_BINDING";
@@ -86,6 +93,12 @@ public final class AiConfigConstants {
     public static final int PICTURE_PROBE_TIMEOUT_SECONDS = 90;
     public static final String PICTURE_PROBE_PROMPT = "A simple flat illustration of one green tree on a white background.";
     public static final String PICTURE_PROBE_SIZE = "1024x1024";
+    public static final int AUDIO_PROBE_TIMEOUT_SECONDS = 60;
+    public static final String AUDIO_PROBE_SYSTEM_PROMPT = "Write down exactly what the speaker says. Reply with the words only.";
+    public static final String AUDIO_PROBE_USER_PROMPT = "What does the speaker say?";
+    /** The bundled recording says "The library opens at nine o'clock."; each group needs one of its words heard. */
+    public static final List<List<String>> AUDIO_PROBE_KEY_WORDS =
+            List.of(List.of("library"), List.of("nine", "9"));
 
     private AiConfigConstants() {
     }

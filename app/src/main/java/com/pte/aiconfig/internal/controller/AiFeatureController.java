@@ -1,8 +1,8 @@
 package com.pte.aiconfig.internal.controller;
 
-import com.pte.aiconfig.internal.dto.BackupRequest;
 import com.pte.aiconfig.internal.dto.FeatureBindingRequest;
 import com.pte.aiconfig.internal.dto.FeatureBindingResponse;
+import com.pte.aiconfig.internal.dto.TextBackupRequest;
 import com.pte.aiconfig.internal.service.FeatureBindingService;
 import com.pte.shared.ai.AiFeature;
 import com.pte.shared.security.CurrentUserContext;
@@ -41,8 +41,9 @@ public class AiFeatureController {
         return ApiResponse.success(bindings.bind(feature, request, CurrentUserContext.required()));
     }
 
-    @PutMapping("/backup")
-    public ApiResponse<List<FeatureBindingResponse>> bindBackup(@Valid @RequestBody BackupRequest request) {
-        return ApiResponse.success(bindings.bindBackup(request, CurrentUserContext.required()));
+    /** Sets one backup on every bound text feature at once. */
+    @PutMapping("/features/text-backup")
+    public ApiResponse<List<FeatureBindingResponse>> applyTextBackup(@Valid @RequestBody TextBackupRequest request) {
+        return ApiResponse.success(bindings.applyTextBackup(request, CurrentUserContext.required()));
     }
 }
