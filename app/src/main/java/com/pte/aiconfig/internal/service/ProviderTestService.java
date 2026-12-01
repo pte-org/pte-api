@@ -8,6 +8,7 @@ import com.pte.aiconfig.internal.dto.ProviderTestRequest;
 import com.pte.aiconfig.internal.exception.AiConfigException;
 import com.pte.aiconfig.internal.guard.ProviderAddressGuard;
 import com.pte.aiconfig.internal.probe.ModelList;
+import com.pte.aiconfig.internal.probe.PictureProbe;
 import com.pte.aiconfig.internal.probe.ProbeResult;
 import com.pte.aiconfig.internal.probe.ProbeTarget;
 import com.pte.aiconfig.internal.probe.ProviderProbe;
@@ -31,19 +32,28 @@ public class ProviderTestService {
     private final ProviderKeyCodec keys;
     private final ProviderAddressGuard guard;
     private final ProviderProbe probe;
+    private final PictureProbe pictures;
 
     public ProviderTestService(AiProviderRepository providers, ProviderKeyCodec keys, ProviderAddressGuard guard,
-                               ProviderProbe probe) {
+                               ProviderProbe probe, PictureProbe pictures) {
         this.providers = providers;
         this.keys = keys;
         this.guard = guard;
         this.probe = probe;
+        this.pictures = pictures;
     }
 
     /** Tests unsaved values, or a saved provider with any non-null field of the request taking precedence. */
     @Transactional(readOnly = true)
     public ProbeResponse test(ProviderTestRequest request) {
         ProbeTarget target = request.providerId() == null ? fromRequest(request) : merged(request);
+        if (Boolean.TRUE.equals(request.picture())) {
+            if (target.kind() != AiProviderKind.OPENAI_COMPATIBLE) {
+                throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_FIELDS_INVALID);
+            }
+            ProbeResult refused = refusal(target);
+            return toResponse(refused != null ? refused : pictures.test(target));
+        }
         return toResponse(run(target));
     }
 
@@ -64,6 +74,12 @@ public class ProviderTestService {
 
     /** The guard and the live call together: what a save must pass. */
     public ProbeResult run(ProbeTarget target) {
+        ProbeResult refused = refusal(target);
+        return refused != null ? refused : probe.test(target);
+    }
+
+    /** Throws on missing fields; a refused address comes back as a failed test, else null (go ahead). */
+    private ProbeResult refusal(ProbeTarget target) {
         if (target.kind() == null) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_FIELDS_INVALID);
         }
@@ -82,7 +98,7 @@ public class ProviderTestService {
         } else if (isBlank(target.region())) {
             throw new AiConfigException(HttpStatus.BAD_REQUEST, AiConfigConstants.AI_PROVIDER_FIELDS_INVALID);
         }
-        return probe.test(target);
+        return null;
     }
 
     static ProbeResponse toResponse(ProbeResult result) {

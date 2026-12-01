@@ -66,6 +66,8 @@ public final class AiConfigConstants {
     public static final String PROBE_UNAVAILABLE = "UNAVAILABLE";
     public static final String PROBE_EMPTY_RESPONSE = "EMPTY_RESPONSE";
     public static final String PROBE_REJECTED = "REJECTED";
+    /** The model answered but drew nothing: it cannot be a picture model. */
+    public static final String PROBE_NO_PICTURE = "NO_PICTURE";
 
     public static final String AUDIT_AGGREGATE_PROVIDER = "AI_PROVIDER";
     public static final String AUDIT_AGGREGATE_BINDING = "AI_FEATURE_BINDING";
@@ -80,6 +82,10 @@ public final class AiConfigConstants {
     public static final String PROBE_SYSTEM_PROMPT = "Reply with the single word OK.";
     public static final String PROBE_USER_PROMPT = "OK";
     public static final int PROBE_MAX_TOKENS = 16;
+    /** A drawing takes 15 to 30 seconds on the gateways in use, well past a chat test. */
+    public static final int PICTURE_PROBE_TIMEOUT_SECONDS = 90;
+    public static final String PICTURE_PROBE_PROMPT = "A simple flat illustration of one green tree on a white background.";
+    public static final String PICTURE_PROBE_SIZE = "1024x1024";
 
     private AiConfigConstants() {
     }
