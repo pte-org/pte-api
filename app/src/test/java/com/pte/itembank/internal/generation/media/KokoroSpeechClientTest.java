@@ -3,6 +3,8 @@ package com.pte.itembank.internal.generation.media;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.llm.LlmFailureType;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiFeature;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -10,6 +12,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -97,5 +102,23 @@ class KokoroSpeechClientTest {
         assertThatThrownBy(() -> unconfigured.synthesize("x", "af_heart", 1.0))
                 .isInstanceOfSatisfying(LlmProviderException.class,
                         failure -> assertThat(failure.getType()).isEqualTo(LlmFailureType.UNAVAILABLE));
+    }
+
+    @Test
+    void reportsEachCallToTheMonitorSoTheAdminPageShowsTheVoiceWorking() {
+        List<String> reported = new ArrayList<>();
+        AiCallMonitor monitor = (feature, outcome, code) -> reported.add(feature + ":" + outcome + ":" + code);
+        var watched = new KokoroSpeechClient(properties, builder.build(), monitor);
+        server.expect(requestTo(BASE + "/v1/audio/speech"))
+                .andRespond(withSuccess(new byte[] {'R', 'I', 'F', 'F'}, MediaType.parseMediaType("audio/wav")));
+        server.expect(requestTo(BASE + "/v1/audio/speech")).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        watched.synthesize("Hello.", "af_heart", 1.0);
+        assertThatThrownBy(() -> watched.synthesize("Hello.", "af_heart", 1.0))
+                .isInstanceOf(LlmProviderException.class);
+
+        assertThat(reported).containsExactly(
+                AiFeature.SPEECH_SYNTHESIS + ":OK:null",
+                AiFeature.SPEECH_SYNTHESIS + ":FAILED:" + LlmFailureType.AUTH.code());
     }
 }

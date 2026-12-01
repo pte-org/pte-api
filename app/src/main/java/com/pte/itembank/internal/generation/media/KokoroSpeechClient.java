@@ -1,6 +1,7 @@
 package com.pte.itembank.internal.generation.media;
 
 import com.pte.shared.ai.AiBinding;
+import com.pte.shared.ai.AiCallMonitor;
 import com.pte.shared.ai.AiConnection;
 import com.pte.shared.ai.AiConnections;
 import com.pte.shared.ai.AiFeature;
@@ -41,20 +42,29 @@ public class KokoroSpeechClient {
     private final RestClient client;
     /** The speech provider the admin bound; null in tests, where the deployment values are used. */
     private final AiConnections connections;
+    /** Where each call's outcome goes, for the AI admin page; null in tests. */
+    private final AiCallMonitor monitor;
 
     @Autowired
     public KokoroSpeechClient(QuestionGenerationProperties properties, RestClient.Builder builder,
-                              AiConnections connections) {
+                              AiConnections connections, AiCallMonitor monitor) {
         this.kokoro = properties.getKokoro();
         this.client = withTimeouts(properties.getKokoro(), builder);
         this.connections = connections;
+        this.monitor = monitor;
     }
 
     /** Test seam: a ready {@link RestClient} (for example one bound to a mock server). */
     KokoroSpeechClient(QuestionGenerationProperties properties, RestClient client) {
+        this(properties, client, null);
+    }
+
+    /** Test seam: a ready {@link RestClient} and a monitor to read the reported outcomes from. */
+    KokoroSpeechClient(QuestionGenerationProperties properties, RestClient client, AiCallMonitor monitor) {
         this.kokoro = properties.getKokoro();
         this.client = client;
         this.connections = null;
+        this.monitor = monitor;
     }
 
     private static RestClient withTimeouts(QuestionGenerationProperties.Kokoro kokoro, RestClient.Builder builder) {
@@ -67,8 +77,28 @@ public class KokoroSpeechClient {
         return builder.requestFactory(factory).build();
     }
 
-    /** WAV bytes for {@code text} spoken by {@code voice} at {@code speed}. */
+    /**
+     * WAV bytes for {@code text} spoken by {@code voice} at {@code speed}. How the call went is reported to the
+     * monitor, so the AI admin page shows whether the voice is working; a job stopped by a person reports nothing.
+     */
     public byte[] synthesize(String text, String voice, double speed) {
+        try {
+            byte[] audio = speak(text, voice, speed);
+            record(AiCallMonitor.Outcome.OK, null);
+            return audio;
+        } catch (LlmProviderException failure) {
+            record(AiCallMonitor.Outcome.FAILED, failure.getType().code());
+            throw failure;
+        }
+    }
+
+    private void record(AiCallMonitor.Outcome outcome, String code) {
+        if (monitor != null) {
+            monitor.record(AiFeature.SPEECH_SYNTHESIS, outcome, code);
+        }
+    }
+
+    private byte[] speak(String text, String voice, double speed) {
         AiConnection bound = connections == null ? null
                 : connections.resolve(AiFeature.SPEECH_SYNTHESIS).map(AiBinding::primary).orElse(null);
         String base = bound == null ? kokoro.getBaseUrl() : bound.baseUrl();
