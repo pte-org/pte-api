@@ -7,8 +7,9 @@ package com.pte.itembank.internal.generation.dto;
  * {@code pictureEnabled} says whether a Describe Image question may ask for an AI-painted picture.
  * {@code generationEnabled} is false while generation is off (deployment flag or the admin's AI switch), so the
  * entry points can be locked before a person fills in a form that would be refused.
+ * {@code usedTodayGlobal} is what everyone together asked for today, read against the system-wide daily limit.
  */
 public record GenerationQuotaResponse(long usedToday, int dailyLimit, Integer remaining, boolean unlimited,
                                       QuotaScope scope, int maxItemsPerBatch, boolean pictureEnabled,
-                                      boolean generationEnabled) {
+                                      boolean generationEnabled, long usedTodayGlobal) {
 }
