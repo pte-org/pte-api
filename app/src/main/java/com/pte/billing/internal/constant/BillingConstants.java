@@ -200,6 +200,7 @@ public final class BillingConstants {
     public static final String PLATFORM_SETTING_BATCH_MAX =
             "A platform setting batch must contain at most 20 values";
     public static final String PLATFORM_SETTING_BATCH_DUPLICATE = "PLATFORM_SETTING_BATCH_DUPLICATE";
+    public static final String GENERATION_USER_LIMIT_ABOVE_GLOBAL = "GENERATION_USER_LIMIT_ABOVE_GLOBAL";
     public static final int MAX_PLATFORM_SETTING_BATCH_SIZE = 20;
 
     public static final String ORG_NAME_REQUIRED = "Organization name is required";
