@@ -120,7 +120,13 @@ class AttemptTaskProgression {
         ExamItemView currentView = contentService.itemAt(attempt, attempt.getCurrentOrderIndex());
         int effectivePrep = timerService.resolveEffectivePrepSeconds(currentView);
         int effectiveResponse = timerService.resolveEffectiveResponseSeconds(attempt, currentView, allItems);
-        return attemptMapper.toTaskResponse(attempt, currentView, effectivePrep, effectiveResponse, allItems);
+        // A resumed STRICT attempt must hand the key out again: the client cannot keep it across a restart, and
+        // without it the answers saved offline are sent as plain payloads and refused for good.
+        String encryptionPublicKey = "STRICT".equals(attempt.getAnswerIntegrityLevel())
+                ? encryptionKeyProvider.getPublicKeyBase64()
+                : null;
+        return attemptMapper.toTaskResponse(attempt, currentView, effectivePrep, effectiveResponse, allItems,
+                encryptionPublicKey);
     }
 
     AttemptTaskResponse advanceAfterCurrent(ExamAttempt attempt, CurrentUser caller) {

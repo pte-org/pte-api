@@ -273,6 +273,31 @@ class AttemptLifecycleServiceTest {
         verify(sessionService, never()).checkEntitlement(any(), any());
     }
 
+    @Test
+    @DisplayName("resume of an in-progress STRICT attempt returns the encryptionPublicKey again")
+    void startAttempt_resumeStrictAttemptReturnsPublicKey() {
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID studentPublicId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        CurrentUser caller = new CurrentUser(studentPublicId, tenantId, List.of("STUDENT"));
+        exam.add(FakeExam.view(0, "READING", "MC_READING_SINGLE", 30, 60));
+        ExamAttempt existing = new ExamAttempt();
+        existing.setPublicId(UUID.randomUUID());
+        existing.setSessionPublicId(sessionPublicId);
+        existing.setStudentPublicId(studentPublicId);
+        existing.setTenantId(tenantId);
+        existing.setStatus(AttemptStatus.IN_PROGRESS);
+        existing.setAnswerIntegrityLevel("STRICT");
+        when(attemptRepository.findFirstBySessionPublicIdAndStudentPublicIdOrderByAttemptNumberDesc(
+                sessionPublicId, studentPublicId)).thenReturn(Optional.of(existing));
+        when(encryptionKeyProvider.getPublicKeyBase64()).thenReturn(TEST_PUBLIC_KEY_BASE64);
+
+        AttemptTaskResponse response = attemptLifecycleService.startAttempt(
+                new StartAttemptRequest(sessionPublicId, true), caller);
+
+        assertThat(response.encryptionPublicKey()).isEqualTo(TEST_PUBLIC_KEY_BASE64);
+    }
+
     private void stubAttemptSave() {
         when(attemptRepository.save(any(ExamAttempt.class))).thenAnswer(invocation -> {
             ExamAttempt attempt = invocation.getArgument(0);

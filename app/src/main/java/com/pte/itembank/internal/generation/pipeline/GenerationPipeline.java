@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.generation.pipeline;
 
+import com.pte.itembank.internal.generation.llm.AnsweredModels;
 import com.pte.itembank.internal.generation.config.GenerationLimits;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
@@ -31,10 +32,9 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 /**
- * Runs ONE question: generate → validate → duplicate check → review → save.
- * All provider calls happen outside transactions. Every failure is recorded on the item
- * and turned into an {@link ItemOutcome}; only outcomes are logged, never prompt/response/provider data.
- * What the item goes through is also reported to the live view of the job, which never changes the outcome.
+ * Runs ONE question: generate → validate → duplicate check → review → save, with provider calls outside transactions.
+ * Every failure is recorded on the item as an {@link ItemOutcome}; only outcomes are logged, never prompt or provider
+ * data. Each step is also reported to the job's live view, which never changes the outcome.
  */
 @Service
 public class GenerationPipeline {
@@ -74,6 +74,7 @@ public class GenerationPipeline {
         try {
             return run(claim, caller, index, renewLease);
         } finally {
+            AnsweredModels.clear();
             GenerationLiveContext.close();
             liveFeed.itemEnded(claim.jobPublicId(), index);
         }
@@ -99,12 +100,11 @@ public class GenerationPipeline {
             String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey());
             GenerationRequest request = new GenerationRequest(claim.jobPublicId(), index, claim.taskTypeKey(),
                     claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
-                    claim.imageKind().resolve(claim.topicHint(), properties.isPictureEnabled()));
+                    claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled()));
             GeneratedImageCheck images = new GeneratedImageCheck(properties, imageReviewer, liveFeed, mediaRenderer);
-            // Write, review and make the media until every reviewer is satisfied or the item's calls run out: a broken
-            // answer, a passing provider failure or a refusal goes back to the writer as feedback. When the calls run
-            // out on a content refusal, the last draft is still saved with the reviewer's notes for a person to finish.
-            // The allowance also caps the rounds, even for a generator that does not count its calls.
+            // Write, review and make media until every reviewer passes or the calls (which also cap the rounds) run
+            // out: a broken answer, a passing provider failure or a refusal goes back to the writer as feedback. Out of
+            // calls on a content refusal, the last draft is still saved with the reviewer's notes for a person.
             String feedback = null;
             int callsPerRound = properties.getLimits().getMaxCallsPerRound();
             int maxRounds = Math.max(1, maxCalls / callsPerRound);

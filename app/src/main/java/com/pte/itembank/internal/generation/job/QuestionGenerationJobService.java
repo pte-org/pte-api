@@ -90,7 +90,7 @@ public class QuestionGenerationJobService {
         CefrLevel cefr = GenerationRequestFields.cefr(request.cefrLevel());
         QuestionPool pool = GenerationRequestFields.pool(request.pool());
         String topicHint = TopicHintPolicy.normalize(request.topicHint());
-        ImageKind imageKind = GenerationRequestFields.imageKind(request.imageKind(), properties.isPictureEnabled());
+        ImageKind imageKind = GenerationRequestFields.imageKind(request.imageKind(), limits.pictureEnabled());
 
         jobs.lockSubmissions(QuestionGenerationConstants.SUBMIT_ADVISORY_LOCK_KEY);
         checkCaps(caller, request.count(), request.savesQuestions());

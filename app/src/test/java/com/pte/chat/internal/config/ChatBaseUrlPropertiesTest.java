@@ -12,22 +12,23 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code chat.ai.base-url}: the provider's address. It defaults to Google's and can point at a proxy or a
- * stand-in server for staging and end-to-end checks; it is deployment-owned, never student input.
+ * {@code chat.ai.base-url}: the provider's address. application.yml points it at the AI gateway; it can point at
+ * a proxy or a stand-in server for staging and end-to-end checks; it is deployment-owned, never student input.
  */
 class ChatBaseUrlPropertiesTest {
 
     private static ChatAiProperties validEnabled() {
         ChatAiProperties properties = new ChatAiProperties();
         properties.setEnabled(true);
-        properties.setApiKey("AIza-test-key_123");
-        properties.setModel("gemini-2.5-flash-lite");
+        properties.setApiKey("gateway-test-key_123");
+        properties.setModel("Capstone");
+        properties.setBaseUrl("https://gateway.example/v1");
         return properties;
     }
 
     @Test
-    void itDefaultsToGoogle() {
-        assertThat(new ChatAiProperties().getBaseUrl()).isEqualTo("https://generativelanguage.googleapis.com");
+    void itHasNoBuiltInAddressSoEnabledChatMustBeGivenOne() {
+        assertThat(new ChatAiProperties().getBaseUrl()).isEmpty();
         assertThat(ChatAiPropertiesValidator.validate(validEnabled())).isEmpty();
     }
 
@@ -70,7 +71,7 @@ class ChatBaseUrlPropertiesTest {
         properties.setBaseUrl("http://localhost:59999");
 
         // Building the client must not touch the network; it only needs to accept the address.
-        assertThat(new ChatGeminiConfig().geminiChatClient(properties, JsonMapper.builder().build())).isNotNull();
+        assertThat(new ChatOpenAiConfig().openAiChatClient(properties, JsonMapper.builder().build())).isNotNull();
     }
 
     @Test

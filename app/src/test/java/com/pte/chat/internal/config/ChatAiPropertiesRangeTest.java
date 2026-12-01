@@ -19,8 +19,9 @@ class ChatAiPropertiesRangeTest {
     private static ChatAiProperties validEnabled() {
         ChatAiProperties properties = new ChatAiProperties();
         properties.setEnabled(true);
-        properties.setApiKey("AIza-test-key_123");
-        properties.setModel("gemini-2.5-flash-lite");
+        properties.setApiKey("gateway-test-key_123");
+        properties.setModel("Capstone");
+        properties.setBaseUrl("https://gateway.example/v1");
         return properties;
     }
 

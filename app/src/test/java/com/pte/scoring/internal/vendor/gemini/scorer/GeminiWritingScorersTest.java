@@ -10,7 +10,7 @@ import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.gemini.GeminiImage;
 import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricScorer;
@@ -62,7 +62,7 @@ class GeminiWritingScorersTest {
             + ERRORS + "}";
 
     @Mock
-    private GeminiRestClient gemini;
+    private StructuredModelClient gemini;
     private SummarizeWrittenTextScorer swt;
     private WriteEssayScorer essay;
     private SummarizeSpokenTextScorer sst;

@@ -3,7 +3,7 @@ package com.pte.chat.internal.service;
 import com.pte.chat.internal.exception.ChatBusyException;
 import com.pte.chat.internal.exception.ChatQuotaExceededException;
 import com.pte.chat.internal.exception.ChatRequestInFlightException;
-import com.pte.chat.support.GeminiResponses;
+import com.pte.chat.support.ChatProviderResponses;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -56,7 +56,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void aSecondRequestWhileTheFirstIsRunningIsRejectedWithoutTouchingTheQuota() throws Exception {
         ChatFlowHarness h = start();
-        h.server.enqueueDelayed(1_200, 200, GeminiResponses.onTopic("slow answer"));
+        h.server.enqueueDelayed(1_200, 200, ChatProviderResponses.onTopic("slow answer"));
         Future<ChatReply> first = pool.submit(() -> h.send(alice, "slow question"));
         h.awaitProviderRequests(1);
 
@@ -71,8 +71,8 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void onceTheFirstRequestIsDoneTheStudentCanSendAgain() throws Exception {
         ChatFlowHarness h = start();
-        h.server.enqueueDelayed(300, 200, GeminiResponses.onTopic("slow answer"));
-        h.server.enqueue(200, GeminiResponses.onTopic("quick answer"));
+        h.server.enqueueDelayed(300, 200, ChatProviderResponses.onTopic("slow answer"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("quick answer"));
         Future<ChatReply> first = pool.submit(() -> h.send(alice, "slow question"));
         h.awaitProviderRequests(1);
         result(first);
@@ -83,7 +83,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void withALimitOfOneSimultaneousRequestsOfTheSameStudentLetExactlyOneThrough() throws Exception {
         ChatFlowHarness h = start(p -> p.setDailyLimit(1));
-        h.server.enqueueDelayed(400, 200, GeminiResponses.onTopic("the only answer"));
+        h.server.enqueueDelayed(400, 200, ChatProviderResponses.onTopic("the only answer"));
         int threads = 6;
         CountDownLatch ready = new CountDownLatch(threads);
         CountDownLatch go = new CountDownLatch(1);
@@ -119,7 +119,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void whenEveryProviderSlotIsBusyAnotherStudentGetsBusyAndKeepsTheirQuota() throws Exception {
         ChatFlowHarness h = start(p -> p.setMaxConcurrent(1));
-        h.server.enqueueDelayed(1_200, 200, GeminiResponses.onTopic("alice answer"));
+        h.server.enqueueDelayed(1_200, 200, ChatProviderResponses.onTopic("alice answer"));
         Future<ChatReply> first = pool.submit(() -> h.send(alice, "alice question"));
         h.awaitProviderRequests(1);
 
@@ -134,8 +134,8 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void aFreedSlotIsUsableByTheNextStudent() throws Exception {
         ChatFlowHarness h = start(p -> p.setMaxConcurrent(1));
-        h.server.enqueue(200, GeminiResponses.onTopic("alice answer"));
-        h.server.enqueue(200, GeminiResponses.onTopic("bob answer"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("alice answer"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("bob answer"));
         h.send(alice, "alice question");
 
         assertThat(h.send(bob, "bob question").markdown()).isEqualTo("bob answer");
@@ -147,7 +147,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
         int students = 10;
         ChatFlowHarness h = start(p -> p.setMaxConcurrent(slots));
         for (int i = 0; i < students; i++) {
-            h.server.enqueueDelayed(700, 200, GeminiResponses.onTopic("answer " + i));
+            h.server.enqueueDelayed(700, 200, ChatProviderResponses.onTopic("answer " + i));
         }
         List<UUID> ids = new ArrayList<>();
         CountDownLatch ready = new CountDownLatch(students);
@@ -188,7 +188,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     void anAnswerArrivingAfterMidnightIsChargedAndReportedForTheDayItWasChargedOn() throws Exception {
         ChatFlowHarness h = start();
         h.clock.set(Instant.parse("2026-10-28T16:59:59Z"));
-        h.server.enqueueDelayed(800, 200, GeminiResponses.onTopic("late answer"));
+        h.server.enqueueDelayed(800, 200, ChatProviderResponses.onTopic("late answer"));
         Future<ChatReply> call = pool.submit(() -> h.send(alice, "question just before midnight"));
         h.awaitProviderRequests(1);
         h.clock.set(PAST_MIDNIGHT);
@@ -211,7 +211,7 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
         ChatFlowHarness h = start();
         h.clock.set(Instant.parse("2026-10-28T16:59:59Z"));
         data.setUsed(alice, ChatFlowHarness.DAY, 4);
-        h.server.enqueueDelayed(800, 200, GeminiResponses.offTopic());
+        h.server.enqueueDelayed(800, 200, ChatProviderResponses.offTopic());
         Future<ChatReply> call = pool.submit(() -> h.send(alice, "off topic just before midnight"));
         h.awaitProviderRequests(1);
         h.clock.set(PAST_MIDNIGHT);
@@ -244,8 +244,8 @@ class ChatServiceConcurrencyPostgresTest extends ChatFlowPostgresBase {
     @Test
     void theNextDayStartsWithAFullQuota() throws Exception {
         ChatFlowHarness h = start(p -> p.setDailyLimit(1));
-        h.server.enqueue(200, GeminiResponses.onTopic("day one"));
-        h.server.enqueue(200, GeminiResponses.onTopic("day two"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("day one"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("day two"));
         h.send(alice, "first question");
         assertThatThrownBy(() -> h.send(alice, "second question"))
                 .isInstanceOf(ChatQuotaExceededException.class);

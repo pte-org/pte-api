@@ -186,6 +186,8 @@ public final class BillingConstants {
     public static final String AI_PRACTICE_SCORING_ENABLED_SETTING_KEY = "ai_practice_scoring_enabled";
     public static final String AI_CHAT_ENABLED_SETTING_KEY = "ai_chat_enabled";
     public static final String PRACTICE_SCORING_RATE_LIMIT_SETTING_KEY = "practice_scoring_rate_limit_per_minute";
+    public static final String CHAT_DAILY_LIMIT_SETTING_KEY = "chat_daily_limit";
+    public static final String AI_PICTURE_GENERATION_ENABLED_SETTING_KEY = "ai_picture_generation_enabled";
     public static final String PRACTICE_SCORING_MAX_RETRIES_SETTING_KEY = "practice_scoring_max_retries";
     /** Deployment flags that must also be on: provider keys and models are configured there, not in settings. */
     public static final String QUESTION_GENERATION_ENV_FLAG = "itembank.generation.enabled";
@@ -198,6 +200,7 @@ public final class BillingConstants {
     public static final String PLATFORM_SETTING_BATCH_MAX =
             "A platform setting batch must contain at most 20 values";
     public static final String PLATFORM_SETTING_BATCH_DUPLICATE = "PLATFORM_SETTING_BATCH_DUPLICATE";
+    public static final String GENERATION_USER_LIMIT_ABOVE_GLOBAL = "GENERATION_USER_LIMIT_ABOVE_GLOBAL";
     public static final int MAX_PLATFORM_SETTING_BATCH_SIZE = 20;
 
     public static final String ORG_NAME_REQUIRED = "Organization name is required";

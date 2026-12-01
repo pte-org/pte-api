@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.controller;
 
+import com.pte.itembank.internal.service.lifecycle.QuestionBulkStatusService;
 import com.pte.itembank.ItembankService;
 import com.pte.itembank.dto.request.RejectQuestionRequest;
 import com.pte.itembank.dto.response.QuestionResponse;
@@ -26,7 +27,7 @@ class QuestionStatusEndpointTest {
     private final CurrentUser manager = StatusEndpointHarness.user("PLATFORM_ADMIN");
     private final ItembankService service = mock(ItembankService.class);
     private final QuestionController controller = new QuestionController(service, mock(QuestionDeletionService.class),
-            mock(QuestionRevisionQuery.class));
+            mock(QuestionRevisionQuery.class), mock(QuestionBulkStatusService.class));
 
     @Test
     void authorActionsMapToTheirServiceCalls() throws Exception {

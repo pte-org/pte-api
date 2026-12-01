@@ -1,8 +1,8 @@
 package com.pte.chat.internal.service;
 
+import com.pte.chat.internal.client.ChatAiClient;
 import com.pte.chat.internal.client.ChatAiAnswer;
 import com.pte.chat.internal.client.ChatAiUsage;
-import com.pte.chat.internal.client.GeminiChatClient;
 import com.pte.chat.internal.config.ChatAiProperties;
 import com.pte.chat.internal.prompt.ChatPromptTexts;
 import com.pte.chat.internal.service.quota.ChatQuotaService;
@@ -43,7 +43,7 @@ class ChatServiceAiSwitchTest {
     private final PracticeEntitlementGate entitlement = mock(PracticeEntitlementGate.class);
     private final ChatQuotaService quota = mock(ChatQuotaService.class);
     private final ChatConcurrencyGate concurrency = mock(ChatConcurrencyGate.class);
-    private final GeminiChatClient client = mock(GeminiChatClient.class);
+    private final ChatAiClient client = mock(ChatAiClient.class);
     private final ChatUsageRecorder usage = mock(ChatUsageRecorder.class);
     private final AiCapabilityGate gate = mock(AiCapabilityGate.class);
     private final Lease studentLease = mock(Lease.class);
@@ -53,7 +53,7 @@ class ChatServiceAiSwitchTest {
     @BeforeEach
     void setUp() {
         ChatAiProperties properties = new ChatAiProperties();
-        properties.setModel("gemini-2.5-flash-lite");
+        properties.setModel("Capstone");
         properties.setMaxInputChars(1000);
         properties.setHistorySize(6);
         when(concurrency.lockStudent(STUDENT)).thenReturn(studentLease);

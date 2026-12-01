@@ -57,11 +57,11 @@ public class GenerationQuotaGuard {
     public GenerationQuotaResponse snapshot(CurrentUser caller) {
         Instant dayStart = dayStart();
         long used = jobs.sumRequestedSinceByUser(caller.userId(), dayStart);
+        long usedGlobal = jobs.sumRequestedSince(dayStart);
         int userLimit = limits.maxItemsPerUserPerDay();
         int globalLimit = limits.maxItemsPerDayGlobal();
         Long userLeft = GenerationLimits.isUnlimited(userLimit) ? null : Math.max(0, userLimit - used);
-        Long globalLeft = GenerationLimits.isUnlimited(globalLimit) ? null
-                : Math.max(0, globalLimit - jobs.sumRequestedSince(dayStart));
+        Long globalLeft = GenerationLimits.isUnlimited(globalLimit) ? null : Math.max(0, globalLimit - usedGlobal);
         QuotaScope scope = null;
         Long remaining = null;
         if (userLeft != null && (globalLeft == null || userLeft <= globalLeft)) {
@@ -73,7 +73,7 @@ public class GenerationQuotaGuard {
         }
         return new GenerationQuotaResponse(used, userLimit, remaining == null ? null : remaining.intValue(),
                 scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled(),
-                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION));
+                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION), usedGlobal);
     }
 
     private Instant dayStart() {

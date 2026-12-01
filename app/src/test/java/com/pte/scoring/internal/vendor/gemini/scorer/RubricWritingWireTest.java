@@ -5,7 +5,8 @@ import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.RecordingHttpServer;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.ProviderGuard;
+import com.pte.scoring.internal.vendor.gemini.OpenAiCompatibleStructuredClient;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import org.junit.jupiter.api.AfterEach;
@@ -24,9 +25,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What actually goes over the wire for a rubric-scored essay: temperature 0, the chosen schema variant (b) (INTEGER
- * with minimum/maximum per AI_LLM trait, no Form field), the catalog's level descriptions in the system instruction,
- * and on a schema violation a byte-identical second request.
+ * What actually goes over the wire to the AI gateway for a rubric-scored essay: temperature 0, the chosen schema
+ * variant (b) (INTEGER with minimum/maximum per AI_LLM trait, no Form field) written into the system message with
+ * the catalog's level descriptions, and on a schema violation a byte-identical second request.
  */
 class RubricWritingWireTest {
 
@@ -37,15 +38,19 @@ class RubricWritingWireTest {
             + "\"GENERAL_LINGUISTIC_RANGE\": 5, \"VOCABULARY_RANGE\": 2, \"SPELLING\": 2, \"feedback\": \"ok\", "
             + "\"errors\": []}";
 
+    /** The client writes the schema at the end of the system message, after this line. */
+    private static final String SCHEMA_MARKER = "follows this JSON schema:\n";
+
     private RecordingHttpServer server;
     private WriteEssayScorer scorer;
 
     @BeforeEach
     void start() throws IOException {
         server = RecordingHttpServer.start();
-        GeminiRestClient client = new GeminiRestClient(
-                HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(), JSON, server.uri(""), "key",
-                "gemini-test", Duration.ofSeconds(5));
+        OpenAiCompatibleStructuredClient client = new OpenAiCompatibleStructuredClient(
+                HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build(), JSON, server.uri("").toString(),
+                "key", "Capstone", Duration.ofSeconds(5),
+                ProviderGuard.passThrough(OpenAiCompatibleStructuredClient.VENDOR));
         scorer = new WriteEssayScorer(client, JSON);
     }
 
@@ -60,11 +65,13 @@ class RubricWritingWireTest {
 
         AiScoreResult result = scorer.score(essayRequest());
 
-        JsonNode config = body(0).path("generationConfig");
-        assertThat(config.path("temperature").isNumber()).isTrue();
-        assertThat(config.path("temperature").asDouble()).isZero();
-        assertThat(config.path("responseMimeType").asText()).isEqualTo("application/json");
-        JsonNode properties = config.path("responseSchema").path("properties");
+        JsonNode request = body(0);
+        assertThat(request.path("temperature").isNumber()).isTrue();
+        assertThat(request.path("temperature").asDouble()).isZero();
+        assertThat(request.path("response_format").path("type").asText()).isEqualTo("json_object");
+        String system = request.path("messages").path(0).path("content").asText();
+        JsonNode properties = JSON.readTree(system.substring(system.indexOf(SCHEMA_MARKER) + SCHEMA_MARKER.length()))
+                .path("properties");
         assertThat(properties.path("CONTENT").path("type").asText()).isEqualTo("INTEGER");
         assertThat(properties.path("CONTENT").path("minimum").asInt()).isZero();
         assertThat(properties.path("CONTENT").path("maximum").asInt()).isEqualTo(6);
@@ -72,7 +79,6 @@ class RubricWritingWireTest {
         assertThat(properties.path("CONTENT").has("enum")).isFalse();
         assertThat(properties.has("FORM")).isFalse();
         assertThat(properties.has("form")).isFalse();
-        String system = body(0).path("systemInstruction").path("parts").path(0).path("text").asText();
         assertThat(system).contains("6: The essay fully addresses the prompt in depth")
                 .contains("0: The essay does not properly deal with the prompt.").contains(GeminiScorers.GUARD);
         assertThat(result.rawScore()).isEqualTo(88); // 5+2+5+2+5+2+2 = 23 of 26 points
@@ -107,9 +113,9 @@ class RubricWritingWireTest {
 
     private static String candidate(String text) {
         return JSON.writeValueAsString(Map.of(
-                "candidates", List.of(Map.of(
-                        "content", Map.of("role", "model", "parts", List.of(Map.of("text", text))),
-                        "finishReason", "STOP")),
-                "modelVersion", "gemini-test"));
+                "choices", List.of(Map.of(
+                        "message", Map.of("role", "assistant", "content", text),
+                        "finish_reason", "stop")),
+                "model", "Capstone"));
     }
 }

@@ -1,8 +1,8 @@
 package com.pte.chat.internal.service;
 
 import com.pte.chat.internal.exception.ChatBusyException;
-import com.pte.chat.support.FakeGeminiServer;
-import com.pte.chat.support.GeminiResponses;
+import com.pte.chat.support.FakeChatProviderServer;
+import com.pte.chat.support.ChatProviderResponses;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -27,7 +27,7 @@ class ChatServiceFailurePostgresTest extends ChatFlowPostgresBase {
 
     private static final int USED_BEFORE = 3;
 
-    private static Arguments scenario(String name, Consumer<FakeGeminiServer> script, long providerTimeoutMs,
+    private static Arguments scenario(String name, Consumer<FakeChatProviderServer> script, long providerTimeoutMs,
                                       int tokensIn, int tokensOut) {
         return Arguments.of(name, script, providerTimeoutMs, tokensIn, tokensOut);
     }
@@ -39,18 +39,18 @@ class ChatServiceFailurePostgresTest extends ChatFlowPostgresBase {
                 scenario("http 500", server -> server.enqueue(500, ""), 5_000, 0, 0),
                 scenario("body is not json", server -> server.enqueue(200, "<<definitely not json>>"),
                         5_000, 0, 0),
-                scenario("model text is not the schema", server -> server.enqueue(200, GeminiResponses.brokenModelText()),
+                scenario("model text is not the schema", server -> server.enqueue(200, ChatProviderResponses.brokenModelText()),
                         5_000, 11, 22),
-                scenario("finish reason MAX_TOKENS", server -> server.enqueue(200, GeminiResponses.maxTokens()),
+                scenario("finish reason length", server -> server.enqueue(200, ChatProviderResponses.maxTokens()),
                         5_000, 11, 800),
-                scenario("timeout", server -> server.enqueueDelayed(3_000, 200, GeminiResponses.onTopic("late")),
+                scenario("timeout", server -> server.enqueueDelayed(3_000, 200, ChatProviderResponses.onTopic("late")),
                         300, 0, 0));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("providerFailures")
     void eachProviderFailureRefundsCountsAFailedMessageAndCallsTheProviderOnce(
-            String name, Consumer<FakeGeminiServer> script, long timeoutMs, int tokensIn, int tokensOut)
+            String name, Consumer<FakeChatProviderServer> script, long timeoutMs, int tokensIn, int tokensOut)
             throws Exception {
         ChatFlowHarness h = start(p -> { }, Duration.ofMillis(timeoutMs));
         data.setUsed(alice, ChatFlowHarness.DAY, USED_BEFORE);
@@ -72,7 +72,7 @@ class ChatServiceFailurePostgresTest extends ChatFlowPostgresBase {
     void afterAFailureTheStudentIsNotLockedOutAndCanAskAgain() throws IOException {
         ChatFlowHarness h = start();
         h.server.enqueue(500, "");
-        h.server.enqueue(200, GeminiResponses.onTopic("second try works"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("second try works"));
         assertThatThrownBy(() -> h.send(alice, "question")).isInstanceOf(ChatBusyException.class);
 
         ChatReply reply = h.send(alice, "question");
@@ -86,7 +86,7 @@ class ChatServiceFailurePostgresTest extends ChatFlowPostgresBase {
     void aFailureNeverEatsTheLastMessageOfTheDay() throws IOException {
         ChatFlowHarness h = start(p -> p.setDailyLimit(1));
         h.server.enqueue(500, "");
-        h.server.enqueue(200, GeminiResponses.onTopic("still got my one message"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("still got my one message"));
         assertThatThrownBy(() -> h.send(alice, "question")).isInstanceOf(ChatBusyException.class);
 
         assertThat(h.send(alice, "question").markdown()).isEqualTo("still got my one message");
@@ -97,7 +97,7 @@ class ChatServiceFailurePostgresTest extends ChatFlowPostgresBase {
     @Test
     void aBrokenDailyCounterNeverBreaksTheReplyOrTheQuota() throws IOException {
         ChatFlowHarness h = start();
-        h.server.enqueue(200, GeminiResponses.onTopic("answer despite the broken counter"));
+        h.server.enqueue(200, ChatProviderResponses.onTopic("answer despite the broken counter"));
         data.execute("ALTER TABLE chat_usage_daily ADD CONSTRAINT boom_no_inserts CHECK (false) NOT VALID");
         ChatReply reply;
         try {

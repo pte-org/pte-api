@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.pipeline;
 
+import com.pte.itembank.internal.generation.llm.AnsweredModels;
+import com.pte.shared.ai.AiFeature;
 import com.pte.itembank.ItembankService;
 import com.pte.itembank.domain.Question;
 import com.pte.itembank.dto.response.QuestionResponse;
@@ -122,8 +124,10 @@ public class GeneratedQuestionWriter {
         meta.put("topic", item.topic());
         meta.put("source", item.source());
         meta.put("attempts", 1);
-        meta.put("model", Map.of("generator", properties.getLlm().getGeneratorModel(),
-                "reviewer", properties.getLlm().getReviewerModel()));
+        // The models that actually answered this item, the shared backup included.
+        meta.put("model", Map.of(
+                "generator", AnsweredModels.of(AiFeature.GENERATION_GENERATOR, properties.getLlm().getGeneratorModel()),
+                "reviewer", AnsweredModels.of(AiFeature.GENERATION_REVIEWER, properties.getLlm().getReviewerModel())));
         meta.put("promptVersion", QuestionGenerationConstants.PROMPT_VERSION);
         if (verdict != null) {
             Map<String, Object> review = new LinkedHashMap<>();

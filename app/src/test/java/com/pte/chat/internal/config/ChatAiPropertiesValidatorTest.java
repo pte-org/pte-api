@@ -1,6 +1,5 @@
 package com.pte.chat.internal.config;
 
-import com.pte.chat.internal.constant.ChatConstants;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,14 +10,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ChatAiPropertiesValidatorTest {
 
-    private static final String VALID_KEY = "AIza-test-key_123";
-    private static final String VALID_MODEL = "gemini-2.5-flash-lite";
+    private static final String VALID_KEY = "gateway-test-key_123";
+    private static final String VALID_MODEL = "Capstone";
 
     private static ChatAiProperties validEnabled() {
         ChatAiProperties properties = new ChatAiProperties();
         properties.setEnabled(true);
         properties.setApiKey(VALID_KEY);
         properties.setModel(VALID_MODEL);
+        properties.setBaseUrl("https://gateway.example/v1");
         return properties;
     }
 
@@ -44,7 +44,7 @@ class ChatAiPropertiesValidatorTest {
         ChatAiProperties properties = new ChatAiProperties();
         properties.setEnabled(false);
         properties.setApiKey("  bad key \n");
-        properties.setModel("gemini-flash-latest/ x");
+        properties.setModel("bad model/ x");
         properties.setDailyLimit(0);
         properties.setMaxInputChars(0);
         properties.setMaxTokens(-1);
@@ -95,41 +95,6 @@ class ChatAiPropertiesValidatorTest {
     }
 
     @Test
-    void enabled_with_latest_alias_model_is_rejected() {
-        ChatAiProperties properties = validEnabled();
-        properties.setModel("gemini-flash-lite-latest");
-
-        List<String> problems = ChatAiPropertiesValidator.validate(properties);
-
-        assertThat(problems).hasSize(1);
-        assertThat(problems.get(0)).containsIgnoringCase("latest");
-    }
-
-    @Test
-    void latest_alias_check_is_case_insensitive() {
-        ChatAiProperties properties = validEnabled();
-        properties.setModel("Gemini-2.5-flash-lite-LATEST");
-
-        assertThat(ChatAiPropertiesValidator.validate(properties)).hasSize(1);
-    }
-
-    @Test
-    void enabled_with_space_in_model_is_rejected() {
-        ChatAiProperties properties = validEnabled();
-        properties.setModel("gemini 2.5");
-
-        assertThat(ChatAiPropertiesValidator.validate(properties)).isNotEmpty();
-    }
-
-    @Test
-    void enabled_with_slash_in_model_is_rejected() {
-        ChatAiProperties properties = validEnabled();
-        properties.setModel("models/gemini-2.5-flash-lite");
-
-        assertThat(ChatAiPropertiesValidator.validate(properties)).isNotEmpty();
-    }
-
-    @Test
     void enabled_with_zero_daily_limit_means_unlimited_and_is_valid() {
         ChatAiProperties properties = validEnabled();
         properties.setDailyLimit(0);
@@ -156,7 +121,6 @@ class ChatAiPropertiesValidatorTest {
     @Test
     void zero_max_tokens_uses_the_provider_budget() {
         ChatAiProperties properties = validEnabled();
-        properties.setProvider(ChatConstants.PROVIDER_OPENAI_COMPATIBLE);
         properties.setMaxTokens(0);
 
         assertThat(ChatAiPropertiesValidator.validate(properties)).isEmpty();
@@ -207,7 +171,7 @@ class ChatAiPropertiesValidatorTest {
         ChatAiProperties properties = new ChatAiProperties();
         properties.setEnabled(true);
         properties.setApiKey("");
-        properties.setModel("gemini-flash-latest");
+        properties.setModel("Capstone");
         properties.setDailyLimit(-1);
         properties.setMaxInputChars(0);
         properties.setMaxTokens(-1);

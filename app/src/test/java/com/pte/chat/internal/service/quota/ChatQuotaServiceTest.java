@@ -208,7 +208,7 @@ class ChatQuotaServiceTest {
     void snapshotOfATicketIsComputedForTheChargedDayNotForToday() {
         when(repository.consume(STUDENT, DAY, 20)).thenReturn(OptionalInt.of(1));
         ChatQuotaTicket ticket = service.consume(STUDENT);
-        // Gemini answers after Vietnam midnight
+        // The provider answers after Vietnam midnight
         clock.set(Instant.parse("2026-10-28T17:00:01Z"));
         when(repository.used(STUDENT, DAY)).thenReturn(1);
         when(repository.used(STUDENT, LocalDate.of(2026, 10, 29))).thenReturn(0);

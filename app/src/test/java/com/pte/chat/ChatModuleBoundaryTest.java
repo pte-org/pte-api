@@ -27,10 +27,11 @@ class ChatModuleBoundaryTest {
     }
 
     @Test
-    void chat_depends_only_on_practice_itembank_and_shared() {
+    void chat_depends_only_on_practice_itembank_billing_and_shared() {
         ApplicationModule chat = MODULES.getModuleByName(CHAT).orElseThrow();
 
-        assertThat(dependencyNames(chat)).isSubsetOf("practice", "itembank", "shared");
+        // billing: only its public settings service, for the admin's daily message limit.
+        assertThat(dependencyNames(chat)).isSubsetOf("practice", "itembank", "billing", "shared");
     }
 
     @Test

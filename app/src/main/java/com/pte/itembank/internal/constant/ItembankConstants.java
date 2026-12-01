@@ -15,6 +15,9 @@ public final class ItembankConstants {
     public static final String UNKNOWN_TASK_TYPE = "UNKNOWN_TASK_TYPE";
     public static final String INVALID_CEFR_LEVEL = "CEFR level must be one of A1, A2, B1, B2, C1, C2";
     public static final String CEFR_LEVEL_REQUIRED = "An exam question needs a CEFR level before it is submitted for approval";
+    public static final String BULK_TARGET_REQUIRED = "Pick the questions, or ask for all of them";
+    /** The most questions one bulk step handles; the rest are left for the next one. */
+    public static final int BULK_STATUS_MAX = 1000;
     public static final String TASK_TYPE_KEY_INVALID = "TASK_TYPE_KEY_INVALID";
     public static final String TASK_TYPE_KEY_ALREADY_USED = "TASK_TYPE_KEY_ALREADY_USED";
     public static final String TASK_TYPE_DISPLAY_NAME_ALREADY_USED = "TASK_TYPE_DISPLAY_NAME_ALREADY_USED";

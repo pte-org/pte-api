@@ -14,11 +14,7 @@ public final class ChatAiPropertiesValidator {
 
     // Keys travel in a header; a pasted space or newline would only surface as a 401 per answer.
     private static final Pattern API_KEY = Pattern.compile("\\p{Graph}+");
-    // The model name is spliced into the vendor URL, so only plain names pass.
-    private static final Pattern MODEL = Pattern.compile("[A-Za-z0-9._-]+");
-    // An alias silently moves to another model, changing price and behaviour without a deploy.
-    private static final String LATEST_ALIAS = "-latest";
-    // Gemini rejects values outside this range with a 400 on every request.
+    // OpenAI-compatible providers reject values outside this range with a 400 on every request.
     private static final double MIN_TEMPERATURE = 0.0;
     private static final double MAX_TEMPERATURE = 2.0;
 
@@ -37,28 +33,14 @@ public final class ChatAiPropertiesValidator {
         if (!isHttpAddress(properties.getBaseUrl())) {
             problems.add(ChatConstants.CONFIG_BASE_URL_MESSAGE);
         }
-        boolean gemini = ChatConstants.PROVIDER_GEMINI.equals(properties.getProvider());
-        if (!gemini && !ChatConstants.PROVIDER_OPENAI_COMPATIBLE.equals(properties.getProvider())) {
-            problems.add(ChatConstants.CONFIG_PROVIDER_MESSAGE);
-        }
         String model = properties.getModel();
         if (model == null || model.isBlank()) {
             problems.add(ChatConstants.CONFIG_MODEL_UNSET_MESSAGE);
-        } else if (gemini) {
-            if (!MODEL.matcher(model).matches()) {
-                problems.add(ChatConstants.CONFIG_MODEL_CHARS_MESSAGE);
-            }
-            if (model.toLowerCase().contains(LATEST_ALIAS)) {
-                problems.add(ChatConstants.CONFIG_MODEL_LATEST_MESSAGE);
-            }
         }
         requireNonNegative(problems, "chat.ai.daily-limit", properties.getDailyLimit());
         requireAtLeastOne(problems, "chat.ai.max-input-chars", properties.getMaxInputChars());
-        if (gemini) {
-            requireAtLeastOne(problems, "chat.ai.max-tokens", properties.getMaxTokens());
-        } else if (properties.getMaxTokens() < 0) {
-            problems.add(ChatConstants.CONFIG_NOT_NEGATIVE_TEMPLATE.formatted("chat.ai.max-tokens"));
-        }
+        // Zero lets the provider choose the budget, which reasoning models need.
+        requireNonNegative(problems, "chat.ai.max-tokens", properties.getMaxTokens());
         requireAtLeastOne(problems, "chat.ai.history-size", properties.getHistorySize());
         requireAtLeastOne(problems, "chat.ai.max-concurrent", properties.getMaxConcurrent());
         requireNotNegative(problems, "chat.ai.price-input-per-million-usd", properties.getPriceInputPerMillionUsd());

@@ -9,7 +9,7 @@ import com.pte.scoring.internal.vendor.azure.SpeechAssessment;
 import com.pte.scoring.internal.vendor.azure.SpeechSegmentResult;
 import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
 import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.GeminiRestClient;
+import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeGroupDiscussionScorer;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import org.junit.jupiter.api.Test;
@@ -19,8 +19,6 @@ import tools.jackson.databind.JsonNode;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import java.io.ByteArrayInputStream;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,10 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
-import static com.pte.scoring.internal.vendor.SpikeSupport.GEMINI_BASE;
-import static com.pte.scoring.internal.vendor.SpikeSupport.HTTP;
+import static com.pte.scoring.internal.vendor.SpikeSupport.gatewayModelClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.JSON;
-import static com.pte.scoring.internal.vendor.SpikeSupport.TIMEOUT;
 import static com.pte.scoring.internal.vendor.SpikeSupport.azureSpeechClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.env;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,8 +125,7 @@ class AzureGeminiSpikeTest {
         String source = Files.readString(dir.resolve("remaining/group_discussion/source_labeled.txt")).trim();
         SpeechAudioLoader loader = mock(SpeechAudioLoader.class);
         when(loader.load(anyString(), any())).thenReturn(wav);
-        GeminiRestClient gemini = new GeminiRestClient(HTTP, JSON, GEMINI_BASE, env("SCORING_AI_GEMINI_API_KEY"),
-                System.getenv().getOrDefault("SCORING_AI_GEMINI_MODEL", "gemini-flash-lite-latest"), TIMEOUT);
+        StructuredModelClient gemini = gatewayModelClient();
         SummarizeGroupDiscussionScorer scorer = new SummarizeGroupDiscussionScorer(loader, assessor, gemini, JSON);
 
         UUID tenant = UUID.randomUUID();
@@ -152,28 +147,10 @@ class AzureGeminiSpikeTest {
         assertThat(result.transcript()).isNotBlank();
     }
 
-    /** Free tier: confirms the alias exists in the models list and one structured call honours the schema. */
+    /** One structured call to the gateway's scoring model honours the schema. */
     @Test
-    void geminiStructuredCall() throws Exception {
-        String model = System.getenv().getOrDefault("SCORING_AI_GEMINI_MODEL", "gemini-flash-lite-latest");
-        HttpResponse<byte[]> models = HTTP.send(HttpRequest.newBuilder(
-                                GEMINI_BASE.resolve("/v1beta/models?pageSize=1000"))
-                        .header("x-goog-api-key", env("SCORING_AI_GEMINI_API_KEY"))
-                        .timeout(TIMEOUT).GET().build(),
-                HttpResponse.BodyHandlers.ofByteArray());
-        System.out.println("models list HTTP " + models.statusCode());
-        List<String> liteModels = new ArrayList<>();
-        for (JsonNode entry : JSON.readTree(models.body()).path("models")) {
-            String name = entry.path("name").asText();
-            if (name.contains("flash-lite")) {
-                liteModels.add(name + " (version " + entry.path("version").asText("?") + ")");
-            }
-        }
-        liteModels.forEach(name -> System.out.println("  " + name));
-        assertThat(liteModels).anyMatch(name -> name.startsWith("models/" + model + " "));
-
-        GeminiRestClient gemini = new GeminiRestClient(HTTP, JSON, GEMINI_BASE,
-                env("SCORING_AI_GEMINI_API_KEY"), model, TIMEOUT);
+    void gatewayStructuredCall() {
+        StructuredModelClient gemini = gatewayModelClient();
         Map<String, Object> schema = Map.of(
                 "type", "OBJECT",
                 "properties", Map.of(
@@ -187,7 +164,7 @@ class AzureGeminiSpikeTest {
                         + "Answer: Solar panels became much cheaper over the past decade, so many more "
                         + "households now install them.",
                 schema, List.of()));
-        System.out.printf(Locale.ROOT, "gemini %s in %d ms: content=%s feedback=%d chars%n",
+        System.out.printf(Locale.ROOT, "gateway %s in %d ms: content=%s feedback=%d chars%n",
                 response.modelVersion(), elapsedMs(start), response.content().path("content"),
                 response.content().path("feedback").asText().length());
         assertThat(response.content().path("content").isIntegralNumber()).isTrue();

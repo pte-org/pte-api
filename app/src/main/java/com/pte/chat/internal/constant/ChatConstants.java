@@ -8,9 +8,6 @@ public final class ChatConstants {
 
     public static final String PROPERTY_PREFIX = "chat.ai";
     public static final String PROPERTY_ENABLED = PROPERTY_PREFIX + ".enabled";
-    public static final String PROPERTY_PROVIDER = PROPERTY_PREFIX + ".provider";
-    public static final String PROVIDER_GEMINI = "gemini";
-    public static final String PROVIDER_OPENAI_COMPATIBLE = "openai-compatible";
 
     /** Quota days roll over at 00:00 in this zone; the server picks the day, never the client. */
     /** Replaces student and session ids when the retention job anonymises a row; no real id is all zeros. */
@@ -55,9 +52,6 @@ public final class ChatConstants {
     public static final String ERR_BUSY = "CHAT_BUSY";
     public static final String ERR_INVALID_REQUEST = "CHAT_INVALID_REQUEST";
     public static final String ERR_AI_DISABLED = "AI_CHAT_DISABLED";
-
-    /** Defaults for {@code chat.ai.retention-*}; the privacy hand-off fixes 12 months of text and 30 days of cache. */
-    public static final String DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
 
     /** Student-facing error messages; the code above is what the web client keys on. */
     public static final String BUSY_MESSAGE =
@@ -109,8 +103,8 @@ public final class ChatConstants {
     public static final String PROVIDER_TIMEOUT_MESSAGE = "Chat provider timed out";
     public static final String PROVIDER_UNREACHABLE_MESSAGE = "Chat provider could not be reached";
     public static final String PROVIDER_INTERRUPTED_MESSAGE = "Chat provider call was interrupted";
+    public static final String PROVIDER_NOT_CONFIGURED_MESSAGE = "Chat provider is not configured";
     public static final String PROVIDER_BODY_NOT_JSON_MESSAGE = "Chat provider body is not JSON";
-    public static final String PROVIDER_PROMPT_BLOCKED_MESSAGE = "Chat prompt was blocked";
     public static final String PROVIDER_NO_CANDIDATES_MESSAGE = "Chat provider returned no candidates";
     public static final String PROVIDER_NO_FINISH_REASON_MESSAGE = "Chat answer has no finish reason";
     public static final String PROVIDER_ANSWER_BLOCKED_MESSAGE = "Chat answer was blocked";
@@ -119,14 +113,10 @@ public final class ChatConstants {
 
     /** Startup configuration problems, reported together by the validator. */
     public static final String CONFIG_INVALID_PREFIX = "Invalid chat.ai settings: ";
-    public static final String CONFIG_PROVIDER_MESSAGE = "chat.ai.provider must be openai-compatible or gemini";
     public static final String CONFIG_API_KEY_MESSAGE =
             "chat.ai.api-key must be set and contain no whitespace (AI_GATEWAY_API_KEY)";
     public static final String CONFIG_MODEL_UNSET_MESSAGE =
             "chat.ai.model must be set to a pinned model name (AI_GATEWAY_MODEL)";
-    public static final String CONFIG_MODEL_CHARS_MESSAGE =
-            "chat.ai.model may only contain letters, digits, '.', '_' and '-'";
-    public static final String CONFIG_MODEL_LATEST_MESSAGE = "chat.ai.model must be a pinned model, not a '-latest' alias";
     public static final String CONFIG_BASE_URL_MESSAGE =
             "chat.ai.base-url must be an http or https address with a host (AI_GATEWAY_BASE_URL)";
     public static final String CONFIG_NOT_NEGATIVE_TEMPLATE ="%s must be set and not negative";
@@ -134,8 +124,6 @@ public final class ChatConstants {
     public static final String CONFIG_TEMPERATURE_TEMPLATE = "chat.ai.temperature must be between %s and %s";
     public static final String CONFIG_MAX_INPUT_TEMPLATE =
             "chat.ai.max-input-chars must be at most %d (the question column length)";
-    public static final String CONFIG_MODEL_UNSUPPORTED_TEMPLATE =
-            "chat.ai.model '%s' is not supported: only these families are verified (thinking off or minimal): %s";
 
     private ChatConstants() {
     }

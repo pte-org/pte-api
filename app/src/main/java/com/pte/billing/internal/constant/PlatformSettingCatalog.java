@@ -155,16 +155,29 @@ public final class PlatformSettingCatalog {
             "IMMEDIATE",
             "Maximum number of retry attempts for practice scoring failures; applies to transient AI failures.");
 
+    private static final Definition AI_PICTURE_GENERATION_ENABLED = aiSwitch("ai_picture_generation_enabled",
+            "Enable AI-painted Describe Image pictures; charts are drawn either way.");
+
+    private static final Definition CHAT_DAILY_LIMIT = new Definition("chat_daily_limit", CATEGORY_AI, TYPE_INTEGER, "20",
+            "messages/day", 0, null, true, false, "IMMEDIATE",
+            "Chat messages per student per day (0 = unlimited); applies to the next message.");
+
     private static final List<Definition> ACTIVE_DEFINITIONS = Stream.concat(
             Stream.of(FREE_STUDENT_LIMIT, TENANT_APPLICATION_RESPONSE_SLA_HOURS, ORDER_PENDING_TTL_MINUTES, EXAM_ANSWER_GRACE_SECONDS,
                     AI_QUESTION_GENERATION_ENABLED, AI_EXAM_SCORING_ENABLED, AI_PRACTICE_SCORING_ENABLED, AI_CHAT_ENABLED,
-                    PRACTICE_SCORING_RATE_LIMIT_PER_MINUTE, PRACTICE_SCORING_MAX_RETRIES),
+                    PRACTICE_SCORING_RATE_LIMIT_PER_MINUTE, PRACTICE_SCORING_MAX_RETRIES,
+                    AI_PICTURE_GENERATION_ENABLED, CHAT_DAILY_LIMIT),
             Arrays.stream(QuestionGenerationLimit.values()).map(PlatformSettingCatalog::generationLimit)).toList();
 
     private static final Map<String, Definition> DEFINITIONS = ACTIVE_DEFINITIONS.stream()
             .collect(java.util.stream.Collectors.toUnmodifiableMap(Definition::key, definition -> definition));
 
     private PlatformSettingCatalog() {
+    }
+
+    /** An AI on/off setting shown on the Settings page; it applies to the next call. */
+    private static Definition aiSwitch(String key, String impact) {
+        return new Definition(key, CATEGORY_AI, TYPE_BOOLEAN, "false", null, null, null, true, false, "IMMEDIATE", impact);
     }
 
     /** A question generation limit, edited on the AI overview page; it applies to jobs and questions started later. */

@@ -52,6 +52,16 @@ public interface QuestionRepository extends JpaRepository<Question, Long>, Quest
 
     List<Question> findByPublicIdIn(Collection<UUID> publicIds);
 
+    /** Live questions at one review step, oldest first, a page at a time, for a bulk step. */
+    @Query("""
+            SELECT q.publicId FROM Question q
+             WHERE q.deleted = false AND q.status = :status
+             ORDER BY q.createdAt, q.id
+            """)
+    List<UUID> findPublicIdsByStatus(@Param("status") QuestionStatus status, Pageable pageable);
+
+    long countByDeletedFalseAndStatus(QuestionStatus status);
+
     /** The same page without a CEFR filter. */
     default Page<UUID> findPagePublicIds(String taskTypeKey, String section, QuestionStatus status,
             QuestionPool pool, String query, UUID publicIdQuery, Pageable pageable) {

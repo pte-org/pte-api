@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+
 /**
  * Deployment-owned settings for the optional AI provider adapter.
  * Credentials deliberately have no source-code default.
@@ -17,8 +18,6 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "scoring.ai")
 public class AiProviderProperties {
 
-    public static final String TEXT_VENDOR_GEMINI = "gemini";
-    public static final String TEXT_VENDOR_GATEWAY = "gateway";
     public static final String PRACTICE_SPEECH_GATEWAY = "gateway";
     public static final String PRACTICE_SPEECH_AZURE = "azure";
 
@@ -39,10 +38,7 @@ public class AiProviderProperties {
     private int breakerThreshold = ProviderGuard.STANDARD_BREAKER_THRESHOLD;
     @Valid
     private final Azure azure = new Azure();
-    @Valid
-    private final Gemini gemini = new Gemini();
 
-    private String textVendor = TEXT_VENDOR_GEMINI;
     @Pattern(regexp = "gateway|azure", message = ScoringConstants.AI_PRACTICE_SPEECH_VENDOR_INVALID)
     private String practiceSpeechVendor = PRACTICE_SPEECH_GATEWAY;
 
@@ -176,23 +172,6 @@ public class AiProviderProperties {
         return azure;
     }
 
-    public Gemini getGemini() {
-        return gemini;
-    }
-
-    /** Who reads transcripts, essays and pictures under azure-gemini: {@code gemini} or {@code gateway}. */
-    public String getTextVendor() {
-        return textVendor;
-    }
-
-    public void setTextVendor(String textVendor) {
-        this.textVendor = textVendor;
-    }
-
-    public boolean usesGateway() {
-        return TEXT_VENDOR_GATEWAY.equalsIgnoreCase(textVendor);
-    }
-
     /** Who hears a practice recording under azure-gemini: the scoring model itself ({@code gateway}) or Azure. */
     public String getPracticeSpeechVendor() {
         return practiceSpeechVendor;
@@ -200,10 +179,6 @@ public class AiProviderProperties {
 
     public void setPracticeSpeechVendor(String practiceSpeechVendor) {
         this.practiceSpeechVendor = practiceSpeechVendor;
-    }
-
-    public boolean practiceSpeechUsesModel() {
-        return PRACTICE_SPEECH_GATEWAY.equalsIgnoreCase(practiceSpeechVendor);
     }
 
     @Valid
@@ -232,40 +207,6 @@ public class AiProviderProperties {
 
         public void setSpeechRegion(String speechRegion) {
             this.speechRegion = speechRegion;
-        }
-
-        @Min(1)
-        @Max(60_000)
-        public int getTimeoutMs() {
-            return timeoutMs;
-        }
-
-        public void setTimeoutMs(int timeoutMs) {
-            this.timeoutMs = timeoutMs;
-        }
-    }
-
-    /** Gemini native API, used when provider=azure-gemini. */
-    public static class Gemini {
-
-        private String apiKey = "";
-        private String model = "gemini-flash-lite-latest";
-        private int timeoutMs = 60_000;
-
-        public String getApiKey() {
-            return apiKey;
-        }
-
-        public void setApiKey(String apiKey) {
-            this.apiKey = apiKey;
-        }
-
-        public String getModel() {
-            return model;
-        }
-
-        public void setModel(String model) {
-            this.model = model;
         }
 
         @Min(1)
