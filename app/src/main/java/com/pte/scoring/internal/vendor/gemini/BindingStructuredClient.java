@@ -2,6 +2,9 @@ package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.scoring.domain.enums.AiFailureReason;
 import com.pte.scoring.internal.vendor.AiProviderException;
+import com.pte.scoring.internal.vendor.ProviderFailures;
+import com.pte.scoring.internal.vendor.SpeechConnectionScope;
+import com.pte.shared.ai.AiProviderKind;
 import com.pte.scoring.internal.vendor.PracticeScoringScope;
 import com.pte.shared.ai.AiBinding;
 import com.pte.shared.ai.AiCallMonitor;
@@ -16,8 +19,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * The scoring model the admin bound to {@link AiFeature#SCORING_TEXT}, then the shared backup when the main provider
- * fails for its own reasons (outage, timeout, rate limit, refused key). A blocked or malformed answer is not sent
+ * The scoring model the admin bound to {@link AiFeature#SCORING_TEXT}, then that feature's backup when the main
+ * provider fails for its own reasons (outage, timeout, rate limit, refused key). Practice speaking pinned to a model
+ * ({@link SpeechConnectionScope}) uses that model alone: its router handles the fallback. A blocked or malformed answer is not sent
  * elsewhere. The answer carries the model that served it, so {@code ai_model} names the backup when it scored.
  */
 public class BindingStructuredClient implements StructuredModelClient {
@@ -40,6 +44,10 @@ public class BindingStructuredClient implements StructuredModelClient {
 
     @Override
     public GeminiResponse generate(GeminiRequest request) {
+        SpeechConnectionScope.Pinned pinned = SpeechConnectionScope.pinned(AiProviderKind.OPENAI_COMPATIBLE).orElse(null);
+        if (pinned != null) {
+            return client(pinned.connection(), pinned.revision()).generate(request);
+        }
         AiFeature feature = PracticeScoringScope.pick(connections, AiFeature.SCORING_TEXT,
                 AiFeature.PRACTICE_SCORING_TEXT);
         AiBinding binding = connections.resolve(feature).orElseThrow(
@@ -67,12 +75,11 @@ public class BindingStructuredClient implements StructuredModelClient {
     }
 
     static boolean backupWorthy(AiFailureReason reason) {
-        return reason != null && (reason.isTransient() || reason == AiFailureReason.PROVIDER_AUTH_FAILED)
-                && reason != AiFailureReason.AI_DISABLED;
+        return ProviderFailures.backupWorthy(reason);
     }
 
     private static String reasonName(AiProviderException failure) {
-        return failure.getReason() == null ? AiFailureReason.INTERNAL_ERROR.name() : failure.getReason().name();
+        return ProviderFailures.reasonName(failure);
     }
 
     private StructuredModelClient client(AiConnection connection, long revision) {

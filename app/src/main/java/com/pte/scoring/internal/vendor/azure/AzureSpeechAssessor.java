@@ -6,7 +6,6 @@ import com.pte.scoring.internal.vendor.audio.SilenceChunker;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 import java.util.function.Function;
 
 /**
@@ -17,15 +16,15 @@ import java.util.function.Function;
  */
 public class AzureSpeechAssessor {
 
-    /** Resolved per answer, so a provider the admin changes is used by the next answer. */
-    private final Supplier<AzureSpeechRestClient> clients;
+    /** Resolved per answer, so a provider the admin changes is used by the next answer, with its backup. */
+    private final AzureSpeechCalls calls;
 
     public AzureSpeechAssessor(AzureSpeechRestClient client) {
-        this(() -> client);
+        this(AzureSpeechCalls.fixed(client));
     }
 
-    public AzureSpeechAssessor(Supplier<AzureSpeechRestClient> clients) {
-        this.clients = clients;
+    public AzureSpeechAssessor(AzureSpeechCalls calls) {
+        this.calls = calls;
     }
 
     /**
@@ -38,12 +37,11 @@ public class AzureSpeechAssessor {
 
     /** Every chunk is assessed against the full reference; empty means unscripted. */
     public SpeechAssessment assess(List<AudioChunk> chunks, String referenceText) {
-        AzureSpeechRestClient client = clients.get();
-        return run(chunks, true, wav -> client.assess(wav, referenceText));
+        return calls.run(client -> run(chunks, true, wav -> client.assess(wav, referenceText)));
     }
 
     public SpeechAssessment transcribe(List<AudioChunk> chunks) {
-        return run(chunks, false, clients.get()::recognize);
+        return calls.run(client -> run(chunks, false, client::recognize));
     }
 
     /**
@@ -54,10 +52,14 @@ public class AzureSpeechAssessor {
      * unscripted and rate off-script speech highly).
      */
     public ScriptedAssessment assessScripted(List<AudioChunk> chunks, String referenceText) {
-        SpeechAssessment heard = transcribe(chunks);
+        return calls.run(azure -> assessScripted(azure, chunks, referenceText));
+    }
+
+    private static ScriptedAssessment assessScripted(AzureSpeechRestClient azure, List<AudioChunk> chunks,
+                                                     String referenceText) {
+        SpeechAssessment heard = run(chunks, false, azure::recognize);
         List<String> parts = ReferenceSplitter.split(
                 heard.segments().stream().map(SpeechSegmentResult::displayText).toList(), referenceText);
-        AzureSpeechRestClient azure = clients.get();
         List<SpeechSegmentResult> results = new ArrayList<>(chunks.size());
         for (int i = 0; i < chunks.size(); i++) {
             AudioChunk chunk = chunks.get(i);
