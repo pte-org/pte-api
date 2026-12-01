@@ -3,7 +3,11 @@ package com.pte.itembank.internal.generation.media;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.llm.LlmFailureType;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
+import com.pte.shared.ai.AiBinding;
 import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnection;
+import com.pte.shared.ai.AiConnections;
+import com.pte.shared.ai.AiProviderKind;
 import com.pte.shared.ai.AiFeature;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +19,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -120,5 +125,40 @@ class KokoroSpeechClientTest {
         assertThat(reported).containsExactly(
                 AiFeature.SPEECH_SYNTHESIS + ":OK:null",
                 AiFeature.SPEECH_SYNTHESIS + ":FAILED:" + LlmFailureType.AUTH.code());
+    }
+
+    @Test
+    void aFailingMainKokoroIsReplacedByTheBackupKokoro() {
+        String backupBase = "https://tts-backup.example.test/kokoro";
+        AiConnection main = new AiConnection(null, "Kokoro", AiProviderKind.KOKORO, BASE, null, KEY, null);
+        AiConnection backup = new AiConnection(null, "Kokoro 2", AiProviderKind.KOKORO, backupBase, null, "k2", null);
+        AiConnections bound = feature -> Optional.of(new AiBinding(feature, main, backup, 1));
+        List<String> reported = new ArrayList<>();
+        var client = new KokoroSpeechClient(properties, builder.build(), bound,
+                (feature, outcome, code) -> reported.add(outcome + ":" + code));
+        byte[] wav = {'R', 'I', 'F', 'F', 9};
+        server.expect(requestTo(BASE + "/v1/audio/speech")).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(requestTo(backupBase + "/v1/audio/speech"))
+                .andExpect(header("Authorization", "Bearer k2"))
+                .andRespond(withSuccess(wav, MediaType.parseMediaType("audio/wav")));
+
+        assertThat(client.synthesize("Hello.", "af_heart", 1.0)).isEqualTo(wav);
+        assertThat(reported).containsExactly("FALLBACK_USED:" + LlmFailureType.UNAVAILABLE.code());
+        server.verify();
+    }
+
+    @Test
+    void bothKokorosFailingIsReportedWithTheBackupsReason() {
+        AiConnection main = new AiConnection(null, "Kokoro", AiProviderKind.KOKORO, BASE, null, KEY, null);
+        AiConnection backup = new AiConnection(null, "Kokoro 2", AiProviderKind.KOKORO, BASE + "2", null, "k2", null);
+        AiConnections bound = feature -> Optional.of(new AiBinding(feature, main, backup, 1));
+        List<String> reported = new ArrayList<>();
+        var client = new KokoroSpeechClient(properties, builder.build(), bound,
+                (feature, outcome, code) -> reported.add(outcome + ":" + code));
+        server.expect(requestTo(BASE + "/v1/audio/speech")).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(requestTo(BASE + "2/v1/audio/speech")).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatThrownBy(() -> client.synthesize("Hello.", "af_heart", 1.0)).isInstanceOf(LlmProviderException.class);
+        assertThat(reported).containsExactly("FAILED:" + LlmFailureType.AUTH.code());
     }
 }

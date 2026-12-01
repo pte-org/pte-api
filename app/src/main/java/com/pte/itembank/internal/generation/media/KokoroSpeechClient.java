@@ -61,9 +61,15 @@ public class KokoroSpeechClient {
 
     /** Test seam: a ready {@link RestClient} and a monitor to read the reported outcomes from. */
     KokoroSpeechClient(QuestionGenerationProperties properties, RestClient client, AiCallMonitor monitor) {
+        this(properties, client, null, monitor);
+    }
+
+    /** Test seam: bound connections (main and backup) instead of the deployment values. */
+    KokoroSpeechClient(QuestionGenerationProperties properties, RestClient client, AiConnections connections,
+                       AiCallMonitor monitor) {
         this.kokoro = properties.getKokoro();
         this.client = client;
-        this.connections = null;
+        this.connections = connections;
         this.monitor = monitor;
     }
 
@@ -78,17 +84,40 @@ public class KokoroSpeechClient {
     }
 
     /**
-     * WAV bytes for {@code text} spoken by {@code voice} at {@code speed}. How the call went is reported to the
-     * monitor, so the AI admin page shows whether the voice is working; a job stopped by a person reports nothing.
+     * WAV bytes for {@code text} spoken by {@code voice} at {@code speed}. When the main Kokoro fails, the backup Kokoro
+     * the admin set reads it instead. How the call went is reported to the monitor, so the AI admin page shows whether
+     * the voice works or runs on its backup; a job stopped by a person tries no backup.
      */
     public byte[] synthesize(String text, String voice, double speed) {
+        AiBinding binding = connections == null ? null
+                : connections.resolve(AiFeature.SPEECH_SYNTHESIS).orElse(null);
+        String base = binding == null ? kokoro.getBaseUrl() : binding.primary().baseUrl();
+        String key = binding == null ? kokoro.getApiKey() : binding.primary().apiKey();
         try {
-            byte[] audio = speak(text, voice, speed);
+            byte[] audio = speak(text, voice, speed, base, key);
             record(AiCallMonitor.Outcome.OK, null);
             return audio;
         } catch (LlmProviderException failure) {
-            record(AiCallMonitor.Outcome.FAILED, failure.getType().code());
-            throw failure;
+            GenerationStop.throwIfRequested(); // a stopped job asks nobody else
+            if (binding == null || !binding.hasBackup()) {
+                record(AiCallMonitor.Outcome.FAILED, failure.getType().code());
+                throw failure;
+            }
+            LOG.warn("Kokoro failed, using the backup: provider={}, code={}", binding.primary().providerName(),
+                    failure.getType().code());
+            return speakOnBackup(binding.backup(), text, voice, speed, failure);
+        }
+    }
+
+    private byte[] speakOnBackup(AiConnection backup, String text, String voice, double speed,
+                                 LlmProviderException mainFailure) {
+        try {
+            byte[] audio = speak(text, voice, speed, backup.baseUrl(), backup.apiKey());
+            record(AiCallMonitor.Outcome.FALLBACK_USED, mainFailure.getType().code());
+            return audio;
+        } catch (LlmProviderException backupFailure) {
+            record(AiCallMonitor.Outcome.FAILED, backupFailure.getType().code());
+            throw backupFailure;
         }
     }
 
@@ -98,11 +127,7 @@ public class KokoroSpeechClient {
         }
     }
 
-    private byte[] speak(String text, String voice, double speed) {
-        AiConnection bound = connections == null ? null
-                : connections.resolve(AiFeature.SPEECH_SYNTHESIS).map(AiBinding::primary).orElse(null);
-        String base = bound == null ? kokoro.getBaseUrl() : bound.baseUrl();
-        String key = bound == null ? kokoro.getApiKey() : bound.apiKey();
+    private byte[] speak(String text, String voice, double speed, String base, String key) {
         if (base == null || base.isBlank() || key == null || key.isBlank()) {
             throw new LlmProviderException(LlmFailureType.UNAVAILABLE);
         }
