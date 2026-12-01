@@ -1,5 +1,6 @@
 package com.pte.shared.web;
 
+import com.pte.itembank.internal.service.lifecycle.QuestionBulkStatusService;
 import com.pte.billing.internal.constant.BillingConstants;
 import com.pte.billing.internal.controller.PlanController;
 import com.pte.billing.internal.exception.plan.PlanLifecycleException;
@@ -42,7 +43,7 @@ class DraftDeletionHttpContractTest {
         context.when(CurrentUserContext::required).thenReturn(caller);
         mvc = MockMvcBuilders.standaloneSetup(new PlanController(plans),
                         new QuestionController(mock(ItembankService.class), questions,
-                                mock(QuestionRevisionQuery.class)))
+                                mock(QuestionRevisionQuery.class), mock(QuestionBulkStatusService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
