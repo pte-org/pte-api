@@ -12,4 +12,11 @@ public interface AiFeatureBindingRepository extends JpaRepository<AiFeatureBindi
     Optional<AiFeatureBinding> findByFeature(AiFeature feature);
 
     List<AiFeatureBinding> findByProviderId(Long providerId);
+
+    List<AiFeatureBinding> findByProviderIdOrBackupProviderId(Long providerId, Long backupProviderId);
+
+    /** Every feature a provider serves, as its main provider or as its backup. */
+    default List<AiFeatureBinding> findUsing(Long providerId) {
+        return findByProviderIdOrBackupProviderId(providerId, providerId);
+    }
 }

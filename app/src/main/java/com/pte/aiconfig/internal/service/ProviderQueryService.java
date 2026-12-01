@@ -30,7 +30,7 @@ public class ProviderQueryService {
 
     ProviderResponse toResponse(AiProvider provider) {
         List<AiFeature> usedBy = provider.getId() == null ? List.of()
-                : bindings.findByProviderId(provider.getId()).stream().map(AiFeatureBinding::getFeature).toList();
+                : bindings.findUsing(provider.getId()).stream().map(AiFeatureBinding::getFeature).distinct().toList();
         return new ProviderResponse(provider.getPublicId(), provider.getName(), provider.getKind(),
                 provider.getBaseUrl(), provider.getRegion(), provider.getApiKeyCiphertext() != null,
                 provider.getApiKeyLast4(), usedBy);

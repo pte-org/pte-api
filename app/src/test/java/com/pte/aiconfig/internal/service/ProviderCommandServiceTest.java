@@ -115,7 +115,24 @@ class ProviderCommandServiceTest {
         when(providers.findByPublicIdAndDeletedFalse(id)).thenReturn(Optional.of(existing));
         AiFeatureBinding chat = new AiFeatureBinding();
         chat.setFeature(AiFeature.CHAT);
-        when(bindings.findByProviderId(7L)).thenReturn(List.of(chat));
+        when(bindings.findUsing(7L)).thenReturn(List.of(chat));
+
+        assertThatThrownBy(() -> service.delete(id, ADMIN)).hasMessage("AI_PROVIDER_IN_USE");
+        assertThat(existing.isDeleted()).isFalse();
+    }
+
+    @Test
+    void aProviderThatIsOnlyABackupIsInUseToo() {
+        AiProvider existing = new AiProvider();
+        existing.setId(8L);
+        UUID id = UUID.randomUUID();
+        when(providers.findByPublicIdAndDeletedFalse(id)).thenReturn(Optional.of(existing));
+        AiFeatureBinding chat = new AiFeatureBinding();
+        chat.setFeature(AiFeature.CHAT);
+        chat.setProviderId(1L);
+        chat.setBackupProviderId(8L);
+        when(bindings.findByProviderIdOrBackupProviderId(8L, 8L)).thenReturn(List.of(chat));
+        when(bindings.findUsing(8L)).thenCallRealMethod();
 
         assertThatThrownBy(() -> service.delete(id, ADMIN)).hasMessage("AI_PROVIDER_IN_USE");
         assertThat(existing.isDeleted()).isFalse();

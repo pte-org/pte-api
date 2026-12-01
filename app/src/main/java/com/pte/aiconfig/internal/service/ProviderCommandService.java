@@ -108,8 +108,9 @@ public class ProviderCommandService {
     @Transactional
     public void delete(UUID providerId, CurrentUser caller) {
         AiProvider provider = require(providerId);
-        List<String> usedBy = bindings.findByProviderId(provider.getId()).stream()
-                .map(binding -> binding.getFeature().name()).toList();
+        // A provider standing in as a feature's backup is in use too: deleting it would drop that backup unseen.
+        List<String> usedBy = bindings.findUsing(provider.getId()).stream()
+                .map(binding -> binding.getFeature().name()).distinct().toList();
         if (!usedBy.isEmpty()) {
             throw new AiConfigException(HttpStatus.CONFLICT, AiConfigConstants.AI_PROVIDER_IN_USE, usedBy);
         }
