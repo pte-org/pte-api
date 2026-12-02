@@ -4,7 +4,6 @@ import com.pte.billing.BillingSettingsService;
 import com.pte.billing.internal.dto.request.application.SubmitApplicationRequest;
 import com.pte.billing.internal.exception.application.RequestedTaxCodeAlreadyUsedException;
 import com.pte.identity.IdentityService;
-import com.pte.tenancy.ApplicationLocationService;
 import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TenancyService;
 import com.pte.tenancy.domain.Organization;
@@ -19,7 +18,6 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,18 +43,14 @@ class TenantApplicationServiceTaxCodeTest {
 
     @Mock
     private ApplicationAnswerService applicationAnswerService;
-    @Mock
-    private ApplicationLocationService applicationLocationService;
 
     private TenantApplicationService service;
 
     @BeforeEach
     void setUp() {
-        lenient().when(applicationLocationService.resolve(any(), any())).thenReturn(
-                new ApplicationLocationService.ResolvedLocation("01", "Hà Nội", "001", "Ba Đình"));
         service = new TenantApplicationService(tenancyService, identityService, platformSettingService,
                 eventPublisher, null, billingSettingsService,
-                applicationAnswerService, applicationLocationService);
+                applicationAnswerService);
     }
 
     private SubmitApplicationRequest request(String taxCode) {
@@ -68,7 +62,7 @@ class TenantApplicationServiceTaxCodeTest {
     void aDashedSpellingOfAHeldTaxCodeIsRejected() {
         when(tenancyService.existsByTaxCode("0101234567")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(request("0101-234-567")))
+        assertThatThrownBy(() -> service.submit(request("0101-234-567"), PROFILE))
                 .isInstanceOf(RequestedTaxCodeAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
     }
@@ -78,7 +72,7 @@ class TenantApplicationServiceTaxCodeTest {
         when(tenancyService.submitApplication(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new Organization());
 
-        service.submit(request(" 0101 234.567 "));
+        service.submit(request(" 0101 234.567 "), PROFILE);
 
         verify(tenancyService).submitApplication("Acme School", "SCHOOL", "acme", "0101234567",
                 "contact@acme.example", null, PROFILE);

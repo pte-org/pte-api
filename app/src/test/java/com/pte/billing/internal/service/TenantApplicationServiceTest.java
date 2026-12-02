@@ -20,8 +20,6 @@ import com.pte.identity.domain.Role;
 import com.pte.identity.domain.User;
 import com.pte.identity.IdentityService;
 import com.pte.shared.security.CurrentUser;
-import com.pte.billing.internal.exception.application.ApplicationAnswerInvalidException;
-import com.pte.tenancy.ApplicationLocationService;
 import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TenancyService;
 import com.pte.tenancy.domain.Organization;
@@ -46,7 +44,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,18 +71,14 @@ class TenantApplicationServiceTest {
 
     @Mock
     private ApplicationAnswerService applicationAnswerService;
-    @Mock
-    private ApplicationLocationService applicationLocationService;
 
     private TenantApplicationService service;
 
     @BeforeEach
     void setUp() {
-        lenient().when(applicationLocationService.resolve(any(), any())).thenReturn(
-                new ApplicationLocationService.ResolvedLocation("01", "Hà Nội", "001", "Ba Đình"));
         service = new TenantApplicationService(tenancyService, identityService, platformSettingService, eventPublisher, null,
                 billingSettingsService,
-                applicationAnswerService, applicationLocationService);
+                applicationAnswerService);
     }
 
     private SubmitApplicationRequest submitRequest(String code) {
@@ -101,7 +94,7 @@ class TenantApplicationServiceTest {
         when(tenancyService.submitApplication("Acme School", "SCHOOL", "acme", "0123456789",
                 "contact@acme.example", null, PROFILE)).thenReturn(saved);
 
-        service.submit(submitRequest("acme"));
+        service.submit(submitRequest("acme"), PROFILE);
 
         verify(tenancyService).submitApplication("Acme School", "SCHOOL", "acme", "0123456789",
                 "contact@acme.example", null, PROFILE);
@@ -109,35 +102,14 @@ class TenantApplicationServiceTest {
     }
 
     @Test
-    void submit_recordsTheTrimmedAddressResolvedLocationAndAnswerSnapshot() {
+    void submit_recordsTheProfileItIsGiven() {
         when(tenancyService.submitApplication(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(pendingApplication(UUID.randomUUID(), "acme"));
-        when(applicationAnswerService.snapshot(any())).thenReturn("[{\"answer\":\"2015\"}]");
 
-        service.submit(submitRequest("acme"));
+        service.submit(submitRequest("acme"), PROFILE);
 
         verify(tenancyService).submitApplication("Acme School", "SCHOOL", "acme", "0123456789",
-                "contact@acme.example", null,
-                new ApplicationProfile("01", "Hà Nội", "001", "Ba Đình", "24 Hoàng Hữ Nam", "[{\"answer\":\"2015\"}]"));
-    }
-
-    @Test
-    void submit_anInvalidAnswer_savesNothing() {
-        when(applicationAnswerService.snapshot(any()))
-                .thenThrow(new ApplicationAnswerInvalidException(UUID.randomUUID(), "REQUIRED"));
-
-        assertThatThrownBy(() -> service.submit(submitRequest("acme")))
-                .isInstanceOf(ApplicationAnswerInvalidException.class);
-        verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
-        verify(eventPublisher, never()).publishEvent(any(Object.class));
-    }
-
-    @Test
-    void submit_aLocationThatDoesNotResolve_savesNothing() {
-        when(applicationLocationService.resolve(any(), any())).thenThrow(new IllegalArgumentException("bad location"));
-
-        assertThatThrownBy(() -> service.submit(submitRequest("acme"))).isInstanceOf(IllegalArgumentException.class);
-        verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
+                "contact@acme.example", null, PROFILE);
     }
 
     @Test
@@ -145,7 +117,7 @@ class TenantApplicationServiceTest {
         when(tenancyService.existsByName("Acme School")).thenReturn(false);
         when(tenancyService.existsByCode("acme")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme"), PROFILE))
                 .isInstanceOf(RequestedCodeAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
     }
@@ -157,7 +129,7 @@ class TenantApplicationServiceTest {
         when(tenancyService.existsByName("Acme School")).thenReturn(false);
         when(tenancyService.existsByCode("acme")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme"), PROFILE))
                 .isInstanceOf(RequestedCodeAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
@@ -167,7 +139,7 @@ class TenantApplicationServiceTest {
     void submit_taxCodeHeldByPendingOrApprovedOrganization_throwsWithoutSaving() {
         when(tenancyService.existsByTaxCode("0123456789")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme"), PROFILE))
                 .isInstanceOf(RequestedTaxCodeAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
@@ -177,7 +149,7 @@ class TenantApplicationServiceTest {
     void submit_emailWithApplicationAlreadyPending_throwsWithoutSaving() {
         when(tenancyService.hasPendingApplicationForEmail("contact@acme.example")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme"), PROFILE))
                 .isInstanceOf(ApplicationEmailAlreadyPendingException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
@@ -187,7 +159,7 @@ class TenantApplicationServiceTest {
     void submit_nameAlreadyATenant_throwsWithoutSaving() {
         when(tenancyService.existsByName("Acme School")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme-new")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme-new"), PROFILE))
                 .isInstanceOf(RequestedNameAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
     }
@@ -196,7 +168,7 @@ class TenantApplicationServiceTest {
     void submit_nameHeldByAnotherPendingApplication_throwsWithoutSaving() {
         when(tenancyService.existsByName("Acme School")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(submitRequest("acme-new")))
+        assertThatThrownBy(() -> service.submit(submitRequest("acme-new"), PROFILE))
                 .isInstanceOf(RequestedNameAlreadyUsedException.class);
         verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
