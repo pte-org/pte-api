@@ -13,6 +13,7 @@ import com.pte.scoring.dto.response.ExaminerHistoryResponse;
 import com.pte.scoring.dto.response.ExaminerQueueResponse;
 import com.pte.scoring.dto.response.ExaminerReportsResponse;
 import com.pte.scoring.dto.response.ExaminerScoreSubmissionResponse;
+import com.pte.scoring.dto.response.ExaminerSessionQueueResponse;
 import com.pte.scoring.dto.response.ExaminerWorkspaceOverviewResponse;
 import com.pte.scoring.internal.service.examiner.ExaminerDraftCommandService;
 import com.pte.scoring.internal.service.examiner.ExaminerScoringService;
@@ -107,6 +108,19 @@ public class ExaminerWorkController {
                 parseQueueBoundary(fromDate, false), parseQueueBoundary(toDate, true),
                 page == null || page < 0 ? 0 : page,
                 size == null || size <= 0 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE), currentUser()));
+    }
+
+    @GetMapping("/sessions")
+    public ApiResponse<ExaminerSessionQueueResponse> listSessions(
+            @RequestParam(required = false, defaultValue = "ALL") String status,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return ApiResponse.success(examinerScoringService.listSessionWork(status, search, sort,
+                parseQueueBoundary(fromDate, false), parseQueueBoundary(toDate, true), page, size, currentUser()));
     }
 
     private static Instant parseQueueBoundary(String text, boolean endExclusive) {
