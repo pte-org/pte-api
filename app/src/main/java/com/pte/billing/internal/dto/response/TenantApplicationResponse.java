@@ -1,6 +1,7 @@
 package com.pte.billing.internal.dto.response;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record TenantApplicationResponse(
@@ -17,5 +18,11 @@ public record TenantApplicationResponse(
         String rejectReason,
         Instant submittedAt,
         /** When the review SLA runs out; only set while the application is still waiting for review. */
-        Instant responseDueAt) {
+        Instant responseDueAt,
+        /** Street address the applicant gave; null for applications that predate the address fields. */
+        String address,
+        String provinceName,
+        String wardName,
+        /** Screening answers with the questions as asked; empty when the application has none. */
+        List<ApplicationAnswerResponse> answers) {
 }
