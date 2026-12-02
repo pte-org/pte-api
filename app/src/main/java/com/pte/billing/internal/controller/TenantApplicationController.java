@@ -4,7 +4,9 @@ import com.pte.billing.internal.dto.request.application.DirectOnboardRequest;
 import com.pte.billing.internal.dto.request.application.RejectApplicationRequest;
 import com.pte.billing.internal.dto.response.DirectOnboardResponse;
 import com.pte.billing.internal.dto.request.application.SubmitApplicationRequest;
+import com.pte.billing.internal.dto.response.PublicApplicationQuestionResponse;
 import com.pte.billing.internal.dto.response.TenantApplicationResponse;
+import com.pte.billing.internal.service.ApplicationQuestionService;
 import com.pte.billing.internal.service.TenantApplicationService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
@@ -39,15 +41,24 @@ import java.util.UUID;
 public class TenantApplicationController {
 
     private final TenantApplicationService applicationService;
+    private final ApplicationQuestionService questionService;
 
-    public TenantApplicationController(TenantApplicationService applicationService) {
+    public TenantApplicationController(TenantApplicationService applicationService,
+            ApplicationQuestionService questionService) {
         this.applicationService = applicationService;
+        this.questionService = questionService;
     }
 
     @PostMapping("/applications")
     public ApiResponse<Void> submit(@Valid @RequestBody SubmitApplicationRequest request) {
         applicationService.submit(request);
         return ApiResponse.success(null);
+    }
+
+    /** The screening questions the public form shows, in display order. */
+    @GetMapping("/applications/questions")
+    public ApiResponse<List<PublicApplicationQuestionResponse>> questions() {
+        return ApiResponse.success(questionService.listActive());
     }
 
     /** Platform operator creates an organization: recorded and approved at once, with its first host. */
