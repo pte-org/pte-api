@@ -5,6 +5,7 @@ import com.pte.billing.internal.dto.request.application.RejectApplicationRequest
 import com.pte.billing.internal.dto.response.PlanResponse;
 import com.pte.billing.internal.dto.response.TenantApplicationResponse;
 import com.pte.billing.internal.service.PlanService;
+import com.pte.billing.internal.service.ApplicationQuestionService;
 import com.pte.billing.internal.service.TenantApplicationService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.web.StatusEndpointHarness;
@@ -28,7 +29,7 @@ class BillingStatusEndpointTest {
     void approvingAnApplicationNeedsNoBodyBeyondTheAction() throws Exception {
         TenantApplicationService service = mock(TenantApplicationService.class);
         try (StatusEndpointHarness harness = StatusEndpointHarness
-                .of(new TenantApplicationController(service)).as(operator)) {
+                .of(new TenantApplicationController(service, mock(ApplicationQuestionService.class))).as(operator)) {
             harness.patchStatus("/api/v1/applications/{id}/status", "{\"action\":\"APPROVE\"}", id)
                     .andExpect(status().isOk());
         }
@@ -40,7 +41,7 @@ class BillingStatusEndpointTest {
         TenantApplicationService service = mock(TenantApplicationService.class);
         when(service.reject(any(), any(), any())).thenReturn(mock(TenantApplicationResponse.class));
         try (StatusEndpointHarness harness = StatusEndpointHarness
-                .of(new TenantApplicationController(service)).as(operator)) {
+                .of(new TenantApplicationController(service, mock(ApplicationQuestionService.class))).as(operator)) {
             harness.patchStatus("/api/v1/applications/{id}/status", "{\"action\":\"REJECT\"}", id)
                     .andExpect(status().isBadRequest());
             harness.patchStatus("/api/v1/applications/{id}/status",
