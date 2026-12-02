@@ -32,6 +32,9 @@ public class RubricParametersCodec {
             List.of(RubricConstants.PARAM_AZURE_BAND_MAPPING_VERSION, RubricConstants.PARAM_TASK_TYPES);
     private static final List<String> TASK_KEYS = List.of(RubricConstants.PARAM_TRAIT_WEIGHTS,
             RubricConstants.PARAM_TRAIT_SCALES, RubricConstants.PARAM_FORM_BANDS, RubricConstants.PARAM_GATE_ENABLED);
+    /** Task keys a version writes only when it changed level texts or thresholds; older rows never have them. */
+    private static final List<String> OPTIONAL_TASK_KEYS =
+            List.of(RubricConstants.PARAM_LEVEL_TEXTS, RubricConstants.PARAM_LEVEL_THRESHOLDS);
     private static final List<String> BAND_KEYS = List.of(RubricConstants.PARAM_BAND_MIN_WORDS,
             RubricConstants.PARAM_BAND_MAX_WORDS, RubricConstants.PARAM_BAND_SCORE);
 
@@ -82,7 +85,7 @@ public class RubricParametersCodec {
     }
 
     private RubricParameters decodeTask(JsonNode task, String azureVersion) {
-        requireExactKeys(task, TASK_KEYS);
+        requireExactKeys(task, TASK_KEYS, OPTIONAL_TASK_KEYS);
         Map<String, Integer> weights = new LinkedHashMap<>();
         JsonNode weightsNode = task.get(RubricConstants.PARAM_TRAIT_WEIGHTS);
         requireObject(weightsNode);
@@ -94,7 +97,50 @@ public class RubricParametersCodec {
         requireTraitLimit(gatesNode);
         gatesNode.properties().forEach(entry -> gates.put(entry.getKey(), bool(entry.getValue())));
         return new RubricParameters(weights, decodeBands(task.get(RubricConstants.PARAM_FORM_BANDS)), gates,
-                azureVersion);
+                azureVersion, decodeLevelTexts(task.get(RubricConstants.PARAM_LEVEL_TEXTS)),
+                decodeThresholds(task.get(RubricConstants.PARAM_LEVEL_THRESHOLDS)));
+    }
+
+    private static Map<String, List<String>> decodeLevelTexts(JsonNode node) {
+        Map<String, List<String>> texts = new LinkedHashMap<>();
+        if (node == null) {
+            return texts;
+        }
+        requireObject(node);
+        requireTraitLimit(node);
+        node.properties().forEach(entry -> {
+            JsonNode levels = entry.getValue();
+            if (!levels.isArray()) {
+                throw invalid(RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+            }
+            List<String> decoded = new ArrayList<>();
+            levels.forEach(level -> {
+                if (!level.isString()) {
+                    throw invalid(RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+                }
+                decoded.add(level.asString());
+            });
+            texts.put(entry.getKey(), decoded);
+        });
+        return texts;
+    }
+
+    private static Map<String, List<Integer>> decodeThresholds(JsonNode node) {
+        Map<String, List<Integer>> thresholds = new LinkedHashMap<>();
+        if (node == null) {
+            return thresholds;
+        }
+        requireObject(node);
+        requireTraitLimit(node);
+        node.properties().forEach(entry -> {
+            if (!entry.getValue().isArray()) {
+                throw invalid(RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+            }
+            List<Integer> decoded = new ArrayList<>();
+            entry.getValue().forEach(value -> decoded.add(integer(value)));
+            thresholds.put(entry.getKey(), decoded);
+        });
+        return thresholds;
     }
 
     private static Map<String, TraitScale> decodeScales(JsonNode scalesNode) {
@@ -162,13 +208,26 @@ public class RubricParametersCodec {
         }
         ObjectNode gates = node.putObject(RubricConstants.PARAM_GATE_ENABLED);
         task.gateEnabled().forEach(gates::put);
+        // Written only when present, so a version without changed levels stays byte-identical to older rows.
+        if (!task.levelTexts().isEmpty()) {
+            ObjectNode texts = node.putObject(RubricConstants.PARAM_LEVEL_TEXTS);
+            task.levelTexts().forEach((trait, levels) -> levels.forEach(texts.putArray(trait)::add));
+        }
+        if (!task.levelThresholds().isEmpty()) {
+            ObjectNode thresholds = node.putObject(RubricConstants.PARAM_LEVEL_THRESHOLDS);
+            task.levelThresholds().forEach((trait, values) -> values.forEach(thresholds.putArray(trait)::add));
+        }
     }
 
     /** Unknown keys are reported before missing ones; missing keys are checked in the listed order. */
     private static void requireExactKeys(JsonNode node, List<String> expected) {
+        requireExactKeys(node, expected, List.of());
+    }
+
+    private static void requireExactKeys(JsonNode node, List<String> expected, List<String> optional) {
         requireObject(node);
         for (String key : node.propertyNames()) {
-            if (!expected.contains(key)) {
+            if (!expected.contains(key) && !optional.contains(key)) {
                 throw invalid(RubricConstants.RUBRIC_PARAMETERS_KEY_UNKNOWN);
             }
         }

@@ -22,8 +22,8 @@ import java.util.stream.Collectors;
 /**
  * Checks a rubric version's parameters before they are stored: size limit, strict shape (codec), a supported Azure
  * band-mapping table, and the same structure as the code catalog (exactly the catalog's task types, trait keys and
- * gate keys; every trait scale equal to the catalog's, per-word marker included; Form bands exactly where the catalog
- * has a Form rule). Weights are integers 0-10, every catalog gate weighs
+ * gate keys; every trait scale equal to the one its level rules give, per-word marker included, see
+ * {@link LevelParametersValidator}; Form bands exactly where the catalog has a Form rule). Weights are integers 0-10, every catalog gate weighs
  * more than 0, each trait-scored task's weights sum above 0, and Form bands are well-formed, do not overlap, stay
  * within the Form scale and include its maximum band.
  *
@@ -73,9 +73,7 @@ public class RubricParametersValidator {
         Set<String> traitKeys = task.traits().stream().map(TraitDefinition::key).collect(Collectors.toSet());
         requireKnownAndComplete(parameters.traitWeights().keySet(), traitKeys, RubricConstants.RUBRIC_TRAIT_UNKNOWN);
         requireKnownAndComplete(scales.keySet(), traitKeys, RubricConstants.RUBRIC_TRAIT_UNKNOWN);
-        if (!scales.equals(StoredRubricParameters.scalesOf(task))) {
-            throw invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
-        }
+        LevelParametersValidator.validate(task, parameters, scales);
         requireKnownAndComplete(parameters.gateEnabled().keySet(), task.gateTraits(),
                 RubricConstants.RUBRIC_GATE_UNKNOWN);
         validateWeights(task, parameters);

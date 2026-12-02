@@ -33,6 +33,10 @@ public final class RubricConstants {
     /** A stored version's trait scales no longer match the code catalog; scoring with it would silently rescale. */
     public static final String RUBRIC_VERSION_SCALE_DRIFT = "RUBRIC_VERSION_SCALE_DRIFT";
     public static final String RUBRIC_REJECTION_REASON_INVALID = "RUBRIC_REJECTION_REASON_INVALID";
+    /** Level texts must be one non-blank text per level of the trait's scale, within the length limit. */
+    public static final String RUBRIC_LEVEL_TEXTS_INVALID = "RUBRIC_LEVEL_TEXTS_INVALID";
+    /** Thresholds only for Azure traits and Repeat Sentence Content: one per level above 0, 0-100, ascending. */
+    public static final String RUBRIC_LEVEL_THRESHOLDS_INVALID = "RUBRIC_LEVEL_THRESHOLDS_INVALID";
 
     /** Upper bound on trait entries accepted from any caller (simulator, examiner, stored JSON). */
     public static final int MAX_TRAIT_SCORE_ENTRIES = 16;
@@ -86,6 +90,14 @@ public final class RubricConstants {
     public static final String PARAM_BAND_MIN_WORDS = "minWords";
     public static final String PARAM_BAND_MAX_WORDS = "maxWords";
     public static final String PARAM_BAND_SCORE = "band";
+    /** Optional: trait -> text of level 0..N, written only for traits whose texts differ from the catalog. */
+    public static final String PARAM_LEVEL_TEXTS = "levelTexts";
+    /** Optional: trait -> threshold of level 1..N (Azure score or % of words in sequence), only when changed. */
+    public static final String PARAM_LEVEL_THRESHOLDS = "levelThresholds";
+    public static final int MIN_LEVEL_COUNT = 2;
+    public static final int MAX_LEVEL_COUNT = 11;
+    public static final int MAX_LEVEL_TEXT_LENGTH = 1000;
+    public static final int MAX_LEVEL_THRESHOLD = 100;
 
     public static final String RUBRIC_API_PATH = "/api/v1/scoring-rubrics";
 
