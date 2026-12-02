@@ -276,6 +276,7 @@ public final class BillingConstants {
     public static final String QUESTION_TYPE_REQUIRED = "Question type is required";
     public static final String QUESTION_DIRECTION_REQUIRED = "Direction is required";
 
+    public static final String QUESTION_ID_REQUIRED = "Question id is required";
     public static final String APPLICATION_ANSWER_INVALID = "APPLICATION_ANSWER_INVALID";
     public static final String ANSWER_REASON_REQUIRED = "REQUIRED";
     public static final String ANSWER_REASON_TOO_LONG = "TOO_LONG";
