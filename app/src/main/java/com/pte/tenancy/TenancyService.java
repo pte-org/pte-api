@@ -117,6 +117,13 @@ public class TenancyService {
                 contactPhone);
     }
 
+    /** Billing: records a public application together with the applicant's address and screening answers. */
+    public Organization submitApplication(String name, String organizationType, String code, String taxCode,
+            String contactEmail, String contactPhone, ApplicationProfile profile) {
+        return organizationLifecycleService.submitApplication(name, organizationType, code, taxCode, contactEmail,
+                contactPhone, profile);
+    }
+
     /** Billing: approves a locked pending application and grants its free student limit. */
     public Organization approveApplication(Organization application, java.util.UUID reviewerPublicId,
             int studentLimit) {
