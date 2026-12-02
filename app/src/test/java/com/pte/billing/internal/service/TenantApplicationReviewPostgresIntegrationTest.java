@@ -105,6 +105,9 @@ class TenantApplicationReviewPostgresIntegrationTest {
     @MockitoBean
     private AuditLogService auditLogService;
 
+    @MockitoBean
+    private ApplicationAnswerService applicationAnswerService;
+
     @Test
     void tenApproveRejectRacesCommitExactlyOneTerminalDecision() throws Exception {
         when(platformSettingService.getInteger(BillingConstants.FREE_STUDENT_LIMIT_SETTING_KEY)).thenReturn(75);
