@@ -61,12 +61,13 @@ public class ApplicationQuestionService {
     @Transactional
     public ApplicationQuestionResponse create(ApplicationQuestionRequest request, CurrentUser caller) {
         validateRange(request);
+        List<ApplicationQuestion> live = questionRepository.lockAllLive();
         if (request.active()) {
-            requireRoomForActive();
+            requireRoomForActive(live);
         }
         ApplicationQuestion question = new ApplicationQuestion();
         apply(question, request);
-        question.setSortOrder(nextSortOrder());
+        question.setSortOrder(live.stream().mapToInt(ApplicationQuestion::getSortOrder).max().orElse(0) + 1);
         ApplicationQuestion saved = questionRepository.save(question);
         audit(caller, saved, BillingConstants.AUDIT_APPLICATION_QUESTION_CREATE,
                 BillingConstants.APPLICATION_QUESTION_CREATED_SUMMARY);
@@ -78,7 +79,7 @@ public class ApplicationQuestionService {
         validateRange(request);
         ApplicationQuestion question = find(publicId);
         if (request.active() && !question.isActive()) {
-            requireRoomForActive();
+            requireRoomForActive(questionRepository.lockAllLive());
         }
         apply(question, request);
         ApplicationQuestion saved = questionRepository.save(question);
@@ -90,7 +91,7 @@ public class ApplicationQuestionService {
     /** Swaps the question with its neighbour; at either end the order stays as it is. Returns the whole list. */
     @Transactional
     public List<ApplicationQuestionResponse> move(UUID publicId, Direction direction, CurrentUser caller) {
-        List<ApplicationQuestion> ordered = questionRepository.findAllByDeletedFalseOrderBySortOrderAscIdAsc();
+        List<ApplicationQuestion> ordered = questionRepository.lockAllLive();
         int index = indexOf(ordered, publicId);
         int neighbour = direction == Direction.UP ? index - 1 : index + 1;
         if (neighbour < 0 || neighbour >= ordered.size()) {
@@ -138,15 +139,9 @@ public class ApplicationQuestionService {
         throw new ApplicationQuestionNotFoundException();
     }
 
-    private int nextSortOrder() {
-        return questionRepository.findAllByDeletedFalseOrderBySortOrderAscIdAsc().stream()
-                .mapToInt(ApplicationQuestion::getSortOrder)
-                .max()
-                .orElse(0) + 1;
-    }
-
-    private void requireRoomForActive() {
-        if (questionRepository.countByDeletedFalseAndActiveTrue() >= BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS) {
+    private static void requireRoomForActive(List<ApplicationQuestion> live) {
+        if (live.stream().filter(ApplicationQuestion::isActive).count()
+                >= BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS) {
             throw new ApplicationQuestionLimitException();
         }
     }

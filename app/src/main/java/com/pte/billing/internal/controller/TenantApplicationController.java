@@ -7,6 +7,7 @@ import com.pte.billing.internal.dto.request.application.SubmitApplicationRequest
 import com.pte.billing.internal.dto.response.PublicApplicationQuestionResponse;
 import com.pte.billing.internal.dto.response.TenantApplicationResponse;
 import com.pte.billing.internal.service.ApplicationQuestionService;
+import com.pte.billing.internal.service.ApplicationSubmissionService;
 import com.pte.billing.internal.service.TenantApplicationService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
@@ -41,17 +42,19 @@ import java.util.UUID;
 public class TenantApplicationController {
 
     private final TenantApplicationService applicationService;
+    private final ApplicationSubmissionService submissionService;
     private final ApplicationQuestionService questionService;
 
     public TenantApplicationController(TenantApplicationService applicationService,
-            ApplicationQuestionService questionService) {
+            ApplicationSubmissionService submissionService, ApplicationQuestionService questionService) {
         this.applicationService = applicationService;
+        this.submissionService = submissionService;
         this.questionService = questionService;
     }
 
     @PostMapping("/applications")
     public ApiResponse<Void> submit(@Valid @RequestBody SubmitApplicationRequest request) {
-        applicationService.submit(request);
+        submissionService.submit(request);
         return ApiResponse.success(null);
     }
 

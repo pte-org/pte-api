@@ -6,6 +6,9 @@ import com.pte.billing.internal.dto.request.application.ApplicationAnswerRequest
 import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
 import com.pte.billing.internal.exception.application.ApplicationAnswerInvalidException;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,7 +30,8 @@ import java.util.UUID;
 @Service
 public class ApplicationAnswerService {
 
-    private static final TypeReference<List<ApplicationAnswerResponse>> SNAPSHOT_TYPE = new TypeReference<>() {
+    private static final Logger LOG = LoggerFactory.getLogger(ApplicationAnswerService.class);
+    private static final TypeReference<List<StoredApplicationAnswer>> SNAPSHOT_TYPE = new TypeReference<>() {
     };
 
     private final ApplicationQuestionService questionService;
@@ -58,7 +62,7 @@ public class ApplicationAnswerService {
             }
             given.putIfAbsent(answer.questionId(), answer.answer() == null ? "" : answer.answer().trim());
         }
-        List<ApplicationAnswerResponse> stored = new ArrayList<>();
+        List<StoredApplicationAnswer> stored = new ArrayList<>();
         for (ApplicationQuestion question : questions) {
             String value = given.getOrDefault(question.getPublicId(), "");
             if (value.isEmpty()) {
@@ -70,18 +74,29 @@ public class ApplicationAnswerService {
             } else {
                 check(question, value);
             }
-            stored.add(new ApplicationAnswerResponse(question.getPublicId(), question.getPromptVi(),
+            stored.add(new StoredApplicationAnswer(question.getPublicId(), question.getPromptVi(),
                     question.getPromptEn(), question.getQuestionType(), question.isRequired(), value));
         }
         return stored.isEmpty() ? null : jsonMapper.writeValueAsString(stored);
     }
 
-    /** Reads a stored snapshot back; applications submitted before answers existed have none. */
+    /**
+     * Reads a stored snapshot back. Applications submitted before answers existed have none, and an unreadable
+     * snapshot is logged and shown as none rather than failing the whole application view.
+     */
     public List<ApplicationAnswerResponse> parse(String snapshotJson) {
         if (snapshotJson == null || snapshotJson.isBlank()) {
             return List.of();
         }
-        return jsonMapper.readValue(snapshotJson, SNAPSHOT_TYPE);
+        try {
+            return jsonMapper.readValue(snapshotJson, SNAPSHOT_TYPE).stream()
+                    .map(item -> new ApplicationAnswerResponse(item.questionId(), item.promptVi(), item.promptEn(),
+                            item.questionType(), item.required(), item.answer()))
+                    .toList();
+        } catch (JacksonException ex) {
+            LOG.warn("Stored application answers could not be read", ex);
+            return List.of();
+        }
     }
 
     private void check(ApplicationQuestion question, String value) {
@@ -113,7 +128,9 @@ public class ApplicationAnswerService {
 
     private void checkYear(UUID id, String value) {
         long year = parseWholeNumber(id, value, BillingConstants.ANSWER_REASON_INVALID_YEAR);
-        if (year < BillingConstants.ANSWER_MIN_YEAR || year > Year.now(clock).getValue()) {
+        // Vietnam's calendar: an applicant there is already in the new year while UTC is still in the old one.
+        if (year < BillingConstants.ANSWER_MIN_YEAR
+                || year > Year.now(clock.withZone(BillingConstants.CONTRACT_ZONE)).getValue()) {
             throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_YEAR);
         }
     }
