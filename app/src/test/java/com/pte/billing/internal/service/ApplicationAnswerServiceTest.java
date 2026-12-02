@@ -3,6 +3,7 @@ package com.pte.billing.internal.service;
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
 import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationAnswerRequest;
 import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
 import com.pte.billing.internal.exception.application.ApplicationAnswerInvalidException;
@@ -23,6 +24,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -198,6 +200,67 @@ class ApplicationAnswerServiceTest {
         assertRejected(url, "https://localhost", BillingConstants.ANSWER_REASON_INVALID_URL);
         assertRejected(url, "https://exa mple.com", BillingConstants.ANSWER_REASON_INVALID_URL);
         assertRejected(url, "https://example.com/" + "a".repeat(500), BillingConstants.ANSWER_REASON_INVALID_URL);
+    }
+
+    private static final ApplicationQuestionOption SMALL = new ApplicationQuestionOption("small", "Nhỏ", "Small");
+    private static final ApplicationQuestionOption LARGE = new ApplicationQuestionOption("large", "Lớn", "Large");
+
+    private ApplicationQuestion choiceQuestion(boolean required) {
+        ApplicationQuestion question = question(ApplicationQuestionType.SINGLE_CHOICE, required);
+        lenient().when(questionService.optionsOf(question)).thenReturn(List.of(SMALL, LARGE));
+        return question;
+    }
+
+    @Test
+    @DisplayName("a chosen option is stored by value together with its labels as they are now")
+    void choice_stored() {
+        ApplicationQuestion question = choiceQuestion(true);
+        active(question);
+
+        List<ApplicationAnswerResponse> parsed = service.parse(service.snapshot(List.of(answer(question, " large "))));
+
+        assertThat(parsed).singleElement().satisfies(item -> {
+            assertThat(item.answer()).isEqualTo("large");
+            assertThat(item.answerLabelVi()).isEqualTo("Lớn");
+            assertThat(item.answerLabelEn()).isEqualTo("Large");
+            assertThat(item.questionType()).isEqualTo(ApplicationQuestionType.SINGLE_CHOICE);
+        });
+    }
+
+    @Test
+    @DisplayName("a value that is not one of the options is refused, whatever it looks like")
+    void choice_notAnOption() {
+        ApplicationQuestion question = choiceQuestion(true);
+        active(question);
+
+        assertRejected(question, "huge", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "Lớn", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "LARGE", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
+    }
+
+    @Test
+    @DisplayName("a required choice must be picked, an optional one may be skipped")
+    void choice_requiredAndOptional() {
+        ApplicationQuestion required = choiceQuestion(true);
+        active(required);
+        assertRejected(required, "", BillingConstants.ANSWER_REASON_REQUIRED);
+
+        ApplicationQuestion optional = choiceQuestion(false);
+        active(optional);
+        assertThat(service.parse(service.snapshot(List.of()))).singleElement()
+                .satisfies(item -> {
+                    assertThat(item.answer()).isNull();
+                    assertThat(item.answerLabelVi()).isNull();
+                });
+    }
+
+    @Test
+    @DisplayName("a question with no readable options accepts no answer")
+    void choice_withoutOptions() {
+        ApplicationQuestion question = question(ApplicationQuestionType.SINGLE_CHOICE, true);
+        active(question);
+
+        assertRejected(question, "small", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
     }
 
     @Test

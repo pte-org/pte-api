@@ -3,6 +3,7 @@ package com.pte.billing.internal.service;
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
 import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionMoveRequest.Direction;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionRequest;
 import com.pte.billing.internal.dto.response.ApplicationQuestionResponse;
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,12 +51,12 @@ class ApplicationQuestionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ApplicationQuestionService(repository, auditLogService);
+        service = new ApplicationQuestionService(repository, auditLogService, JsonMapper.builder().build());
     }
 
     private static ApplicationQuestionRequest request(ApplicationQuestionType type, Integer min, Integer max,
             boolean active) {
-        return new ApplicationQuestionRequest("  Câu hỏi  ", " Question ", type, min, max, true, active);
+        return new ApplicationQuestionRequest("  Câu hỏi  ", " Question ", type, min, max, true, active, null);
     }
 
     private static ApplicationQuestion question(int sortOrder, boolean active) {
@@ -239,5 +242,98 @@ class ApplicationQuestionServiceTest {
             assertThat(item.questionType()).isEqualTo(ApplicationQuestionType.URL);
             assertThat(item.required()).isTrue();
         });
+    }
+
+    private static ApplicationQuestionRequest choice(List<ApplicationQuestionOption> options) {
+        return new ApplicationQuestionRequest("Quy mô", "Scale", ApplicationQuestionType.SINGLE_CHOICE, null, null, true,
+                true, options);
+    }
+
+    private static ApplicationQuestionOption option(String value, String vi, String en) {
+        return new ApplicationQuestionOption(value, vi, en);
+    }
+
+    @Test
+    @DisplayName("a single-choice question keeps its options, and a blank value gets a generated one")
+    void create_singleChoice() {
+        when(repository.lockAllLive()).thenReturn(List.of());
+        when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
+
+        ApplicationQuestionResponse created = service.create(choice(List.of(
+                option("small", " Nhỏ ", " Small "), option(null, "Lớn", "Large"), option("  ", "Rất lớn", "Huge"))), ADMIN);
+
+        assertThat(created.options()).hasSize(3);
+        assertThat(created.options().get(0)).isEqualTo(option("small", "Nhỏ", "Small"));
+        assertThat(created.options().get(1).value()).matches("o[0-9a-f]{8}");
+        assertThat(created.options().get(2).value()).matches("o[0-9a-f]{8}");
+        assertThat(created.options().get(1).value()).isNotEqualTo(created.options().get(2).value());
+    }
+
+    @Test
+    @DisplayName("a single-choice question needs between two and ten options")
+    void create_singleChoiceOptionCount() {
+        List<ApplicationQuestionOption> eleven = new ArrayList<>();
+        for (int index = 0; index < 11; index++) {
+            eleven.add(option("v" + index, "Vi " + index, "En " + index));
+        }
+
+        assertThatThrownBy(() -> service.create(choice(List.of(option("a", "A", "A"))), ADMIN))
+                .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
+                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.OPTIONS_COUNT_MESSAGE));
+        assertThatThrownBy(() -> service.create(choice(null), ADMIN)).isInstanceOf(ApplicationQuestionInvalidException.class);
+        assertThatThrownBy(() -> service.create(choice(eleven), ADMIN)).isInstanceOf(ApplicationQuestionInvalidException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("two options may not share a value")
+    void create_singleChoiceDuplicateValues() {
+
+        assertThatThrownBy(() -> service.create(choice(List.of(option("a", "A", "A"), option("a", "B", "B"))), ADMIN))
+                .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
+                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.OPTION_DUPLICATE_MESSAGE));
+    }
+
+    @Test
+    @DisplayName("options sent with any other kind of question are dropped")
+    void create_optionsIgnoredForOtherKinds() {
+        when(repository.lockAllLive()).thenReturn(List.of());
+        when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
+
+        ApplicationQuestionResponse created = service.create(new ApplicationQuestionRequest("Vi", "En",
+                ApplicationQuestionType.TEXT, null, null, true, true, List.of(option("a", "A", "A"))), ADMIN);
+
+        assertThat(created.options()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("options that cannot be read are shown as none instead of failing")
+    void optionsOf_unreadable() {
+        ApplicationQuestion broken = question(1, true);
+        broken.setQuestionType(ApplicationQuestionType.SINGLE_CHOICE);
+        broken.setOptions("{not json");
+
+        assertThat(service.optionsOf(broken)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("the public list carries the options of a single-choice question")
+    void listActive_options() {
+        UUID id = UUID.randomUUID();
+        when(repository.lockAllLive()).thenReturn(List.of());
+        when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> {
+            ApplicationQuestion saved = call.getArgument(0);
+            saved.setPublicId(id);
+            return saved;
+        });
+        ApplicationQuestionResponse created = service.create(choice(List.of(option("a", "A", "A"), option("b", "B", "B"))), ADMIN);
+        ApplicationQuestion stored = question(1, true);
+        stored.setQuestionType(ApplicationQuestionType.SINGLE_CHOICE);
+        stored.setOptions("[{\"value\":\"a\",\"labelVi\":\"A\",\"labelEn\":\"A\"},{\"value\":\"b\",\"labelVi\":\"B\",\"labelEn\":\"B\"}]");
+        when(repository.findAllByDeletedFalseAndActiveTrueOrderBySortOrderAscIdAsc()).thenReturn(List.of(stored));
+
+        assertThat(created.options()).hasSize(2);
+        assertThat(service.listActive()).singleElement()
+                .satisfies(item -> assertThat(item.options()).extracting(ApplicationQuestionOption::value).containsExactly("a", "b"));
     }
 }
