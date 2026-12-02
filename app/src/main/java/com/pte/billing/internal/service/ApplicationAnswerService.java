@@ -1,0 +1,144 @@
+package com.pte.billing.internal.service;
+
+import com.pte.billing.domain.ApplicationQuestion;
+import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.dto.request.application.ApplicationAnswerRequest;
+import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
+import com.pte.billing.internal.exception.application.ApplicationAnswerInvalidException;
+import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Clock;
+import java.time.Year;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Checks the answers of a public application against the active questions and turns them into the snapshot stored
+ * with the application: every active question, as it reads now, with the answer given (or null when skipped).
+ */
+@Service
+public class ApplicationAnswerService {
+
+    private static final TypeReference<List<ApplicationAnswerResponse>> SNAPSHOT_TYPE = new TypeReference<>() {
+    };
+
+    private final ApplicationQuestionService questionService;
+    private final JsonMapper jsonMapper;
+    private final Clock clock;
+
+    public ApplicationAnswerService(ApplicationQuestionService questionService, JsonMapper jsonMapper, Clock clock) {
+        this.questionService = questionService;
+        this.jsonMapper = jsonMapper;
+        this.clock = clock;
+    }
+
+    /**
+     * Validates the answers and returns the JSON snapshot to store, or null when no question is active (nothing to
+     * ask, nothing to keep).
+     *
+     * @throws ApplicationAnswerInvalidException for the first answer that is missing or invalid
+     */
+    public String snapshot(List<ApplicationAnswerRequest> answers) {
+        List<ApplicationQuestion> questions = questionService.activeQuestions();
+        Map<UUID, ApplicationQuestion> byId = new HashMap<>();
+        questions.forEach(question -> byId.put(question.getPublicId(), question));
+        Map<UUID, String> given = new HashMap<>();
+        for (ApplicationAnswerRequest answer : answers == null ? List.<ApplicationAnswerRequest>of() : answers) {
+            if (!byId.containsKey(answer.questionId())) {
+                throw new ApplicationAnswerInvalidException(answer.questionId(),
+                        BillingConstants.ANSWER_REASON_UNKNOWN_QUESTION);
+            }
+            given.putIfAbsent(answer.questionId(), answer.answer() == null ? "" : answer.answer().trim());
+        }
+        List<ApplicationAnswerResponse> stored = new ArrayList<>();
+        for (ApplicationQuestion question : questions) {
+            String value = given.getOrDefault(question.getPublicId(), "");
+            if (value.isEmpty()) {
+                if (question.isRequired()) {
+                    throw new ApplicationAnswerInvalidException(question.getPublicId(),
+                            BillingConstants.ANSWER_REASON_REQUIRED);
+                }
+                value = null;
+            } else {
+                check(question, value);
+            }
+            stored.add(new ApplicationAnswerResponse(question.getPublicId(), question.getPromptVi(),
+                    question.getPromptEn(), question.getQuestionType(), question.isRequired(), value));
+        }
+        return stored.isEmpty() ? null : jsonMapper.writeValueAsString(stored);
+    }
+
+    /** Reads a stored snapshot back; applications submitted before answers existed have none. */
+    public List<ApplicationAnswerResponse> parse(String snapshotJson) {
+        if (snapshotJson == null || snapshotJson.isBlank()) {
+            return List.of();
+        }
+        return jsonMapper.readValue(snapshotJson, SNAPSHOT_TYPE);
+    }
+
+    private void check(ApplicationQuestion question, String value) {
+        UUID id = question.getPublicId();
+        switch (question.getQuestionType()) {
+            case TEXT -> requireMaxLength(id, value, BillingConstants.ANSWER_TEXT_MAX);
+            case LONG_TEXT -> requireMaxLength(id, value, BillingConstants.ANSWER_LONG_TEXT_MAX);
+            case NUMBER -> checkNumber(question, value);
+            case YEAR -> checkYear(id, value);
+            case URL -> checkUrl(id, value);
+        }
+    }
+
+    private static void requireMaxLength(UUID id, String value, int max) {
+        if (value.length() > max) {
+            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_TOO_LONG);
+        }
+    }
+
+    private static void checkNumber(ApplicationQuestion question, String value) {
+        long number = parseWholeNumber(question.getPublicId(), value, BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
+        boolean belowMin = question.getMinValue() != null && number < question.getMinValue();
+        boolean aboveMax = question.getMaxValue() != null && number > question.getMaxValue();
+        if (belowMin || aboveMax) {
+            throw new ApplicationAnswerInvalidException(question.getPublicId(),
+                    BillingConstants.ANSWER_REASON_OUT_OF_RANGE);
+        }
+    }
+
+    private void checkYear(UUID id, String value) {
+        long year = parseWholeNumber(id, value, BillingConstants.ANSWER_REASON_INVALID_YEAR);
+        if (year < BillingConstants.ANSWER_MIN_YEAR || year > Year.now(clock).getValue()) {
+            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_YEAR);
+        }
+    }
+
+    /** Digits only (a leading minus is allowed), short enough that it cannot overflow a long. */
+    private static long parseWholeNumber(UUID id, String value, String reason) {
+        if (!value.matches("-?\\d{1,12}")) {
+            throw new ApplicationAnswerInvalidException(id, reason);
+        }
+        return Long.parseLong(value);
+    }
+
+    private static void checkUrl(UUID id, String value) {
+        if (value.length() > BillingConstants.ANSWER_URL_MAX || value.chars().anyMatch(Character::isWhitespace)) {
+            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+        }
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            boolean web = scheme.equals("http") || scheme.equals("https");
+            if (!web || uri.getHost() == null || !uri.getHost().contains(".")) {
+                throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+            }
+        } catch (URISyntaxException ex) {
+            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+        }
+    }
+}
