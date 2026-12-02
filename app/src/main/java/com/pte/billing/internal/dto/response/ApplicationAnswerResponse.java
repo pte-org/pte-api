@@ -15,5 +15,8 @@ public record ApplicationAnswerResponse(
         String promptEn,
         ApplicationQuestionType questionType,
         boolean required,
-        String answer) {
+        String answer,
+        /** For a single-choice answer: the label of the chosen option as it read at submission; null otherwise. */
+        String answerLabelVi,
+        String answerLabelEn) {
 }

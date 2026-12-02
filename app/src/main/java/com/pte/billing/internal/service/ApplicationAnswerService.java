@@ -2,6 +2,8 @@ package com.pte.billing.internal.service;
 
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.domain.enums.ApplicationQuestionType;
+import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationAnswerRequest;
 import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
 import com.pte.billing.internal.exception.application.ApplicationAnswerInvalidException;
@@ -65,17 +67,21 @@ public class ApplicationAnswerService {
         List<StoredApplicationAnswer> stored = new ArrayList<>();
         for (ApplicationQuestion question : questions) {
             String value = given.getOrDefault(question.getPublicId(), "");
+            ApplicationQuestionOption chosen = null;
             if (value.isEmpty()) {
                 if (question.isRequired()) {
                     throw new ApplicationAnswerInvalidException(question.getPublicId(),
                             BillingConstants.ANSWER_REASON_REQUIRED);
                 }
                 value = null;
+            } else if (question.getQuestionType() == ApplicationQuestionType.SINGLE_CHOICE) {
+                chosen = chosenOption(question, value);
             } else {
                 check(question, value);
             }
             stored.add(new StoredApplicationAnswer(question.getPublicId(), question.getPromptVi(),
-                    question.getPromptEn(), question.getQuestionType(), question.isRequired(), value));
+                    question.getPromptEn(), question.getQuestionType(), question.isRequired(), value,
+                    chosen == null ? null : chosen.labelVi(), chosen == null ? null : chosen.labelEn()));
         }
         return stored.isEmpty() ? null : jsonMapper.writeValueAsString(stored);
     }
@@ -91,7 +97,8 @@ public class ApplicationAnswerService {
         try {
             return jsonMapper.readValue(snapshotJson, SNAPSHOT_TYPE).stream()
                     .map(item -> new ApplicationAnswerResponse(item.questionId(), item.promptVi(), item.promptEn(),
-                            item.questionType(), item.required(), item.answer()))
+                            item.questionType(), item.required(), item.answer(), item.answerLabelVi(),
+                            item.answerLabelEn()))
                     .toList();
         } catch (JacksonException ex) {
             LOG.warn("Stored application answers could not be read", ex);
@@ -107,7 +114,17 @@ public class ApplicationAnswerService {
             case NUMBER -> checkNumber(question, value);
             case YEAR -> checkYear(id, value);
             case URL -> checkUrl(id, value);
+            case SINGLE_CHOICE -> chosenOption(question, value);
         }
+    }
+
+    /** The option the applicant picked; only a value that is one of the question's own options is accepted. */
+    private ApplicationQuestionOption chosenOption(ApplicationQuestion question, String value) {
+        return questionService.optionsOf(question).stream()
+                .filter(option -> option.value().equals(value))
+                .findFirst()
+                .orElseThrow(() -> new ApplicationAnswerInvalidException(question.getPublicId(),
+                        BillingConstants.ANSWER_REASON_INVALID_CHOICE));
     }
 
     private static void requireMaxLength(UUID id, String value, int max) {
