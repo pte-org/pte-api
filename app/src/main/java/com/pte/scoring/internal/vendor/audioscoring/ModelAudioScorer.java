@@ -21,6 +21,7 @@ import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricScorer;
+import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TraitDefinition;
 import com.pte.scoring.rubric.TraitScoreSet;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -89,7 +90,7 @@ public class ModelAudioScorer implements PracticeAudioScorer {
         detail.put(SCORED_BY, PROVIDER);
         detail.putAll(source.detail());
         detail.put(AUDIO_DURATION, recording.durationMs());
-        List<TraitDefinition> judged = AudioRubricPrompt.judgedTraits(rubric.task());
+        List<TraitDefinition> judged = AudioRubricPrompt.judgedTraits(rubric.effectiveTask());
         Heard heard = recording.durationMs() == 0 ? Heard.silence() : listen(task, rubric, source, recording, judged);
         if (heard.attempts() != null) {
             detail.put(SCHEMA_ATTEMPTS, heard.attempts());
@@ -100,10 +101,11 @@ public class ModelAudioScorer implements PracticeAudioScorer {
         boolean noSpeech = heard.transcript().isBlank();
         detail.put(NO_SPEECH, noSpeech);
 
-        CountedTraits counted = CountedTraits.count(task.contentRule(), source.reference(), heard.transcript());
+        CountedTraits counted = CountedTraits.count(task.contentRule(), source.reference(), heard.transcript(),
+                rubric.thresholdsOf(RubricTraits.CONTENT));
         detail.putAll(counted.detail());
         Map<String, Integer> traits = new LinkedHashMap<>();
-        for (TraitDefinition trait : rubric.task().traits()) {
+        for (TraitDefinition trait : rubric.effectiveTask().traits()) {
             Integer value = judged.contains(trait) ? heard.scores().get(trait.key()) : counted.scores().get(trait.key());
             traits.put(trait.key(), noSpeech || value == null ? 0 : value);
         }
@@ -116,9 +118,10 @@ public class ModelAudioScorer implements PracticeAudioScorer {
 
     private Heard listen(AudioTask task, EffectiveRubric rubric, AudioSource source, PcmAudio recording,
                          List<TraitDefinition> judged) {
-        GeminiRequest call = new GeminiRequest(AudioRubricPrompt.system(task.examiner(), rubric.task()),
-                source.blocks() + "\n" + ASK, AudioRubricPrompt.schema(rubric.task()), source.images(),
-                new GeminiAudio(GeminiAudio.WAV, recording.wav()), PracticeAudioPrompts.keyOf(task.taskType()));
+        GeminiRequest call = new GeminiRequest(AudioRubricPrompt.system(task.examiner(), rubric.effectiveTask()),
+                source.blocks() + "\n" + ASK, AudioRubricPrompt.schema(rubric.effectiveTask()), source.images(),
+                new GeminiAudio(GeminiAudio.WAV, recording.wav()), PracticeAudioPrompts.keyOf(task.taskType()))
+                .withLockedSectionsOf(PracticeAudioPrompts.document(rubric.effectiveTask()));
         CollectedTraits<GeminiResponse> collected = TraitScoreCollector.collect(judged, () -> model.generate(call),
                 GeminiResponse::content);
         JsonNode content = collected.response().content();

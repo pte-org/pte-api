@@ -29,9 +29,11 @@ import java.util.Optional;
 public class ScoringPromptCatalogService implements ScoringPromptSource {
 
     private final RubricCatalog catalog;
+    private final ActiveRubricTasks activeTasks;
 
-    public ScoringPromptCatalogService(RubricCatalog catalog) {
+    public ScoringPromptCatalogService(RubricCatalog catalog, ActiveRubricTasks activeTasks) {
         this.catalog = catalog;
+        this.activeTasks = activeTasks;
     }
 
     @Override
@@ -54,12 +56,13 @@ public class ScoringPromptCatalogService implements ScoringPromptSource {
     public Optional<PromptDocument> find(String key) {
         Optional<String> practiceTask = PracticeAudioPrompts.taskTypeOf(key);
         if (practiceTask.isPresent()) {
-            return catalog.find(practiceTask.get()).map(PracticeAudioPrompts::document);
+            return activeTasks.find(practiceTask.get()).map(PracticeAudioPrompts::document);
         }
-        return catalog.find(key).map(this::document);
+        return activeTasks.find(key).map(ScoringPromptCatalogService::document);
     }
 
-    private PromptDocument document(TaskRubric task) {
+    /** The prompt of a task as {@code task} describes it: the ACTIVE version's, or an answer's pinned version's. */
+    public static PromptDocument document(TaskRubric task) {
         List<Section> sections = new ArrayList<>();
         List<TraitDefinition> aiTraits = RubricPromptBuilder.llmTraits(task);
         Optional<String> examiner = GeminiPromptTexts.examiner(task.taskType());

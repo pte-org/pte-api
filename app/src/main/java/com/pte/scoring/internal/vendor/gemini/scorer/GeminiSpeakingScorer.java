@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.vendor.gemini.scorer;
 
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
+import com.pte.scoring.internal.service.ScoringPromptCatalogService;
 import com.pte.scoring.internal.rubric.prompt.RubricSchemaBuilder;
 import com.pte.scoring.internal.rubric.prompt.TraitScoreCollector;
 import com.pte.scoring.internal.rubric.prompt.TraitScoreCollector.CollectedTraits;
@@ -94,11 +95,11 @@ abstract class GeminiSpeakingScorer implements AiAnswerScorer {
             return noSpeech(rubric, request, detail, prepared.lowConfidence());
         }
 
-        TaskRubric task = rubric.task();
+        TaskRubric task = rubric.effectiveTask();
         GeminiRequest call = new GeminiRequest(
                 GeminiScorers.system(prepared.examiner() + "\n\n" + RubricPromptBuilder.rubricSection(task)),
                 prepared.userText().apply(transcript), RubricSchemaBuilder.speakingSchema(task, detailSchema()),
-                prepared.images(), null, task.taskType());
+                prepared.images(), null, task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task));
         CollectedTraits<GeminiResponse> collected = TraitScoreCollector.collect(RubricPromptBuilder.llmTraits(task),
                 () -> gemini.generate(call), GeminiResponse::content);
         detail.put(SCHEMA_ATTEMPTS, collected.attempts());

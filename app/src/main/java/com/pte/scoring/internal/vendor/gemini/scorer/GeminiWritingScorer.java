@@ -2,6 +2,7 @@ package com.pte.scoring.internal.vendor.gemini.scorer;
 
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
+import com.pte.scoring.internal.service.ScoringPromptCatalogService;
 import com.pte.scoring.internal.rubric.prompt.RubricSchemaBuilder;
 import com.pte.scoring.internal.rubric.prompt.TraitScoreCollector;
 import com.pte.scoring.internal.rubric.prompt.TraitScoreCollector.CollectedTraits;
@@ -95,12 +96,12 @@ abstract class GeminiWritingScorer implements AiAnswerScorer {
             detail.put(TRUNCATED, true);
         }
         String shown = truncated ? answer.substring(0, MAX_MODEL_CHARS) : answer;
-        TaskRubric task = rubric.task();
+        TaskRubric task = rubric.effectiveTask();
         GeminiRequest call = new GeminiRequest(
                 GeminiScorers.system(examiner + "\n\n" + RubricPromptBuilder.rubricSection(task)),
                 GeminiScorers.quoted(sourceLabel, source) + "\n" + GeminiScorers.quoted(answerLabel, shown)
                         + "\n" + ask, RubricSchemaBuilder.responseSchema(task, extraFields), List.of(), null,
-                task.taskType());
+                task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task));
         CollectedTraits<GeminiResponse> collected = TraitScoreCollector.collect(RubricPromptBuilder.llmTraits(task),
                 () -> gemini.generate(call), GeminiResponse::content);
         detail.put(SCHEMA_ATTEMPTS, collected.attempts());

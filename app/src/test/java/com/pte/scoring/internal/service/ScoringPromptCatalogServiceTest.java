@@ -7,16 +7,21 @@ import com.pte.itembank.PromptDocument.BlockType;
 import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
 import com.pte.scoring.rubric.RubricCatalog;
+import com.pte.scoring.internal.rubric.repository.ScoringRubricVersionRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ScoringPromptCatalogServiceTest {
 
     private final RubricCatalog catalog = new RubricCatalogImpl();
-    private final ScoringPromptCatalogService service = new ScoringPromptCatalogService(catalog);
+    private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
+    // No ACTIVE version in this test: the prompts come from the catalog, as on a fresh database.
+    private final ScoringPromptCatalogService service = new ScoringPromptCatalogService(catalog,
+            new ActiveRubricTasks(catalog, versions, null));
 
     private PromptDocument document(String taskType) {
         return service.find(taskType).orElseThrow();

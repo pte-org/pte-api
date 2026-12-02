@@ -1,7 +1,6 @@
 package com.pte.scoring.internal.service;
 
 import com.pte.itembank.GenerationRubricTraits;
-import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.TraitDefinition;
 import org.springframework.stereotype.Service;
@@ -17,15 +16,16 @@ import java.util.Optional;
 @Service
 public class GenerationRubricTraitsService implements GenerationRubricTraits {
 
-    private final RubricCatalog rubricCatalog;
+    private final ActiveRubricTasks activeTasks;
 
-    public GenerationRubricTraitsService(RubricCatalog rubricCatalog) {
-        this.rubricCatalog = rubricCatalog;
+    public GenerationRubricTraitsService(ActiveRubricTasks activeTasks) {
+        this.activeTasks = activeTasks;
     }
 
+    /** The traits as the ACTIVE rubric version describes them, so a generated question is reviewed against them. */
     @Override
     public Optional<TaskTraitInfo> find(String taskTypeKey) {
-        return rubricCatalog.find(taskTypeKey).map(this::adaptTaskRubric);
+        return activeTasks.find(taskTypeKey).map(this::adaptTaskRubric);
     }
 
     private TaskTraitInfo adaptTaskRubric(TaskRubric taskRubric) {

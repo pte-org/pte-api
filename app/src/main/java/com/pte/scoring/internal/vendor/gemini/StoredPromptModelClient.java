@@ -30,7 +30,10 @@ public class StoredPromptModelClient implements StructuredModelClient {
         if (request.promptKey() == null) {
             return delegate.generate(request.withSystemInstruction(FeedbackLanguage.apply(request.systemInstruction())));
         }
-        Optional<PromptTexts.ActivePrompt> stored = prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
+        // The locked level descriptions follow the answer's rubric version, never whichever version is ACTIVE now.
+        Optional<PromptTexts.ActivePrompt> stored = (request.lockedSections().isEmpty()
+                ? prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
+                : prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey(), request.lockedSections()))
                 .filter(prompt -> !prompt.text().isBlank());
         GeminiRequest chosen = stored.map(prompt -> request.withSystemInstruction(prompt.text())).orElse(request);
         // The student's feedback language goes after the prompt in use, stored or not, so it is never replaced.

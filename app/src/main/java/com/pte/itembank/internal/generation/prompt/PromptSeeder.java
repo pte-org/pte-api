@@ -132,7 +132,7 @@ public class PromptSeeder implements ApplicationRunner {
     }
 
     /** The part of a scoring section the model receives, with level tables written as plain bullet lists; or null. */
-    private static PromptContent.Section sentToModel(PromptDocument.Section section) {
+    static PromptContent.Section sentToModel(PromptDocument.Section section) {
         List<Block> blocks = section.blocks().stream().filter(Block::sentToAi).map(PromptSeeder::plain).toList();
         return blocks.isEmpty() ? null
                 : new PromptContent.Section(section.id(), SCORING_SECTION_TITLES.getOrDefault(section.id(),
