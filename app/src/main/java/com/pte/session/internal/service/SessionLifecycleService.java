@@ -157,6 +157,11 @@ public class SessionLifecycleService {
     }
 
     @Transactional
+    public void lockClosedForAiScoring(UUID publicId, UUID tenantId) {
+        sessionOperationGuardService.lockClosedForAiScoring(publicId, tenantId);
+    }
+
+    @Transactional
     public void lockForScoreReviewMutation(UUID publicId, UUID tenantId) {
         sessionOperationGuardService.lockForScoreReviewMutation(publicId, tenantId);
     }
