@@ -14,16 +14,29 @@ import java.util.Map;
  * correct sequence (the aligned runs of the heard words against the sentence, hesitations ignored):
  * 3 = every word in sequence; 2 = at least 50% of the words; 1 = fewer than 50% but at least one; 0 = no word
  * (the Guide's "almost nothing"). Whole-number arithmetic, nothing is rounded.
+ *
+ * <p>A rubric version may set its own thresholds: the minimum share (%) of the sentence's words in sequence for each
+ * level above 0. Level 0 is always "no word"; the default {@link #DEFAULT_THRESHOLDS} 0 / 50 / 100 give exactly the
+ * Guide's levels above.
  */
 public record RepeatSentenceContent(int sentenceWords, int wordsInSequence, int band) {
 
-    public static final int ALL_IN_SEQUENCE = 3;
-    public static final int AT_LEAST_HALF = 2;
-    public static final int LESS_THAN_HALF = 1;
     public static final int NOTHING = 0;
+    /** Minimum % of words in sequence for levels 1, 2 and 3: at least one word, half, all. */
+    public static final List<Integer> DEFAULT_THRESHOLDS = List.of(0, 50, 100);
+    private static final int PERCENT = 100;
 
     /** @throws AiProviderException when the sentence has no word: a broken item, never scored */
     public static RepeatSentenceContent measure(String sentence, String heard) {
+        return measure(sentence, heard, List.of());
+    }
+
+    /**
+     * Bands with the version's thresholds (levels 1..N); an empty list means {@link #DEFAULT_THRESHOLDS}.
+     *
+     * @throws AiProviderException when the sentence has no word: a broken item, never scored
+     */
+    public static RepeatSentenceContent measure(String sentence, String heard, List<Integer> thresholds) {
         List<String> reference = SpokenWords.reference(sentence);
         if (reference.isEmpty()) {
             throw new AiProviderException(ScoringConstants.SPEECH_REFERENCE_TEXT_EMPTY);
@@ -35,7 +48,8 @@ public record RepeatSentenceContent(int sentenceWords, int wordsInSequence, int 
                     .blocks();
             inSequence = blocks.stream().mapToInt(Block::size).sum();
         }
-        return new RepeatSentenceContent(reference.size(), inSequence, bandOf(inSequence, reference.size()));
+        return new RepeatSentenceContent(reference.size(), inSequence,
+                bandOf(inSequence, reference.size(), thresholds.isEmpty() ? DEFAULT_THRESHOLDS : thresholds));
     }
 
     public Map<String, Object> detail() {
@@ -46,13 +60,17 @@ public record RepeatSentenceContent(int sentenceWords, int wordsInSequence, int 
         return detail;
     }
 
-    private static int bandOf(int inSequence, int total) {
-        if (inSequence == total) {
-            return ALL_IN_SEQUENCE;
+    /** The highest level whose share is reached ({@code inSequence × 100 ≥ threshold × total}); 0 for no word. */
+    private static int bandOf(int inSequence, int total, List<Integer> thresholds) {
+        if (inSequence == 0) {
+            return NOTHING;
         }
-        if (2 * inSequence >= total) {
-            return AT_LEAST_HALF;
+        int band = NOTHING;
+        for (int index = 0; index < thresholds.size(); index++) {
+            if ((long) inSequence * PERCENT >= (long) thresholds.get(index) * total) {
+                band = index + 1;
+            }
         }
-        return inSequence > 0 ? LESS_THAN_HALF : NOTHING;
+        return band;
     }
 }

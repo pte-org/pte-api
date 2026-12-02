@@ -30,11 +30,12 @@ record CountedTraits(Map<String, Integer> scores, Integer wordCount, Map<String,
     static final String MARK_INSERTED = "INSERTED";
     private static final int APPROPRIATE = 1;
 
-    static CountedTraits count(ContentRule rule, String reference, String transcript) {
+    /** {@code thresholds}: the version's Repeat Sentence Content thresholds; empty means the default ones. */
+    static CountedTraits count(ContentRule rule, String reference, String transcript, List<Integer> thresholds) {
         return switch (rule) {
             case MODEL -> new CountedTraits(Map.of(), null, Map.of());
             case READ_ALOUD -> readAloud(reference, transcript);
-            case REPEAT_SENTENCE -> repeatSentence(reference, transcript);
+            case REPEAT_SENTENCE -> repeatSentence(reference, transcript, thresholds);
             case SHORT_ANSWER -> shortAnswer(reference, transcript);
         };
     }
@@ -47,8 +48,8 @@ record CountedTraits(Map<String, Integer> scores, Integer wordCount, Map<String,
         return new CountedTraits(Map.of(RubricTraits.CONTENT, content.achieved()), content.wordCount(), detail);
     }
 
-    private static CountedTraits repeatSentence(String sentence, String transcript) {
-        RepeatSentenceContent content = RepeatSentenceContent.measure(sentence, transcript);
+    private static CountedTraits repeatSentence(String sentence, String transcript, List<Integer> thresholds) {
+        RepeatSentenceContent content = RepeatSentenceContent.measure(sentence, transcript, thresholds);
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("repeatSentenceContent", content.detail());
         detail.put(WORD_MARKS, wordMarks(sentence, transcript));

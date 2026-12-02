@@ -11,6 +11,7 @@ import com.pte.scoring.internal.vendor.azure.AzureScorers.ScriptedScore;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricScorer;
+import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TraitScoreSet;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -51,7 +52,8 @@ public class RepeatSentenceScorer implements AiAnswerScorer {
         String sentence = AzureScorers.requireReference(request.referenceAnswerText());
         ScriptedScore scored = AzureScorers.scoreScripted(audio, assessor, request, sentence);
         SpeechAssessment assessed = scored.assessed();
-        RepeatSentenceContent content = RepeatSentenceContent.measure(sentence, scored.transcript());
+        RepeatSentenceContent content = RepeatSentenceContent.measure(sentence, scored.transcript(),
+                rubric.thresholdsOf(RubricTraits.CONTENT));
         SpeechBands bands = SpeechBands.of(mapping, assessed.accuracy(), assessed.fluency(), assessed.prosody());
         Map<String, Integer> traits = bands.traitsWithContent(content.band());
         int itemScore = RubricScorer.score(rubric, new TraitScoreSet(traits, null)).itemScore();

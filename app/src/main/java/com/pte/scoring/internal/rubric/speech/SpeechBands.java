@@ -7,7 +7,9 @@ import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricTraits;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,10 +32,29 @@ public record SpeechBands(int pronunciation, int oralFluency, boolean prosodyUna
         return request.rubric();
     }
 
-    /** The mapping table of the rubric version; an unknown table fails closed instead of guessing bands. */
+    /**
+     * The mapping table of the rubric version; an unknown table fails closed instead of guessing bands. Where the
+     * version sets its own thresholds for Pronunciation or Oral Fluency, they replace the table's for that trait.
+     */
     public static AzureBandMapping mappingOf(EffectiveRubric rubric) {
-        return AzureBandMappingCatalog.find(rubric.parameters().azureMappingVersion())
+        AzureBandMapping table = AzureBandMappingCatalog.find(rubric.parameters().azureMappingVersion())
                 .orElseThrow(() -> new AiProviderException(ScoringConstants.AI_AZURE_BAND_MAPPING_UNKNOWN));
+        List<Integer> pronunciation = rubric.thresholdsOf(RubricTraits.PRONUNCIATION);
+        List<Integer> oralFluency = rubric.thresholdsOf(RubricTraits.ORAL_FLUENCY);
+        if (pronunciation.isEmpty() && oralFluency.isEmpty()) {
+            return table;
+        }
+        return new AzureBandMapping(table.version(), table.calibrated(),
+                pronunciation.isEmpty() ? table.pronunciation() : thresholds(pronunciation),
+                oralFluency.isEmpty() ? table.oralFluency() : thresholds(oralFluency));
+    }
+
+    private static List<AzureBandThreshold> thresholds(List<Integer> minimums) {
+        List<AzureBandThreshold> thresholds = new ArrayList<>();
+        for (int index = 0; index < minimums.size(); index++) {
+            thresholds.add(new AzureBandThreshold(index + 1, minimums.get(index)));
+        }
+        return thresholds;
     }
 
     public static SpeechBands of(AzureBandMapping mapping, Double accuracy, Double fluency, Double prosody) {
