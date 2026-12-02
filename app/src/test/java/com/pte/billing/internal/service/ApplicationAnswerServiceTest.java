@@ -201,6 +201,40 @@ class ApplicationAnswerServiceTest {
     }
 
     @Test
+    @DisplayName("the year follows Vietnam's calendar, which is ahead of UTC")
+    void yearInVietnamTime() {
+        // 20:00 UTC on 31 December is already 1 January in Vietnam.
+        Clock newYearInVietnam = Clock.fixed(Instant.parse("2026-12-31T20:00:00Z"), ZoneOffset.UTC);
+        ApplicationAnswerService vietnam =
+                new ApplicationAnswerService(questionService, JsonMapper.builder().build(), newYearInVietnam);
+        ApplicationQuestion year = question(ApplicationQuestionType.YEAR, true);
+        active(year);
+
+        assertThat(vietnam.snapshot(List.of(answer(year, "2027")))).isNotNull();
+        assertThatThrownBy(() -> vietnam.snapshot(List.of(answer(year, "2028"))))
+                .isInstanceOf(ApplicationAnswerInvalidException.class);
+    }
+
+    @Test
+    @DisplayName("what is stored keeps reading when a later version adds fields")
+    void unknownStoredFieldsAreIgnored() {
+        String json = "[{\"questionId\":\"" + UUID.randomUUID() + "\",\"promptVi\":\"vi\",\"promptEn\":\"en\","
+                + "\"questionType\":\"TEXT\",\"required\":true,\"answer\":\"ok\",\"addedLater\":42}]";
+
+        assertThat(service.parse(json)).singleElement().satisfies(item -> {
+            assertThat(item.answer()).isEqualTo("ok");
+            assertThat(item.promptEn()).isEqualTo("en");
+        });
+    }
+
+    @Test
+    @DisplayName("an unreadable stored snapshot reads as having none instead of failing")
+    void unreadableSnapshot() {
+        assertThat(service.parse("{not json")).isEmpty();
+        assertThat(service.parse("[{\"questionType\":\"NOT_A_TYPE\"}]")).isEmpty();
+    }
+
+    @Test
     @DisplayName("an application stored before answers existed reads as having none")
     void parseNothing() {
         assertThat(service.parse(null)).isEmpty();

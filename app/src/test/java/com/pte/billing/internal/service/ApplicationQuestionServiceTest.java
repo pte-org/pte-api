@@ -66,12 +66,18 @@ class ApplicationQuestionServiceTest {
         return question;
     }
 
+    private static List<ApplicationQuestion> activeQuestions(int count) {
+        List<ApplicationQuestion> questions = new ArrayList<>();
+        for (int position = 1; position <= count; position++) {
+            questions.add(question(position, true));
+        }
+        return questions;
+    }
+
     @Test
     @DisplayName("create trims both prompts, appends after the last question and audits")
     void create_appendsAndTrims() {
-        when(repository.countByDeletedFalseAndActiveTrue()).thenReturn(2L);
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc())
-                .thenReturn(List.of(question(1, true), question(4, true)));
+        when(repository.lockAllLive()).thenReturn(List.of(question(1, true), question(4, true)));
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         ApplicationQuestionResponse created = service.create(request(ApplicationQuestionType.TEXT, null, null, true), ADMIN);
@@ -86,8 +92,7 @@ class ApplicationQuestionServiceTest {
     @Test
     @DisplayName("an active question is refused once ten are already active")
     void create_activeLimit() {
-        when(repository.countByDeletedFalseAndActiveTrue())
-                .thenReturn((long) BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS);
+        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
 
         assertThatThrownBy(() -> service.create(request(ApplicationQuestionType.TEXT, null, null, true), ADMIN))
                 .isInstanceOf(ApplicationQuestionLimitException.class);
@@ -97,13 +102,13 @@ class ApplicationQuestionServiceTest {
     @Test
     @DisplayName("an inactive question can be created even when ten are active")
     void create_inactiveIgnoresLimit() {
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc()).thenReturn(List.of());
+        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         ApplicationQuestionResponse created = service.create(request(ApplicationQuestionType.TEXT, null, null, false), ADMIN);
 
         assertThat(created.active()).isFalse();
-        assertThat(created.sortOrder()).isEqualTo(1);
+        assertThat(created.sortOrder()).isEqualTo(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS + 1);
     }
 
     @Test
@@ -125,8 +130,7 @@ class ApplicationQuestionServiceTest {
     @Test
     @DisplayName("a number question keeps its bounds")
     void create_numberWithBounds() {
-        when(repository.countByDeletedFalseAndActiveTrue()).thenReturn(0L);
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc()).thenReturn(List.of());
+        when(repository.lockAllLive()).thenReturn(List.of());
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         ApplicationQuestionResponse created = service.create(request(ApplicationQuestionType.NUMBER, 0, 500, true), ADMIN);
@@ -152,8 +156,7 @@ class ApplicationQuestionServiceTest {
         ApplicationQuestion on = question(2, true);
         when(repository.findByPublicIdAndDeletedFalse(off.getPublicId())).thenReturn(Optional.of(off));
         when(repository.findByPublicIdAndDeletedFalse(on.getPublicId())).thenReturn(Optional.of(on));
-        when(repository.countByDeletedFalseAndActiveTrue())
-                .thenReturn((long) BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS);
+        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         assertThatThrownBy(() -> service.update(off.getPublicId(),
@@ -169,7 +172,7 @@ class ApplicationQuestionServiceTest {
         ApplicationQuestion first = question(1, true);
         ApplicationQuestion second = question(2, true);
         ApplicationQuestion third = question(3, true);
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc())
+        when(repository.lockAllLive())
                 .thenReturn(new ArrayList<>(List.of(first, second, third)));
 
         List<ApplicationQuestionResponse> result = service.move(first.getPublicId(), Direction.DOWN, ADMIN);
@@ -184,7 +187,7 @@ class ApplicationQuestionServiceTest {
     void move_atTheEnd() {
         ApplicationQuestion first = question(1, true);
         ApplicationQuestion second = question(2, true);
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc())
+        when(repository.lockAllLive())
                 .thenReturn(new ArrayList<>(List.of(first, second)));
 
         List<ApplicationQuestionResponse> result = service.move(first.getPublicId(), Direction.UP, ADMIN);
@@ -200,7 +203,7 @@ class ApplicationQuestionServiceTest {
     void move_equalSortOrders() {
         ApplicationQuestion first = question(1, true);
         ApplicationQuestion second = question(1, true);
-        when(repository.findAllByDeletedFalseOrderBySortOrderAscIdAsc())
+        when(repository.lockAllLive())
                 .thenReturn(new ArrayList<>(List.of(first, second)));
 
         List<ApplicationQuestionResponse> result = service.move(first.getPublicId(), Direction.DOWN, ADMIN);
