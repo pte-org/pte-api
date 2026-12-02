@@ -63,7 +63,7 @@ class TenantApplicationPublicEndpointsTest {
     void theActiveQuestionsAreServedWithWhatTheFormNeeds() throws Exception {
         UUID id = UUID.randomUUID();
         when(questionService.listActive()).thenReturn(List.of(new PublicApplicationQuestionResponse(id,
-                "Thành lập năm nào?", "Founded?", ApplicationQuestionType.YEAR, null, null, true)));
+                "Thành lập năm nào?", "Founded?", ApplicationQuestionType.YEAR, null, null, true, List.of())));
 
         mvc.perform(get(APPLICATIONS + "/questions"))
                 .andExpect(status().isOk())

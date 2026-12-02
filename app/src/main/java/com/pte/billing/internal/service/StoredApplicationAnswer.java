@@ -17,5 +17,7 @@ public record StoredApplicationAnswer(
         String promptEn,
         ApplicationQuestionType questionType,
         boolean required,
-        String answer) {
+        String answer,
+        String answerLabelVi,
+        String answerLabelEn) {
 }

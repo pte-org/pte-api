@@ -68,7 +68,8 @@ class AdminApplicationQuestionControllerTest {
     }
 
     private static ApplicationQuestionResponse response(UUID id) {
-        return new ApplicationQuestionResponse(id, "vi", "en", ApplicationQuestionType.YEAR, null, null, true, true, 1);
+        return new ApplicationQuestionResponse(id, "vi", "en", ApplicationQuestionType.YEAR, null, null, true, true, 1,
+                List.of());
     }
 
     @Test
@@ -124,6 +125,53 @@ class AdminApplicationQuestionControllerTest {
                 + "\"questionType\":\"TEXT\",\"required\":true,\"active\":true}";
 
         mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(tooLong))
+                .andExpect(status().isBadRequest());
+    }
+
+    private static String choiceBody(String options) {
+        return "{\"promptVi\":\"Quy mô\",\"promptEn\":\"Scale\",\"questionType\":\"SINGLE_CHOICE\","
+                + "\"required\":true,\"active\":true,\"options\":" + options + "}";
+    }
+
+    @Test
+    void acceptsAChoiceQuestionWithOptionsInBothLanguages() throws Exception {
+        when(questionService.create(any(), eq(admin))).thenReturn(response(UUID.randomUUID()));
+        String options = "[{\"labelVi\":\"Nhỏ\",\"labelEn\":\"Small\"},{\"value\":\"big\",\"labelVi\":\"Lớn\",\"labelEn\":\"Large\"}]";
+
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(choiceBody(options)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void refusesAnOptionWithoutBothLabels() throws Exception {
+        String options = "[{\"labelVi\":\"Nhỏ\",\"labelEn\":\"  \"},{\"labelVi\":\"Lớn\",\"labelEn\":\"Large\"}]";
+
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(choiceBody(options)))
+                .andExpect(status().isBadRequest());
+        verify(questionService, never()).create(any(), any());
+    }
+
+    @Test
+    void refusesAnOptionLabelOverEightyCharactersAndABadValue() throws Exception {
+        String longLabel = "[{\"labelVi\":\"" + "a".repeat(81) + "\",\"labelEn\":\"A\"},{\"labelVi\":\"B\",\"labelEn\":\"B\"}]";
+        String badValue = "[{\"value\":\"bad value!\",\"labelVi\":\"A\",\"labelEn\":\"A\"},{\"labelVi\":\"B\",\"labelEn\":\"B\"}]";
+
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(choiceBody(longLabel)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(choiceBody(badValue)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refusesMoreThanTenOptions() throws Exception {
+        StringBuilder options = new StringBuilder("[");
+        for (int index = 0; index < 11; index++) {
+            options.append(index == 0 ? "" : ",").append("{\"labelVi\":\"V").append(index)
+                    .append("\",\"labelEn\":\"E").append(index).append("\"}");
+        }
+        options.append("]");
+
+        mvc.perform(post(BASE).contentType(MediaType.APPLICATION_JSON).content(choiceBody(options.toString())))
                 .andExpect(status().isBadRequest());
     }
 
