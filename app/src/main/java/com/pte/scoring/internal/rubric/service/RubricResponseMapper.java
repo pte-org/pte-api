@@ -14,11 +14,17 @@ import com.pte.scoring.internal.rubric.dto.TaskTypeRubricResponse;
 import com.pte.scoring.internal.rubric.dto.TraitDetailsResponse;
 import com.pte.scoring.internal.rubric.speech.AzureBandMapping;
 import com.pte.scoring.internal.rubric.speech.AzureBandThreshold;
+import com.pte.scoring.internal.rubric.speech.RepeatSentenceContent;
+import com.pte.scoring.internal.rubric.speech.SpeechBands;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.FormRule;
+import com.pte.scoring.rubric.LevelDescriptor;
+import com.pte.scoring.rubric.LevelRules;
 import com.pte.scoring.rubric.ObjectiveRule;
 import com.pte.scoring.rubric.TaskRubric;
+import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TraitDefinition;
+import com.pte.scoring.rubric.TraitScale;
 import com.pte.scoring.rubric.TraitSource;
 
 import java.util.List;
@@ -63,10 +69,36 @@ final class RubricResponseMapper {
     }
 
     private static TraitDetailsResponse toTrait(TraitDefinition trait, EffectiveRubric rubric, int defaultWeight) {
+        TaskRubric task = rubric.task();
+        LevelRules.ThresholdKind kind = LevelRules.thresholdKind(task, trait);
+        List<Integer> pearsonThresholds = defaultThresholds(rubric, trait.key(), kind);
+        List<Integer> thresholds = rubric.thresholdsOf(trait.key());
+        TraitScale scale = LevelRules.scaleOf(task, rubric.parameters(), trait);
         return new TraitDetailsResponse(trait.key(), trait.displayNameVi(), trait.displayNameEn(),
-                trait.scale().fixedMax(), trait.scale().isPerWord(), trait.source().name(),
-                rubric.weightOf(trait.key()),
-                trait.levels().stream().map(level -> new LevelResponse(level.level(), level.text())).toList(), defaultWeight);
+                scale.fixedMax(), scale.isPerWord(), trait.source().name(),
+                rubric.weightOf(trait.key()), levels(rubric.levelsOf(trait)), defaultWeight, levels(trait.levels()),
+                LevelRules.countEditable(task, trait), kind.name(),
+                thresholds.isEmpty() ? pearsonThresholds : thresholds, pearsonThresholds);
+    }
+
+    /** Pearson/catalog thresholds of levels 1..N; empty for a trait no formula bands or an unknown Azure table. */
+    private static List<Integer> defaultThresholds(EffectiveRubric rubric, String traitKey,
+                                                   LevelRules.ThresholdKind kind) {
+        if (kind == LevelRules.ThresholdKind.SEQUENCE_PERCENT) {
+            return RepeatSentenceContent.DEFAULT_THRESHOLDS;
+        }
+        if (kind != LevelRules.ThresholdKind.AZURE_SCORE) {
+            return List.of();
+        }
+        return AzureBandMappingCatalog.find(rubric.parameters().azureMappingVersion())
+                .map(table -> RubricTraits.PRONUNCIATION.equals(traitKey) ? table.pronunciation()
+                        : table.oralFluency())
+                .map(list -> list.stream().map(threshold -> (int) Math.round(threshold.minAzureScore())).toList())
+                .orElse(List.of());
+    }
+
+    private static List<LevelResponse> levels(List<LevelDescriptor> levels) {
+        return levels.stream().map(level -> new LevelResponse(level.level(), level.text())).toList();
     }
 
     private static List<FormBandResponse> toFormBands(FormRule formRule) {
@@ -91,7 +123,8 @@ final class RubricResponseMapper {
             return null;
         }
         String version = rubric.parameters().azureMappingVersion();
-        Optional<AzureBandMapping> mapping = AzureBandMappingCatalog.find(version);
+        Optional<AzureBandMapping> mapping = AzureBandMappingCatalog.find(version)
+                .map(table -> SpeechBands.mappingOf(rubric));
         boolean calibrated = mapping.map(AzureBandMapping::calibrated).orElse(false);
         return new AzureMappingResponse(version, calibrated,
                 calibrated ? null : RubricConstants.AZURE_MAPPING_UNCALIBRATED_LABEL,
