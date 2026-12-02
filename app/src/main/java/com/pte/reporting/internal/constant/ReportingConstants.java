@@ -28,6 +28,11 @@ public final class ReportingConstants {
     public static final String SCORE_SOURCE_OBJECTIVE = "OBJECTIVE";
     public static final String OVERALL = "OVERALL";
     public static final String SCORE_EXPLANATION_PATH = "/attempts/{attemptPublicId}/score-explanation";
+    public static final String SCORE_SIMULATION_PATH = "/score-simulations";
+    /** A simulation names a template that is not a platform template (a Host's own one is never shown to vendors). */
+    public static final String SIMULATION_TEMPLATE_NOT_FOUND = "SIMULATION_TEMPLATE_NOT_FOUND";
+    public static final String TASK_TYPE_AVERAGES_REQUIRED = "Task-type averages are required.";
+    public static final String TASK_TYPE_AVERAGE_RANGE = "A task-type average must be between 0 and 100.";
     public static final String AUDIT_AGGREGATE_RESULT_PUBLICATION = "ResultPublication";
     public static final String AUDIT_ACTION_RESULTS_PUBLISHED = "RESULTS_PUBLISHED";
     public static final String RESULTS_PUBLISHED_SUMMARY = "%d attempts published";

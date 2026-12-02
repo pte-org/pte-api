@@ -75,6 +75,31 @@ public final class AggregationCore {
     }
 
     /**
+     * The same skill and Overall chains for task-type averages typed in by a platform user (the vendor simulator):
+     * a skill is traced when the template weights any task type for it, Overall when it weights all four. A task type
+     * left without an average is excluded exactly as in a real attempt. No answer or attempt is read.
+     */
+    public static AggregationTrace simulate(List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages) {
+        Map<String, BigDecimal> averageByTaskType = new HashMap<>();
+        averages.forEach((taskType, average) -> averageByTaskType.put(key(taskType), average));
+        Map<Skill, SkillTrace> skills = new EnumMap<>(Skill.class);
+        for (Skill skill : Skill.values()) {
+            if (weighs(items, SKILL_WEIGHTS.get(skill))) {
+                skills.put(skill, weighted(items, averageByTaskType, SKILL_WEIGHTS.get(skill)));
+            }
+        }
+        SkillTrace overall = skills.size() == Skill.values().length
+                ? weighted(items, averageByTaskType, ExamDefinitionItemResponse::overallWeight)
+                : null;
+        return new AggregationTrace(List.of(), skills, overall);
+    }
+
+    private static boolean weighs(List<ExamDefinitionItemResponse> items,
+            Function<ExamDefinitionItemResponse, BigDecimal> weightOf) {
+        return items.stream().map(weightOf).anyMatch(weight -> weight != null && weight.signum() > 0);
+    }
+
+    /**
      * Custom templates only: a skill is tested when the exam has a section of that name, or when a task in a tested
      * section carries weight for it — a host may drop every Reading task yet keep Reading weight on Writing tasks.
      */
