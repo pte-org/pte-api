@@ -26,7 +26,6 @@ import com.pte.shared.security.PlatformOperation;
 import com.pte.shared.security.PlatformOperationPolicy;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.constant.SharedConstants;
-import com.pte.tenancy.ApplicationLocationService;
 import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TaxCode;
 import com.pte.tenancy.TenancyService;
@@ -56,16 +55,14 @@ public class TenantApplicationService {
     private final ApplicationEventPublisher eventPublisher;
     private final AuditLogService auditLogService;
     private final ApplicationAnswerService applicationAnswerService;
-    private final ApplicationLocationService applicationLocationService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public TenantApplicationService(
             TenancyService tenancyService, IdentityService identityService,
             PlatformSettingService platformSettingService, ApplicationEventPublisher eventPublisher,
             AuditLogService auditLogService, BillingSettingsService billingSettingsService,
-            ApplicationAnswerService applicationAnswerService, ApplicationLocationService applicationLocationService) {
+            ApplicationAnswerService applicationAnswerService) {
         this.applicationAnswerService = applicationAnswerService;
-        this.applicationLocationService = applicationLocationService;
         this.tenancyService = tenancyService;
         this.identityService = identityService;
         this.platformSettingService = platformSettingService;
@@ -75,10 +72,11 @@ public class TenantApplicationService {
     }
 
     /**
-     * Public, no auth — see class javadoc and {@code SecurityConfig.PUBLIC_PATHS}.
+     * Public, no auth — see class javadoc and {@code SecurityConfig.PUBLIC_PATHS}. The caller
+     * ({@link ApplicationSubmissionService}) has already validated the location and answers and built {@code profile}.
      */
     @Transactional
-    public void submit(SubmitApplicationRequest request) {
+    public void submit(SubmitApplicationRequest request, ApplicationProfile profile) {
         String organizationName = request.orgName().trim();
         if (tenancyService.existsByName(organizationName)) {
             throw new RequestedNameAlreadyUsedException();
@@ -93,12 +91,6 @@ public class TenantApplicationService {
         if (tenancyService.hasPendingApplicationForEmail(request.contactEmail().trim())) {
             throw new ApplicationEmailAlreadyPendingException();
         }
-        // Validated before anything is written: a bad address or answer must not reserve the name and code.
-        ApplicationLocationService.ResolvedLocation location =
-                applicationLocationService.resolve(request.provinceCode(), request.wardCode());
-        ApplicationProfile profile = new ApplicationProfile(location.provinceCode(), location.provinceName(),
-                location.wardCode(), location.wardName(), request.address().trim(),
-                applicationAnswerService.snapshot(request.answers()));
         Organization saved;
         try {
             saved = tenancyService.submitApplication(organizationName, request.orgType(),
