@@ -11,5 +11,7 @@ public enum ApplicationQuestionType {
     /** A calendar year between 1900 and the current year. */
     YEAR,
     /** An http or https link. */
-    URL
+    URL,
+    /** One of a short list of options the admin wrote, in both languages. */
+    SINGLE_CHOICE
 }

@@ -10,6 +10,8 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * A screening question on the public organization application, written in both languages. Platform admins edit
@@ -40,6 +42,11 @@ public class ApplicationQuestion extends BaseEntity {
     /** Upper bound for a {@code NUMBER} answer; null means unbounded. */
     @Column(name = "max_value")
     private Integer maxValue;
+
+    /** For a {@code SINGLE_CHOICE} question: JSON {@code [{value, labelVi, labelEn}]}; null for every other kind. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "options")
+    private String options;
 
     @Column(nullable = false)
     private boolean required;

@@ -273,6 +273,15 @@ public final class BillingConstants {
     public static final String QUESTION_PROMPT_VI_REQUIRED = "Vietnamese question text is required";
     public static final String QUESTION_PROMPT_EN_REQUIRED = "English question text is required";
     public static final String QUESTION_PROMPT_MAX = "Question text must be at most 500 characters";
+    public static final String OPTION_LABEL_REQUIRED = "Every option needs a label in both languages";
+    public static final String OPTION_LABEL_MAX = "An option label must be at most 80 characters";
+    public static final String OPTION_VALUE_INVALID = "An option value may only use letters, digits, dot, dash and underscore (up to 40)";
+    public static final String OPTIONS_COUNT_MESSAGE = "A single-choice question needs between 2 and 10 options";
+    public static final String OPTION_DUPLICATE_MESSAGE = "Two options share the same value";
+    public static final int OPTIONS_MIN = 2;
+    public static final int OPTIONS_MAX = 10;
+    public static final int OPTION_VALUE_GENERATED_LENGTH = 8;
+    public static final String ANSWER_REASON_INVALID_CHOICE = "INVALID_CHOICE";
     public static final String QUESTION_TYPE_REQUIRED = "Question type is required";
     public static final String QUESTION_DIRECTION_REQUIRED = "Direction is required";
 
