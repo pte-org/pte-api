@@ -93,6 +93,12 @@ public class SessionService {
         sessionLifecycleService.lockForExaminerAssignment(sessionPublicId, tenantId);
     }
 
+    /** Locks the session row and rejects an AI scoring request until the session is CLOSED. */
+    @Transactional
+    public void lockClosedForAiScoring(UUID sessionPublicId, UUID tenantId) {
+        sessionLifecycleService.lockClosedForAiScoring(sessionPublicId, tenantId);
+    }
+
     /** Serializes Host source selection with report publication for a session. */
     @Transactional
     public void lockForScoreReviewMutation(UUID sessionPublicId, UUID tenantId) {

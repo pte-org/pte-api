@@ -1,12 +1,7 @@
 package com.pte.session.internal.constant;
 
-import java.time.Duration;
-
 /** Messages, audit names and rules of attendance and identity verification. */
 public final class AttendanceConstants {
-
-    /** Proctors may record from this long before the session opens. */
-    public static final Duration PROCTOR_LEAD_TIME = Duration.ofMinutes(30);
 
     public static final String ACTOR_ROLE_HOST = "HOST_ADMIN";
     public static final String ACTOR_ROLE_PROCTOR = "PROCTOR";
@@ -42,9 +37,8 @@ public final class AttendanceConstants {
 
     public static final String MSG_CANCELLED = "Cannot record %s for a cancelled session";
     public static final String MSG_HOST_STATUS = "Host %s is only permitted for SCHEDULED or OPEN sessions";
-    public static final String MSG_PROCTOR_STATUS = "Proctor %s is only allowed for SCHEDULED or OPEN sessions";
+    public static final String MSG_PROCTOR_STATUS = "Proctor %s is only allowed once the session is open";
     public static final String MSG_TIMING_MISSING = "Session timing is missing";
-    public static final String MSG_BEFORE_WINDOW = "%s is not permitted before 30 minutes prior to session opening";
     public static final String MSG_AFTER_CLOSE = "%s is closed after session closing time";
     public static final String MSG_HOST_REASON_ATTENDANCE = "Reason is mandatory for Host attendance actions";
     public static final String MSG_PROCTOR_REASON_CHANGE =

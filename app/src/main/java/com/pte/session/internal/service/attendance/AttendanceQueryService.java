@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -68,7 +67,6 @@ public class AttendanceQueryService {
         Instant now = clock.instant();
         Instant opensAt = session.getOpensAt();
         Instant closesAt = session.getClosesAt();
-        Instant windowOpensAt = opensAt != null ? opensAt.minus(30, ChronoUnit.MINUTES) : null;
 
         boolean canEditSession = false;
         String sessionBlockingReason = null;
@@ -90,16 +88,11 @@ public class AttendanceQueryService {
             if (session.getStatus() == SessionStatus.CLOSED || (closesAt != null && !now.isBefore(closesAt))) {
                 canEditSession = false;
                 sessionBlockingReason = "SESSION_CLOSED";
-            } else if (session.getStatus() == SessionStatus.SCHEDULED || session.getStatus() == SessionStatus.OPEN) {
-                if (windowOpensAt != null && now.isBefore(windowOpensAt)) {
-                    canEditSession = false;
-                    sessionBlockingReason = "BEFORE_ATTENDANCE_WINDOW";
-                } else if (closesAt != null && !now.isBefore(closesAt)) {
-                    canEditSession = false;
-                    sessionBlockingReason = "SESSION_CLOSED";
-                } else {
-                    canEditSession = true;
-                }
+            } else if (session.getStatus() == SessionStatus.OPEN) {
+                canEditSession = true;
+            } else if (session.getStatus() == SessionStatus.SCHEDULED) {
+                canEditSession = false;
+                sessionBlockingReason = "BEFORE_ATTENDANCE_WINDOW";
             } else {
                 canEditSession = false;
                 sessionBlockingReason = "SESSION_NOT_SCHEDULED_OR_OPEN";
@@ -218,7 +211,7 @@ public class AttendanceQueryService {
                 now,
                 opensAt,
                 closesAt,
-                windowOpensAt
+                opensAt // proctor window opens with the session, no lead time
         );
     }
 

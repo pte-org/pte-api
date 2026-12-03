@@ -6,6 +6,7 @@ import com.pte.session.domain.enums.SessionStatus;
 import com.pte.session.internal.exception.staff.HostContextRequiredException;
 import com.pte.session.internal.exception.SessionNotFoundException;
 import com.pte.session.internal.exception.enrollment.NotEntitledException;
+import com.pte.session.internal.exception.lifecycle.SessionNotClosedForAiScoringException;
 import com.pte.session.internal.exception.lifecycle.SessionNotClosedForExaminerAssignmentException;
 import com.pte.session.internal.exception.lifecycle.SessionNotClosedForGradingCohortException;
 import com.pte.session.internal.exception.lifecycle.SessionNotClosedForReportPublicationException;
@@ -51,6 +52,18 @@ public class SessionOperationGuardService {
                 .orElseThrow(SessionNotFoundException::new);
         if (session.getStatus() != SessionStatus.CLOSED) {
             throw new SessionNotClosedForExaminerAssignmentException();
+        }
+    }
+
+    @Transactional
+    public void lockClosedForAiScoring(UUID publicId, UUID tenantId) {
+        if (tenantId == null) {
+            throw new HostContextRequiredException();
+        }
+        ExamSession session = sessionRepository.findWithLockByPublicIdAndTenantId(publicId, tenantId)
+                .orElseThrow(SessionNotFoundException::new);
+        if (session.getStatus() != SessionStatus.CLOSED) {
+            throw new SessionNotClosedForAiScoringException();
         }
     }
 
