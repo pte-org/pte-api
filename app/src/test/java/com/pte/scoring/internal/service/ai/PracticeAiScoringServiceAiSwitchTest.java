@@ -52,7 +52,7 @@ class PracticeAiScoringServiceAiSwitchTest {
         EssayScoringClient essay = (text, prompt) -> {
             throw new AssertionError("generic essay client must not run");
         };
-        return new PracticeAiScoringService(scorers, List.of(), speech, essay,
+        return new PracticeAiScoringService(scorers, null, speech, essay,
                 new ObjectiveScoringService(JsonMapper.builder().build()),
                 Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneOffset.UTC), new AiProviderProperties(),
                 mock(RubricResolver.class), gate);

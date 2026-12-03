@@ -19,7 +19,10 @@ public enum AiFeature {
     SCORING_AUDIO,
     /** Practice scoring model; unbound = practice uses {@link #SCORING_TEXT}. */
     PRACTICE_SCORING_TEXT,
-    /** Practice speaking: Azure Speech or an audio model; unbound = the practice scoring model hears the speech. */
+    /**
+     * Practice speaking: the Azure Speech that hears it, as in the exam; unbound = the exam's {@link #SCORING_AUDIO}.
+     * The transcript is read by the practice scoring model ({@link #PRACTICE_SCORING_TEXT}).
+     */
     PRACTICE_SCORING_AUDIO;
 
     private static final Set<AiProviderKind> OPENAI = EnumSet.of(AiProviderKind.OPENAI_COMPATIBLE);
@@ -28,8 +31,7 @@ public enum AiFeature {
     public Set<AiProviderKind> acceptedKinds() {
         return switch (this) {
             case SPEECH_SYNTHESIS -> EnumSet.of(AiProviderKind.KOKORO);
-            case SCORING_AUDIO -> EnumSet.of(AiProviderKind.AZURE_SPEECH);
-            case PRACTICE_SCORING_AUDIO -> EnumSet.of(AiProviderKind.AZURE_SPEECH, AiProviderKind.OPENAI_COMPATIBLE);
+            case SCORING_AUDIO, PRACTICE_SCORING_AUDIO -> EnumSet.of(AiProviderKind.AZURE_SPEECH);
             default -> OPENAI;
         };
     }

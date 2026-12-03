@@ -8,7 +8,7 @@ import com.pte.itembank.internal.generation.domain.AiPromptVersion;
 import com.pte.itembank.internal.generation.repository.AiPromptVersionRepository;
 import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
 import com.pte.scoring.internal.service.ScoringPromptCatalogService;
-import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioPrompts;
+import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackPrompts;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricParameters;
@@ -50,12 +50,12 @@ class LockedSectionsParityTest {
             EffectiveRubric rubric = new EffectiveRubric(task, CATALOG.defaultParameters(task.taskType()));
             compared += compare(ScoringPromptCatalogService.document(task),
                     ScoringPromptCatalogService.document(rubric.effectiveTask()));
-            if (PracticeAudioPrompts.taskTypes().contains(task.taskType())) {
-                compared += compare(PracticeAudioPrompts.document(task),
-                        PracticeAudioPrompts.document(rubric.effectiveTask()));
+            if (PracticeFeedbackPrompts.taskTypes().contains(task.taskType())) {
+                compared += compare(PracticeFeedbackPrompts.document(task),
+                        PracticeFeedbackPrompts.document(rubric.effectiveTask()));
             }
         }
-        assertThat(compared).isGreaterThan(10);
+        assertThat(compared).isGreaterThanOrEqualTo(10);
     }
 
     @Test

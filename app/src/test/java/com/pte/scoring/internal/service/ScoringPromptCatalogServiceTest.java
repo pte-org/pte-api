@@ -1,7 +1,7 @@
 package com.pte.scoring.internal.service;
 
 import com.pte.itembank.PromptDocument;
-import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioPrompts;
+import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackPrompts;
 import com.pte.itembank.PromptDocument.Block;
 import com.pte.itembank.PromptDocument.BlockType;
 import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
@@ -34,24 +34,26 @@ class ScoringPromptCatalogServiceTest {
 
     @Test
     void everyTaskTypeOfTheCatalogHasASummaryAndADocument() {
-        assertThat(service.summaries()).hasSize(catalog.all().size() + PracticeAudioPrompts.taskTypes().size())
+        assertThat(service.summaries()).hasSize(catalog.all().size() + PracticeFeedbackPrompts.taskTypes().size())
                 .allSatisfy(summary -> assertThat(service.find(summary.key())).isPresent());
         assertThat(service.find("NOT_A_TASK")).isEmpty();
-        assertThat(service.find("PRACTICE_AUDIO_WRITE_ESSAY")).isEmpty();
+        assertThat(service.find("PRACTICE_FEEDBACK_WRITE_ESSAY")).isEmpty();
+        assertThat(service.find("PRACTICE_AUDIO_READ_ALOUD")).as("the model no longer hears practice speaking").isEmpty();
     }
 
     @Test
-    void aPracticeSpeakingPromptSendsEveryListenedTraitWithTheLevelsLocked() {
-        PromptDocument readAloud = document("PRACTICE_AUDIO_READ_ALOUD");
+    void aPracticeFeedbackPromptExplainsEveryTraitWithTheLevelsLocked() {
+        PromptDocument readAloud = document("PRACTICE_FEEDBACK_READ_ALOUD");
 
         assertThat(readAloud.sections()).extracting(PromptDocument.Section::id)
-                .containsExactly("role", "listen", "levels", "notes", "feedback", "guard");
+                .containsExactly("role", "levels", "feedback", "guard");
         assertThat(readAloud.sections()).filteredOn(PromptDocument.Section::locked)
                 .extracting(PromptDocument.Section::id).containsExactly("levels", "guard");
         assertThat(blocksOf(readAloud, "levels")).extracting(PromptDocument.Block::label)
                 .anySatisfy(label -> assertThat(label).startsWith("PRONUNCIATION"))
                 .anySatisfy(label -> assertThat(label).startsWith("ORAL_FLUENCY"));
-        assertThat(readAloud.assembledText()).contains("Vietnamese", "counted by code");
+        // The language comes from the student's setting, added after the prompt; the coach never scores.
+        assertThat(readAloud.assembledText()).doesNotContain("Vietnamese").contains("never change a score");
     }
 
     @Test
