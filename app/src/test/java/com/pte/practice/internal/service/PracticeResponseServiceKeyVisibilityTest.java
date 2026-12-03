@@ -38,7 +38,7 @@ class PracticeResponseServiceKeyVisibilityTest {
                 mock(ScoringService.class), stateService, mock(PracticeScoringRequestFactory.class));
         when(stateService.resultOf(item)).thenReturn(new PracticeItemResultResponse(UUID.randomUUID(),
                 "MC_READING_MULTIPLE", PracticeScoringStatus.SCORED, 50, null, Map.of(), null, null, null, false, null,
-                null, null, null, VERDICTS));
+                null, null, null, VERDICTS, List.of("3")));
     }
 
     private static PracticeSession session(PracticeSessionKind kind, PracticeSessionStatus status) {
@@ -62,6 +62,7 @@ class PracticeResponseServiceKeyVisibilityTest {
                 session(PracticeSessionKind.MOCK_TEST, PracticeSessionStatus.IN_PROGRESS), item);
 
         assertThat(result.optionVerdicts()).isEmpty();
+        assertThat(result.answerKey()).isEmpty();
         assertThat(result.score()).isEqualTo(50);
     }
 

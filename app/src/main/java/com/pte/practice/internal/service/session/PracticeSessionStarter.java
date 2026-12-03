@@ -186,8 +186,15 @@ class PracticeSessionStarter {
         timingService.requireTimedAvailable(taskCodes);
     }
 
-    /** Mock tests get their own length plus a buffer; free practice, or an unknown length, gets a day. */
+    /**
+     * An untimed mock test never expires (null), so the student can always come back to it. A timed one gets its own
+     * length plus a buffer; free practice, or an unknown length, gets a day.
+     */
     Instant deadlineFor(PracticeSession session, Instant now) {
+        if (session.effectiveKind() == PracticeSessionKind.MOCK_TEST
+                && session.effectiveTimingMode() == PracticeTimingMode.UNTIMED) {
+            return null;
+        }
         Integer minutes = session.effectiveKind() == PracticeSessionKind.MOCK_TEST && session.getMockTestId() != null
                 && mockTestService != null
                 ? mockTestService.estimatedMinutesOf(session.getMockTestId()) : null;

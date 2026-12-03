@@ -98,7 +98,7 @@ public class PracticeScoringRequestService {
         };
     }
 
-    /** "Chấm điểm" on a finished mock test: every unscored AI answer is queued; asking again queues nothing new. */
+    /** "Chấm điểm" on a finished or expired mock test: every unscored AI answer is queued; asking again queues nothing new. */
     @Transactional
     public PracticeMockTestScoringResponse requestMockTest(UUID sessionPublicId, CurrentUser caller) {
         return requestMockTest(sessionPublicId, caller, null);
@@ -112,7 +112,9 @@ public class PracticeScoringRequestService {
         if (session.effectiveKind() != PracticeSessionKind.MOCK_TEST) {
             throw notAvailable();
         }
-        if (session.getStatus() != PracticeSessionStatus.COMPLETED) {
+        // A test its deadline closed can no longer be submitted, but the answers already given can still be scored.
+        if (session.getStatus() != PracticeSessionStatus.COMPLETED
+                && session.getStatus() != PracticeSessionStatus.EXPIRED) {
             throw new PracticeSessionException(HttpStatus.CONFLICT, PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED,
                     PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED_MESSAGE);
         }
