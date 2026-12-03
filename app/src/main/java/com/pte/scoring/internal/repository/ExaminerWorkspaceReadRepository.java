@@ -2,8 +2,10 @@ package com.pte.scoring.internal.repository;
 
 import com.pte.scoring.dto.response.ExaminerQueueItemResponse;
 import com.pte.scoring.dto.response.ExaminerReportsResponse;
+import com.pte.scoring.dto.response.ExaminerSessionQueueItemResponse;
 import com.pte.scoring.dto.response.ExaminerWorkspaceOverviewResponse;
 import com.pte.scoring.internal.repository.workspace.ExaminerReportsReadQuery;
+import com.pte.scoring.internal.repository.workspace.ExaminerSessionQueueReadQuery;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.springframework.data.domain.Page;
@@ -31,10 +33,12 @@ public class ExaminerWorkspaceReadRepository {
 
     private final EntityManager entityManager;
     private final ExaminerReportsReadQuery reportsQuery;
+    private final ExaminerSessionQueueReadQuery sessionQueueQuery;
 
     public ExaminerWorkspaceReadRepository(EntityManager entityManager) {
         this.entityManager = entityManager;
         this.reportsQuery = new ExaminerReportsReadQuery(entityManager);
+        this.sessionQueueQuery = new ExaminerSessionQueueReadQuery(entityManager);
     }
 
     public ExaminerWorkspaceOverviewResponse getWorkspaceOverview(
@@ -198,6 +202,13 @@ public class ExaminerWorkspaceReadRepository {
         long total = toLong(countQuery.getSingleResult());
 
         return new PageImpl<>(items, pageable, total);
+    }
+
+    public Page<ExaminerSessionQueueItemResponse> findSessionQueue(
+            UUID tenantId, UUID examinerPublicId, String status, String search, String sort,
+            Instant fromDate, Instant toDate, Pageable pageable) {
+        return sessionQueueQuery.findSessions(tenantId, examinerPublicId, status, search, sort,
+                fromDate, toDate, pageable);
     }
 
     private ExaminerQueueItemResponse mapRow(Object[] row) {

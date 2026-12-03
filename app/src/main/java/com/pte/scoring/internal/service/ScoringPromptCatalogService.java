@@ -7,7 +7,7 @@ import com.pte.itembank.PromptDocument.Section;
 import com.pte.itembank.ScoringPromptSource;
 import com.pte.scoring.internal.constant.ScoringPromptConstants;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
-import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioPrompts;
+import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackPrompts;
 import com.pte.scoring.internal.vendor.gemini.scorer.GeminiPromptTexts;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.TaskRubric;
@@ -29,9 +29,11 @@ import java.util.Optional;
 public class ScoringPromptCatalogService implements ScoringPromptSource {
 
     private final RubricCatalog catalog;
+    private final ActiveRubricTasks activeTasks;
 
-    public ScoringPromptCatalogService(RubricCatalog catalog) {
+    public ScoringPromptCatalogService(RubricCatalog catalog, ActiveRubricTasks activeTasks) {
         this.catalog = catalog;
+        this.activeTasks = activeTasks;
     }
 
     @Override
@@ -41,25 +43,26 @@ public class ScoringPromptCatalogService implements ScoringPromptSource {
                 .map(task -> new PromptDocument.Summary(ScoringPromptConstants.CATEGORY_SCORING, task.taskType(),
                         task.taskType(), engines(task)))
                 .toList());
-        PracticeAudioPrompts.taskTypes().stream().sorted()
+        PracticeFeedbackPrompts.taskTypes().stream().sorted()
                 .map(taskType -> new PromptDocument.Summary(ScoringPromptConstants.CATEGORY_SCORING,
-                        PracticeAudioPrompts.keyOf(taskType), PracticeAudioPrompts.keyOf(taskType),
-                        List.of(ScoringPromptConstants.ENGINE_MODEL_AUDIO)))
+                        PracticeFeedbackPrompts.keyOf(taskType), PracticeFeedbackPrompts.keyOf(taskType),
+                        List.of(ScoringPromptConstants.ENGINE_GEMINI)))
                 .forEach(summaries::add);
         return summaries;
     }
 
-    /** A task type's exam prompt, or a practice speaking prompt ({@code PRACTICE_AUDIO_<TASK>}). */
+    /** A task type's exam prompt, or a practice speaking feedback prompt ({@code PRACTICE_FEEDBACK_<TASK>}). */
     @Override
     public Optional<PromptDocument> find(String key) {
-        Optional<String> practiceTask = PracticeAudioPrompts.taskTypeOf(key);
+        Optional<String> practiceTask = PracticeFeedbackPrompts.taskTypeOf(key);
         if (practiceTask.isPresent()) {
-            return catalog.find(practiceTask.get()).map(PracticeAudioPrompts::document);
+            return activeTasks.find(practiceTask.get()).map(PracticeFeedbackPrompts::document);
         }
-        return catalog.find(key).map(this::document);
+        return activeTasks.find(key).map(ScoringPromptCatalogService::document);
     }
 
-    private PromptDocument document(TaskRubric task) {
+    /** The prompt of a task as {@code task} describes it: the ACTIVE version's, or an answer's pinned version's. */
+    public static PromptDocument document(TaskRubric task) {
         List<Section> sections = new ArrayList<>();
         List<TraitDefinition> aiTraits = RubricPromptBuilder.llmTraits(task);
         Optional<String> examiner = GeminiPromptTexts.examiner(task.taskType());

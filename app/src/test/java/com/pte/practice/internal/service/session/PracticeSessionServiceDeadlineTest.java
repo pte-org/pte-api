@@ -4,6 +4,7 @@ import com.pte.practice.internal.domain.PracticeResponse;
 import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
+import com.pte.practice.internal.domain.enums.PracticeTimingMode;
 import com.pte.practice.internal.dto.request.PracticeSessionActionRequest;
 import com.pte.practice.internal.exception.PracticeNotEntitledException;
 import com.pte.practice.internal.exception.PracticeSessionExpiredException;
@@ -38,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * FR-11 / FR-12 on {@link PracticeSessionService}: begin stamps a deadline (free practice 24h; mock test = estimated
+ * FR-11 / FR-12 on {@link PracticeSessionService}: begin stamps a deadline (free practice 24h; timed mock test = estimated
  * duration + 30 min, falling back to 24h when the duration is unknown), expired sessions stay readable but reject
  * mutations, and a locked organization's read or poll does not re-dispatch AI scoring.
  *
@@ -96,6 +97,7 @@ class PracticeSessionServiceDeadlineTest {
     void beginOfAMockTestSetsEstimatedDurationPlusThirtyMinutes() {
         PracticeSession session = overview(PracticeSessionKind.MOCK_TEST);
         session.setMockTestId(77L);
+        session.setTimingMode(PracticeTimingMode.TIMED);
         when(mockTests.estimatedMinutesOf(77L)).thenReturn(120);
 
         service.begin(sessionId, new PracticeSessionActionRequest(0L), "begin-1", caller);
@@ -107,6 +109,7 @@ class PracticeSessionServiceDeadlineTest {
     void beginOfAMockTestWithUnknownDurationFallsBackTo24Hours() {
         PracticeSession session = overview(PracticeSessionKind.MOCK_TEST);
         session.setMockTestId(77L);
+        session.setTimingMode(PracticeTimingMode.TIMED);
         when(mockTests.estimatedMinutesOf(77L)).thenReturn(null);
 
         service.begin(sessionId, new PracticeSessionActionRequest(0L), "begin-1", caller);

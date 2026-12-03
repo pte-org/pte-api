@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
-/** When a host or a proctor may still change attendance or identity state of a session. */
+/** When a host or a proctor may still change attendance or identity state of a session; a proctor only while it is OPEN. */
 @Component
 class AttendanceWindowPolicy {
 
@@ -26,18 +26,13 @@ class AttendanceWindowPolicy {
             }
             return;
         }
-        if (status != SessionStatus.SCHEDULED && status != SessionStatus.OPEN) {
+        if (status != SessionStatus.OPEN) {
             throw new AttendanceWindowClosedException(
                     AttendanceConstants.MSG_PROCTOR_STATUS.formatted(kind.proctorLabel()));
         }
-        Instant opensAt = session.getOpensAt();
         Instant closesAt = session.getClosesAt();
-        if (opensAt == null || closesAt == null) {
+        if (closesAt == null) {
             throw new AttendanceWindowClosedException(AttendanceConstants.MSG_TIMING_MISSING);
-        }
-        if (now.isBefore(opensAt.minus(AttendanceConstants.PROCTOR_LEAD_TIME))) {
-            throw new AttendanceWindowClosedException(
-                    AttendanceConstants.MSG_BEFORE_WINDOW.formatted(kind.windowLabel()));
         }
         if (!now.isBefore(closesAt)) {
             throw new AttendanceWindowClosedException(

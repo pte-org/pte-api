@@ -4,6 +4,7 @@ import com.pte.billing.BillingSettingsService;
 import com.pte.billing.internal.dto.request.application.SubmitApplicationRequest;
 import com.pte.billing.internal.exception.application.RequestedTaxCodeAlreadyUsedException;
 import com.pte.identity.IdentityService;
+import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TenancyService;
 import com.pte.tenancy.domain.Organization;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,9 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class TenantApplicationServiceTaxCodeTest {
 
+    private static final ApplicationProfile PROFILE = new ApplicationProfile("01", "Hà Nội", "001", "Ba Đình",
+            "24 Hoàng Hữ Nam", null);
+
     @Mock
     private TenancyService tenancyService;
     @Mock
@@ -37,35 +41,40 @@ class TenantApplicationServiceTaxCodeTest {
     @Mock
     private BillingSettingsService billingSettingsService;
 
+    @Mock
+    private ApplicationAnswerService applicationAnswerService;
+
     private TenantApplicationService service;
 
     @BeforeEach
     void setUp() {
         service = new TenantApplicationService(tenancyService, identityService, platformSettingService,
-                eventPublisher, null, billingSettingsService);
+                eventPublisher, null, billingSettingsService,
+                applicationAnswerService);
     }
 
     private SubmitApplicationRequest request(String taxCode) {
-        return new SubmitApplicationRequest("Acme School", "SCHOOL", "acme", "contact@acme.example", null, taxCode);
+        return new SubmitApplicationRequest("Acme School", "SCHOOL", "acme", "contact@acme.example", null, taxCode,
+                "01", "001", "24 Hoàng Hữ Nam", null);
     }
 
     @Test
     void aDashedSpellingOfAHeldTaxCodeIsRejected() {
         when(tenancyService.existsByTaxCode("0101234567")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(request("0101-234-567")))
+        assertThatThrownBy(() -> service.submit(request("0101-234-567"), PROFILE))
                 .isInstanceOf(RequestedTaxCodeAlreadyUsedException.class);
-        verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any());
+        verify(tenancyService, never()).submitApplication(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void theApplicationIsSavedWithTheNormalizedTaxCode() {
-        when(tenancyService.submitApplication(any(), any(), any(), any(), any(), any()))
+        when(tenancyService.submitApplication(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new Organization());
 
-        service.submit(request(" 0101 234.567 "));
+        service.submit(request(" 0101 234.567 "), PROFILE);
 
         verify(tenancyService).submitApplication("Acme School", "SCHOOL", "acme", "0101234567",
-                "contact@acme.example", null);
+                "contact@acme.example", null, PROFILE);
     }
 }

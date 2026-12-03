@@ -54,9 +54,9 @@ class PlatformSettingServiceTest {
             when(platformSettingRepository.findByKey(key)).thenReturn(Optional.of(setting(key, "0")));
             assertThat(service.getInteger(key)).isZero();
         }
-        when(platformSettingRepository.findByKey("question_generation_max_items_per_job"))
-                .thenReturn(Optional.of(setting("question_generation_max_items_per_job", "0")));
-        assertThatThrownBy(() -> service.getInteger("question_generation_max_items_per_job"))
+        when(platformSettingRepository.findByKey("question_generation_max_concurrent_jobs_per_batch"))
+                .thenReturn(Optional.of(setting("question_generation_max_concurrent_jobs_per_batch", "0")));
+        assertThatThrownBy(() -> service.getInteger("question_generation_max_concurrent_jobs_per_batch"))
                 .isInstanceOf(PlatformSettingInvalidException.class);
         when(platformSettingRepository.findByKey("question_generation_max_items_per_day"))
                 .thenReturn(Optional.of(setting("question_generation_max_items_per_day", "-1")));

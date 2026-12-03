@@ -9,6 +9,7 @@ import com.pte.billing.internal.dto.request.application.DirectOnboardRequest;
 import com.pte.billing.internal.dto.request.application.RejectApplicationRequest;
 import com.pte.billing.internal.dto.response.DirectOnboardResponse;
 import com.pte.billing.internal.dto.request.application.SubmitApplicationRequest;
+import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
 import com.pte.billing.internal.dto.response.TenantApplicationResponse;
 import com.pte.billing.internal.exception.application.ApplicationEmailAlreadyPendingException;
 import com.pte.billing.internal.exception.application.ApplicationNotPendingException;
@@ -25,6 +26,7 @@ import com.pte.shared.security.PlatformOperation;
 import com.pte.shared.security.PlatformOperationPolicy;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.constant.SharedConstants;
+import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TaxCode;
 import com.pte.tenancy.TenancyService;
 import com.pte.tenancy.domain.Organization;
@@ -52,12 +54,15 @@ public class TenantApplicationService {
     private final BillingSettingsService billingSettingsService;
     private final ApplicationEventPublisher eventPublisher;
     private final AuditLogService auditLogService;
+    private final ApplicationAnswerService applicationAnswerService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public TenantApplicationService(
             TenancyService tenancyService, IdentityService identityService,
             PlatformSettingService platformSettingService, ApplicationEventPublisher eventPublisher,
-            AuditLogService auditLogService, BillingSettingsService billingSettingsService) {
+            AuditLogService auditLogService, BillingSettingsService billingSettingsService,
+            ApplicationAnswerService applicationAnswerService) {
+        this.applicationAnswerService = applicationAnswerService;
         this.tenancyService = tenancyService;
         this.identityService = identityService;
         this.platformSettingService = platformSettingService;
@@ -67,10 +72,11 @@ public class TenantApplicationService {
     }
 
     /**
-     * Public, no auth — see class javadoc and {@code SecurityConfig.PUBLIC_PATHS}.
+     * Public, no auth — see class javadoc and {@code SecurityConfig.PUBLIC_PATHS}. The caller
+     * ({@link ApplicationSubmissionService}) has already validated the location and answers and built {@code profile}.
      */
     @Transactional
-    public void submit(SubmitApplicationRequest request) {
+    public void submit(SubmitApplicationRequest request, ApplicationProfile profile) {
         String organizationName = request.orgName().trim();
         if (tenancyService.existsByName(organizationName)) {
             throw new RequestedNameAlreadyUsedException();
@@ -88,7 +94,7 @@ public class TenantApplicationService {
         Organization saved;
         try {
             saved = tenancyService.submitApplication(organizationName, request.orgType(),
-                    request.requestedCode(), taxCode, request.contactEmail(), request.contactPhone());
+                    request.requestedCode(), taxCode, request.contactEmail(), request.contactPhone(), profile);
         } catch (DataIntegrityViolationException ex) {
             // A concurrent submission slipped past the checks above; the unique indexes are the final word.
             throw translateApprovalConflict(ex);
@@ -125,12 +131,13 @@ public class TenantApplicationService {
 
     /** A pending application carries the moment its review SLA runs out; reviewed ones have no deadline. */
     private TenantApplicationResponse withResponseDeadline(Organization application) {
+        List<ApplicationAnswerResponse> answers = applicationAnswerService.parse(application.getApplicationAnswers());
         if (!application.isPending() || application.getCreatedAt() == null) {
-            return TenantApplicationMapper.toResponse(application);
+            return TenantApplicationMapper.toResponse(application, null, answers);
         }
         Instant dueAt = application.getCreatedAt()
                 .plus(Duration.ofHours(billingSettingsService.getTenantApplicationResponseSlaHours()));
-        return TenantApplicationMapper.toResponse(application, dueAt);
+        return TenantApplicationMapper.toResponse(application, dueAt, answers);
     }
 
     /**

@@ -139,7 +139,12 @@ public final class ScoringConstants {
             "scoring.ai.practice-speech-vendor must be gateway or azure";
     /** Stored as the Describe Image fallback reason when the item has no picture reference at all. */
     public static final String DESCRIBE_IMAGE_NO_REFERENCE = "NO_IMAGE_REFERENCE";
-    public static final String PRACTICE_AUDIO_SCORER_DUPLICATE = "More than one practice audio scorer handles %s";
+    /** Shown to a practice student whose recording had no speech; no model is asked for feedback then. */
+    public static final String PRACTICE_NO_SPEECH_FEEDBACK_VI = "Hệ thống không nghe thấy giọng nói trong bản ghi. "
+            + "Hãy kiểm tra micro và nói rõ ràng ngay khi bắt đầu ghi âm.";
+    public static final String PRACTICE_NO_SPEECH_FEEDBACK_EN = "No speech was heard in the recording. Check your "
+            + "microphone and speak clearly as soon as recording starts.";
+    public static final String PRACTICE_FEEDBACK_INVALID = "The feedback model returned no usable feedback";
 
     private ScoringConstants() {
     }

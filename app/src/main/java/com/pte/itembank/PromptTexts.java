@@ -35,6 +35,16 @@ public interface PromptTexts {
     /** The prompt in use with its version, or empty when there is none. */
     Optional<ActivePrompt> active(String category, String key);
 
+    /**
+     * The prompt in use with its locked sections taken from {@code lockedSections} (matched by id) instead of the
+     * stored text, so a caller that owns those sections (the scorer's level descriptions of one rubric version) sends
+     * them as they apply to the call. Only sections the prompt's kind locks are replaced; the version stays the
+     * stored one. The default ignores {@code lockedSections}: an implementation without locked sections.
+     */
+    default Optional<ActivePrompt> active(String category, String key, List<PromptDocument.Section> lockedSections) {
+        return active(category, key);
+    }
+
     /** Stores the shipped prompt when none exists yet; a prompt that exists is never changed. */
     void seedIfMissing(String category, String key, String title, List<Part> parts);
 }

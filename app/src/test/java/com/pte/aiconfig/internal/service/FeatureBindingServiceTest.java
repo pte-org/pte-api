@@ -106,19 +106,24 @@ class FeatureBindingServiceTest {
     }
 
     @Test
-    void practiceSpeakingMixesAzureAndAnAudioModel() {
+    void practiceSpeakingIsHeardByAzureOnly() {
         UUID azure = provider(AiProviderKind.AZURE_SPEECH, 5);
+        UUID backupAzure = provider(AiProviderKind.AZURE_SPEECH, 7);
         UUID gateway = provider(AiProviderKind.OPENAI_COMPATIBLE, 6);
         when(bindings.findByFeature(AiFeature.PRACTICE_SCORING_AUDIO)).thenReturn(Optional.empty());
 
-        service.bind(AiFeature.PRACTICE_SCORING_AUDIO, new FeatureBindingRequest(gateway, "audio-model", azure, null),
-                ADMIN);
+        service.bind(AiFeature.PRACTICE_SCORING_AUDIO, new FeatureBindingRequest(azure, null, backupAzure, null), ADMIN);
 
         AiFeatureBinding binding = saved();
-        assertThat(binding.getProviderId()).isEqualTo(6L);
-        assertThat(binding.getModel()).isEqualTo("audio-model");
-        assertThat(binding.getBackupProviderId()).isEqualTo(5L);
-        assertThat(binding.getBackupModel()).isNull();
+        assertThat(binding.getProviderId()).isEqualTo(5L);
+        assertThat(binding.getBackupProviderId()).isEqualTo(7L);
+        // Models bound here did not hear audio and answered silence with the passage.
+        assertThatThrownBy(() -> service.bind(AiFeature.PRACTICE_SCORING_AUDIO,
+                new FeatureBindingRequest(gateway, "audio-model", azure, null), ADMIN))
+                .hasMessage("AI_PROVIDER_KIND_MISMATCH");
+        assertThatThrownBy(() -> service.bind(AiFeature.PRACTICE_SCORING_AUDIO,
+                new FeatureBindingRequest(azure, null, gateway, "audio-model"), ADMIN))
+                .hasMessage("AI_PROVIDER_KIND_MISMATCH");
     }
 
     @Test

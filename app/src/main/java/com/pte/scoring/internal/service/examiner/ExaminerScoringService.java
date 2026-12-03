@@ -15,6 +15,8 @@ import com.pte.scoring.dto.response.ExaminerAttemptDetailResponse;
 import com.pte.scoring.dto.response.ExaminerQueueResponse;
 import com.pte.scoring.dto.response.ExaminerReportsResponse;
 import com.pte.scoring.dto.response.ExaminerScoreSubmissionResponse;
+import com.pte.scoring.dto.response.ExaminerSessionQueueItemResponse;
+import com.pte.scoring.dto.response.ExaminerSessionQueueResponse;
 import com.pte.scoring.dto.response.ExaminerWorkspaceOverviewResponse;
 import com.pte.scoring.internal.constant.ExaminerScoringConstants;
 import com.pte.scoring.internal.repository.ExaminerWorkspaceReadRepository;
@@ -145,17 +147,15 @@ public class ExaminerScoringService {
             Instant fromDate, Instant toDate, Integer requestedPage, Integer requestedSize, CurrentUser caller) {
         CurrentUser examiner = requireActiveExaminer(caller);
         ExaminerQueueStatus status = parseStatus(requestedStatus);
-        int page = requestedPage == null || requestedPage < 0 ? 0 : requestedPage;
-        int size = requestedSize == null || requestedSize <= 0 ? DEFAULT_PAGE_SIZE
-                : Math.min(requestedSize, MAX_PAGE_SIZE);
+        PageRequest pageRequest = pageRequest(requestedPage, requestedSize);
         Page<com.pte.scoring.dto.response.ExaminerQueueItemResponse> result;
         if (readRepository != null) {
             result = readRepository.findQueue(
                     examiner.tenantId(), examiner.userId(), sessionPublicId, status.name(), search, sort,
-                    fromDate, toDate, PageRequest.of(page, size));
+                    fromDate, toDate, pageRequest);
         } else {
             result = workQueueRepository.findQueue(
-                    examiner.tenantId(), examiner.userId(), sessionPublicId, status.name(), PageRequest.of(page, size));
+                    examiner.tenantId(), examiner.userId(), sessionPublicId, status.name(), pageRequest);
         }
         Map<UUID, String> names = sessionNames.namesOf(result.getContent().stream()
                 .map(com.pte.scoring.dto.response.ExaminerQueueItemResponse::sessionPublicId).toList(),
@@ -172,6 +172,19 @@ public class ExaminerScoringService {
         return listWork(requestedStatus, sessionPublicId, null, null, requestedPage, requestedSize, caller);
     }
 
+    /** The queue with one entry per exam session; the attempts of a session are then listed with {@code listWork}. */
+    @Transactional(readOnly = true)
+    public ExaminerSessionQueueResponse listSessionWork(String requestedStatus, String search, String sort,
+            Instant fromDate, Instant toDate, Integer requestedPage, Integer requestedSize, CurrentUser caller) {
+        CurrentUser examiner = requireActiveExaminer(caller);
+        ExaminerQueueStatus status = parseStatus(requestedStatus);
+        Page<ExaminerSessionQueueItemResponse> result = readRepository.findSessionQueue(
+                examiner.tenantId(), examiner.userId(), status.name(), search, sort, fromDate, toDate,
+                pageRequest(requestedPage, requestedSize));
+        return new ExaminerSessionQueueResponse(result.getContent(),
+                result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+    }
+
     @Transactional(readOnly = true)
     public ExaminerAttemptDetailResponse getAttempt(UUID sessionPublicId, UUID attemptPublicId, CurrentUser caller) {
         CurrentUser examiner = requireActiveExaminer(caller);
@@ -183,6 +196,13 @@ public class ExaminerScoringService {
             CurrentUser caller) {
         CurrentUser examiner = requireActiveExaminer(caller);
         return scoreSubmitter.submit(answerPublicId, request, examiner);
+    }
+
+    private static PageRequest pageRequest(Integer requestedPage, Integer requestedSize) {
+        int page = requestedPage == null || requestedPage < 0 ? 0 : requestedPage;
+        int size = requestedSize == null || requestedSize <= 0 ? DEFAULT_PAGE_SIZE
+                : Math.min(requestedSize, MAX_PAGE_SIZE);
+        return PageRequest.of(page, size);
     }
 
     private ExaminerQueueStatus parseStatus(String requestedStatus) {

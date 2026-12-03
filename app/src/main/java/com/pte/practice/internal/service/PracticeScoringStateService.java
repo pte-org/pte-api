@@ -13,6 +13,7 @@ import com.pte.practice.internal.messaging.PracticeScoringDispatcher;
 import com.pte.practice.internal.messaging.PracticeScoringJob;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.service.response.PracticeFeedbackReader;
+import com.pte.practice.internal.service.response.PracticeAnswerKeyReader;
 import com.pte.practice.internal.service.response.PracticeOptionVerdictReader;
 import com.pte.practice.internal.service.response.PracticeScoringLimits;
 import com.pte.scoring.CriteriaScores;
@@ -207,7 +208,8 @@ public class PracticeScoringStateService {
                 maximaOf(criteria, item.getTaskCode()),
                 item.getStatus() == PracticeResponseStatus.ANSWERED ? item.getPromptText() : null,
                 scored ? PracticeFeedbackReader.read(jsonMapper, item.getAiDetailJson()) : null,
-                scored ? PracticeOptionVerdictReader.read(jsonMapper, item) : null);
+                scored ? PracticeOptionVerdictReader.read(jsonMapper, item) : null,
+                scored ? PracticeAnswerKeyReader.read(jsonMapper, item) : null);
     }
 
     /** Only Pearson trait scores have a maximum to show; older 0-100 results stay raw numbers. */

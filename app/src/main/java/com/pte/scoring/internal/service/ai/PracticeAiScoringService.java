@@ -27,7 +27,7 @@ import com.pte.scoring.internal.vendor.SpeechScoringClient;
 import com.pte.shared.ai.AiCapability;
 import com.pte.shared.ai.AiCapabilityGate;
 import com.pte.scoring.internal.vendor.PracticeScoringScope;
-import com.pte.scoring.internal.vendor.audioscoring.PracticeAudioScorer;
+import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -52,9 +52,10 @@ import java.util.Map;
  * registered, otherwise the generic speech or essay client, always inside one
  * {@link AiJobBudget}. A rubric-scored task type is scored with the ACTIVE
  * rubric version (practice has no exam definition to pin one) and only by its
- * task-specific scorer, never by a generic client. Practice speaking is heard by
- * the scoring model itself ({@link PracticeAudioScorer}) unless
- * {@code scoring.ai.practice-speech-vendor=azure}. It has no persistence or
+ * task-specific scorer, never by a generic client. Practice speaking is scored as
+ * in the exam (Azure hears it; {@link PracticeSpeechRouter} picks the connections),
+ * and an answer whose scorer wrote no feedback gets it from
+ * {@link PracticeFeedbackWriter}. It has no persistence or
  * attempt side effects; Practice owns the result snapshot and the dispatch
  * bookkeeping. Keep the two in step.
  */
@@ -66,7 +67,7 @@ public class PracticeAiScoringService {
     private static final String OBJECTIVE_VERSION = "objective-scoring-v1";
 
     private final Map<String, AiAnswerScorer> scorersByTaskType;
-    private final Map<String, PracticeAudioScorer> audioScorersByTaskType;
+    private final PracticeFeedbackWriter feedbackWriter;
     private final SpeechScoringClient speechScoringClient;
     private final EssayScoringClient essayScoringClient;
     private final ObjectiveScoringService objectiveScoringService;
@@ -78,30 +79,30 @@ public class PracticeAiScoringService {
 
     @Autowired
     public PracticeAiScoringService(ObjectProvider<AiAnswerScorer> scorers,
-            ObjectProvider<PracticeAudioScorer> audioScorers, SpeechScoringClient speechScoringClient,
+            ObjectProvider<PracticeFeedbackWriter> feedbackWriter, SpeechScoringClient speechScoringClient,
             EssayScoringClient essayScoringClient, ObjectiveScoringService objectiveScoringService, Clock clock,
             AiProviderProperties properties, RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate,
             PracticeSpeechRouter speechRouter) {
-        this(scorers.orderedStream().toList(), audioScorers.orderedStream().toList(), speechScoringClient,
+        this(scorers.orderedStream().toList(), feedbackWriter.getIfAvailable(), speechScoringClient,
                 essayScoringClient, objectiveScoringService, clock, properties, rubricResolver, aiCapabilityGate,
                 speechRouter);
     }
 
-    /** Test seam with nothing bound to practice speaking: the practice scoring model hears every answer it can. */
-    PracticeAiScoringService(List<AiAnswerScorer> scorers, List<PracticeAudioScorer> audioScorers,
+    /** Test seam with nothing bound to practice speaking: Azure hears it, the practice text model reads it. */
+    PracticeAiScoringService(List<AiAnswerScorer> scorers, PracticeFeedbackWriter feedbackWriter,
             SpeechScoringClient speechScoringClient, EssayScoringClient essayScoringClient,
             ObjectiveScoringService objectiveScoringService, Clock clock, AiProviderProperties properties,
             RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
-        this(scorers, audioScorers, speechScoringClient, essayScoringClient, objectiveScoringService, clock,
+        this(scorers, feedbackWriter, speechScoringClient, essayScoringClient, objectiveScoringService, clock,
                 properties, rubricResolver, aiCapabilityGate, PracticeSpeechRouter.unbound());
     }
 
-    PracticeAiScoringService(List<AiAnswerScorer> scorers, List<PracticeAudioScorer> audioScorers,
+    PracticeAiScoringService(List<AiAnswerScorer> scorers, PracticeFeedbackWriter feedbackWriter,
             SpeechScoringClient speechScoringClient, EssayScoringClient essayScoringClient,
             ObjectiveScoringService objectiveScoringService, Clock clock, AiProviderProperties properties,
             RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate, PracticeSpeechRouter speechRouter) {
         this.scorersByTaskType = byTaskType(scorers);
-        this.audioScorersByTaskType = audioByTaskType(audioScorers);
+        this.feedbackWriter = feedbackWriter;
         this.speechScoringClient = speechScoringClient;
         this.essayScoringClient = essayScoringClient;
         this.objectiveScoringService = objectiveScoringService;
@@ -171,7 +172,9 @@ public class PracticeAiScoringService {
                     Duration.ofMillis(properties.getJobBudgetMs()),
                     () -> PracticeScoringScope.run(() -> callVendor(route, aiRequest))));
         } catch (AiProviderException exception) {
-            log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getReason());
+            // The message says which check failed (no JSON, a field out of range...); it never quotes the reply.
+            log.warn("Practice AI scoring failed for task {}: {} ({})", taskType, exception.getReason(),
+                    exception.getMessage());
             throw new PracticeScoringException(PracticeFailureMapping.failureOf(exception.getReason()), exception);
         } catch (RuntimeException exception) {
             log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getClass().getSimpleName());
@@ -187,14 +190,20 @@ public class PracticeAiScoringService {
                 hash, result.feedback(), result.rubricVersionPublicId());
     }
 
-    /** Speaking goes to whoever the admin bound to practice speaking (Azure or an audio model), with its backup. */
+    /** Speaking runs on the connections bound to practice speaking, with their backup; feedback is always added. */
     private AiScoreResult callVendor(PracticeScoringRoute route, AiScoringRequest request) {
         if (route != PracticeScoringRoute.AI_SPEECH) {
             return byScorers(route, request);
         }
-        PracticeAudioScorer audioScorer = audioScorersByTaskType.get(request.taskType());
-        return speechRouter.score(audioScorer == null ? null : () -> audioScorer.score(withActiveRubric(request)),
-                () -> byScorers(route, request));
+        return speechRouter.score(() -> withFeedback(request, byScorers(route, request)));
+    }
+
+    /** The answer's feedback, written from the transcript when its scorer wrote none; scores never change. */
+    private AiScoreResult withFeedback(AiScoringRequest request, AiScoreResult scored) {
+        if (feedbackWriter == null || !ScoringConstants.RUBRIC_SCORED_TASK_TYPES.contains(request.taskType())) {
+            return scored;
+        }
+        return feedbackWriter.complete(withActiveRubric(request), scored);
     }
 
     private AiScoreResult byScorers(PracticeScoringRoute route, AiScoringRequest request) {
@@ -255,19 +264,6 @@ public class PracticeAiScoringService {
             for (String taskType : scorer.taskTypes()) {
                 if (table.putIfAbsent(normalize(taskType), scorer) != null) {
                     throw new IllegalStateException("Duplicate practice AI scorer for " + normalize(taskType));
-                }
-            }
-        }
-        return Map.copyOf(table);
-    }
-
-    private static Map<String, PracticeAudioScorer> audioByTaskType(List<PracticeAudioScorer> scorers) {
-        Map<String, PracticeAudioScorer> table = new HashMap<>();
-        for (PracticeAudioScorer scorer : scorers) {
-            for (String taskType : scorer.taskTypes()) {
-                if (table.putIfAbsent(normalize(taskType), scorer) != null) {
-                    throw new IllegalStateException(
-                            ScoringConstants.PRACTICE_AUDIO_SCORER_DUPLICATE.formatted(normalize(taskType)));
                 }
             }
         }

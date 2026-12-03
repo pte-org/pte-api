@@ -1,10 +1,12 @@
 package com.pte.itembank.internal.generation.prompt;
 
+import com.pte.itembank.PromptDocument;
 import com.pte.itembank.PromptDocument.Block;
 import com.pte.itembank.PromptTexts;
 import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.domain.AiPromptStatus;
 import com.pte.itembank.internal.generation.domain.AiPromptVersion;
+import com.pte.itembank.internal.generation.prompt.version.PromptLocks;
 import com.pte.itembank.internal.generation.repository.AiPromptVersionRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,35 @@ public class PromptTextsService implements PromptTexts {
                         AiPromptStatus.ACTIVE))
                 .map(version -> new ActivePrompt(PromptTextAssembler.assembleWithoutTitle(
                         codec.read(version.getContent())), version.getVersionNo(), version.getPublicId()));
+    }
+
+    @Override
+    public Optional<ActivePrompt> active(String category, String key, List<PromptDocument.Section> lockedSections) {
+        Optional<AiPromptKind> kind = kindOf(category);
+        if (kind.isEmpty()) {
+            return Optional.empty();
+        }
+        List<String> locked = PromptLocks.lockedSectionIds(kind.get(), key);
+        return versions.findByKindAndPromptKeyAndStatus(kind.get(), key, AiPromptStatus.ACTIVE).map(version -> {
+            PromptContent stored = codec.read(version.getContent());
+            List<PromptContent.Section> sections = stored.sections().stream()
+                    .map(section -> replaced(section, locked, lockedSections)).toList();
+            PromptContent sent = new PromptContent(stored.title(), stored.intro(), sections);
+            return new ActivePrompt(PromptTextAssembler.assembleWithoutTitle(sent), version.getVersionNo(),
+                    version.getPublicId());
+        });
+    }
+
+    /** A locked section takes the caller's blocks, written as the seeder writes them; its stored title stays. */
+    private static PromptContent.Section replaced(PromptContent.Section section, List<String> locked,
+                                                  List<PromptDocument.Section> lockedSections) {
+        if (!locked.contains(section.id())) {
+            return section;
+        }
+        return lockedSections.stream().filter(candidate -> candidate.id().equals(section.id())).findFirst()
+                .map(PromptSeeder::sentToModel)
+                .map(model -> new PromptContent.Section(section.id(), section.title(), model.blocks()))
+                .orElse(section);
     }
 
     @Override

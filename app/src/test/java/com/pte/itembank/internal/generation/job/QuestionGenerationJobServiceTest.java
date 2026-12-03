@@ -4,6 +4,7 @@ import com.pte.billing.BillingSettingsService;
 import com.pte.itembank.internal.generation.config.GenerationLimits;
 import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
+import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.domain.ItemStage;
 import com.pte.itembank.internal.generation.domain.JobStatus;
 import com.pte.itembank.internal.generation.domain.QuestionGenerationJob;
@@ -161,12 +162,11 @@ class QuestionGenerationJobServiceTest {
     }
 
     @Test
-    void theCountMustBeBetweenOneAndTheConfiguredMaximum() {
-        properties.getLimits().setMaxItemsPerJob(5);
-
+    void theCountMustBeBetweenOneAndTheStandaloneJobMaximum() {
         assertThatThrownBy(() -> service.submit(request(0), admin))
                 .isInstanceOf(GenerationRequestInvalidException.class);
-        assertThatThrownBy(() -> service.submit(request(6), admin))
+        assertThatThrownBy(() -> service.submit(
+                request(QuestionGenerationConstants.MAX_ITEMS_PER_JOB_HARD_LIMIT + 1), admin))
                 .isInstanceOf(GenerationRequestInvalidException.class);
         verify(jobs, never()).saveAndFlush(any());
     }

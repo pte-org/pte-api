@@ -300,7 +300,7 @@ class AttendanceCommandServiceTest {
     }
 
     @Test
-    void proctorBeforeTheLeadWindow_isRejected() {
+    void proctorBeforeTheSessionOpens_isRejected() {
         session.setOpensAt(NOW.plusSeconds(3600));
         session.setClosesAt(NOW.plusSeconds(7200));
         session.setStatus(SessionStatus.SCHEDULED);
@@ -312,7 +312,7 @@ class AttendanceCommandServiceTest {
         assertThatThrownBy(() -> service.recordAttendance(sessionPublicId, studentPublicId,
                 request(AttendanceStatus.PRESENT, 0L, null), proctor, false))
                 .isInstanceOf(AttendanceWindowClosedException.class)
-                .satisfies(ex -> assertThat(((DomainException) ex).getUserMessage()).isEqualTo("Attendance recording is not permitted before 30 minutes prior to session opening"));
+                .satisfies(ex -> assertThat(((DomainException) ex).getUserMessage()).isEqualTo("Proctor attendance recording is only allowed once the session is open"));
     }
 
     @Test

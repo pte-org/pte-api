@@ -70,7 +70,7 @@ public class JobLeaseService {
         if (jobs.countLiveLeases(now) >= limits.maxConcurrentJobs()) {
             return Optional.empty();
         }
-        List<Long> queued = jobs.findNextQueued();
+        List<Long> queued = jobs.findNextQueued(now);
         if (queued.isEmpty()) {
             return Optional.empty();
         }

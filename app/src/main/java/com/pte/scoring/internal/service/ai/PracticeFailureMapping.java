@@ -14,8 +14,9 @@ final class PracticeFailureMapping {
             case PROVIDER_RATE_LIMITED, PROVIDER_UNAVAILABLE, PROVIDER_NETWORK_ERROR ->
                     PracticeScoringFailure.PROVIDER_UNAVAILABLE;
             case PROVIDER_TIMEOUT -> PracticeScoringFailure.BUDGET_EXCEEDED;
-            case PROVIDER_AUTH_FAILED, PROVIDER_BAD_REQUEST, PROVIDER_RESPONSE_INVALID,
-                    PROVIDER_CONTENT_BLOCKED -> PracticeScoringFailure.PROVIDER_REJECTED;
+            case PROVIDER_RESPONSE_INVALID -> PracticeScoringFailure.PROVIDER_RESPONSE_INVALID;
+            case PROVIDER_AUTH_FAILED, PROVIDER_BAD_REQUEST, PROVIDER_CONTENT_BLOCKED ->
+                    PracticeScoringFailure.PROVIDER_REJECTED;
             case AUDIO_UNSUPPORTED, AUDIO_TOO_LONG -> PracticeScoringFailure.INVALID_PAYLOAD;
             case AI_DISABLED -> PracticeScoringFailure.AI_DISABLED;
             case INTERNAL_ERROR -> PracticeScoringFailure.INTERNAL;

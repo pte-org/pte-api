@@ -27,7 +27,7 @@ public class PracticeRubricService {
         return rubric.task().traits().stream()
                 .map(trait -> new PracticeRubricResponse.Trait(trait.key(), trait.displayNameVi(),
                         trait.displayNameEn(), trait.scale().isPerWord() ? null : rubric.maxOf(trait, null),
-                        trait.levels().stream()
+                        rubric.levelsOf(trait).stream()
                                 .map(level -> new PracticeRubricResponse.Level(level.level(), level.text()))
                                 .toList()))
                 .toList();

@@ -2,6 +2,7 @@ package com.pte.scoring.internal.repository;
 
 import com.pte.scoring.domain.GradingAssignment;
 import com.pte.scoring.dto.response.ExaminerQueueItemResponse;
+import com.pte.scoring.dto.response.ExaminerSessionQueueItemResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -72,6 +73,68 @@ class ExaminerWorkspaceReadRepositoryTest {
                 .containsExactly(1, 2, 3);
         assertThat(result.getContent()).extracting(ExaminerQueueItemResponse::savedAnswerCount)
                 .containsExactly(0L, 0L, 0L);
+    }
+
+    @Test
+    void sessionQueueGroupsTheExaminersAssignmentsByExamSession() {
+        UUID tenantId = UUID.randomUUID();
+        UUID examinerId = UUID.randomUUID();
+        UUID older = UUID.randomUUID();
+        UUID newer = UUID.randomUUID();
+        Instant base = Instant.parse("2026-10-01T00:00:00Z");
+        assign(tenantId, older, examinerId, base);
+        assign(tenantId, older, examinerId, base.plusSeconds(60));
+        assign(tenantId, newer, examinerId, base.plusSeconds(120));
+        assign(tenantId, older, UUID.randomUUID(), base.plusSeconds(30));
+        entityManager.flush();
+
+        Page<ExaminerSessionQueueItemResponse> result = readRepository.findSessionQueue(
+                tenantId, examinerId, "ALL", null, "ASSIGNED_ASC", null, null, PageRequest.of(0, 20));
+
+        assertThat(result.getTotalElements()).isEqualTo(2);
+        assertThat(result.getContent()).extracting(ExaminerSessionQueueItemResponse::sessionPublicId)
+                .containsExactly(older, newer);
+        assertThat(result.getContent()).extracting(ExaminerSessionQueueItemResponse::attemptCount)
+                .containsExactly(2L, 1L);
+        assertThat(result.getContent()).extracting(ExaminerSessionQueueItemResponse::pendingAttemptCount)
+                .containsExactly(2L, 1L);
+        assertThat(result.getContent()).extracting(ExaminerSessionQueueItemResponse::assignedAt)
+                .containsExactly(base, base.plusSeconds(120));
+    }
+
+    @Test
+    void sessionQueuePagesSessionsAndPutsTheNewestFirstByDefault() {
+        UUID tenantId = UUID.randomUUID();
+        UUID examinerId = UUID.randomUUID();
+        UUID older = UUID.randomUUID();
+        UUID newer = UUID.randomUUID();
+        Instant base = Instant.parse("2026-10-01T00:00:00Z");
+        assign(tenantId, older, examinerId, base);
+        assign(tenantId, older, examinerId, base.plusSeconds(60));
+        assign(tenantId, newer, examinerId, base.plusSeconds(120));
+        entityManager.flush();
+
+        Page<ExaminerSessionQueueItemResponse> second = readRepository.findSessionQueue(
+                tenantId, examinerId, "PENDING", null, null, null, null, PageRequest.of(1, 1));
+
+        assertThat(second.getTotalElements()).isEqualTo(2);
+        assertThat(second.getContent()).extracting(ExaminerSessionQueueItemResponse::sessionPublicId)
+                .containsExactly(older);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"IN_PROGRESS", "COMPLETED"})
+    void sessionQueueDropsSessionsWithoutAnAssignmentInTheStatus(String status) {
+        UUID tenantId = UUID.randomUUID();
+        UUID examinerId = UUID.randomUUID();
+        assign(tenantId, UUID.randomUUID(), examinerId, Instant.parse("2026-10-01T00:00:00Z"));
+        entityManager.flush();
+
+        Page<ExaminerSessionQueueItemResponse> result = readRepository.findSessionQueue(
+                tenantId, examinerId, status, "no-such-session", null, null, null, PageRequest.of(0, 20));
+
+        assertThat(result.getTotalElements()).isZero();
+        assertThat(result.getContent()).isEmpty();
     }
 
     private UUID assign(UUID tenantId, UUID sessionId, UUID examinerId, Instant assignedAt) {

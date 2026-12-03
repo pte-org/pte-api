@@ -236,10 +236,22 @@ class GenerationRepositoryQueriesTest {
         QuestionGenerationJob second = queuedJob(99L, 1);
         QuestionGenerationJob standalone = queuedJob(null, null);
 
-        assertThat(jobs.findNextQueued()).containsExactly(standalone.getId());
+        assertThat(jobs.findNextQueued(NOW)).containsExactly(standalone.getId());
         jobs.cancelQueued(standalone.getPublicId(), NOW);
-        assertThat(jobs.findNextQueued()).containsExactly(first.getId());
+        assertThat(jobs.findNextQueued(NOW)).containsExactly(first.getId());
         assertThat(jobs.findBatchIdById(second.getId())).containsExactly(99L);
+    }
+
+    @Test
+    void theNextQueuedChildBelongsToTheBatchHoldingTheFewestLiveLeases() {
+        QuestionGenerationJob busy = queuedJob(98L, 0);
+        queuedJob(98L, 1);
+        QuestionGenerationJob idle = queuedJob(97L, 2);
+        jobs.markRunning(busy.getId(), "worker-a", LEASE, NOW);
+
+        assertThat(jobs.findNextQueued(NOW)).containsExactly(idle.getId());
+        // Once the lease has run out, the busy batch counts as idle again and its older child comes first.
+        assertThat(jobs.findNextQueued(LEASE.plusSeconds(1))).doesNotContain(idle.getId());
     }
 
     @Test

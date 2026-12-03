@@ -85,6 +85,7 @@ public final class QuestionGenerationConstants {
     public static final String CONFIG_LLM_MODEL_REQUIRED =
             "itembank.generation.llm generator and reviewer models are required.";
 
+    /** Questions one standalone job may ask for; batch children are sized by the batch's parallel runs instead. */
     public static final int MAX_ITEMS_PER_JOB_HARD_LIMIT = 10;
     /** A batch size or daily limit of exactly 0 means unlimited. */
     public static final int UNLIMITED = 0;
