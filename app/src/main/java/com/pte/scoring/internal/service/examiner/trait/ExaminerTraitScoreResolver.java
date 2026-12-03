@@ -87,7 +87,7 @@ public class ExaminerTraitScoreResolver {
             var traits = value.rubric().task().traits().stream().map(trait -> new ExaminerRubricResponse.Trait(trait.key(),
                     trait.displayNameVi(), trait.displayNameEn(), value.rubric().maxOf(trait, words), trait.source().name(),
                     !RubricTraits.FORM.equals(trait.key()), trait.source() == TraitSource.AZURE,
-                    trait.levels().stream().map(level -> new ExaminerRubricResponse.Level(level.level(), level.text())).toList())).toList();
+                    value.rubric().levelsOf(trait).stream().map(level -> new ExaminerRubricResponse.Level(level.level(), level.text())).toList())).toList();
             result.put(answer.getAnswerPublicId(), new ExaminerRubricResponse(value.versionPublicId(), answer.getTaskType(), traits,
                     form == null ? Map.of() : Map.of(RubricTraits.FORM, form)));
         }

@@ -77,14 +77,14 @@ class BindingAssemblerTest {
     }
 
     @Test
-    void practiceSpeakingTakesAzureOrAModelAndBacksUpAcrossKinds() {
+    void practiceSpeakingTakesAzureOnly() {
         Map<AiFeature, SlotSpec> slots = slots();
-        slots.put(AiFeature.PRACTICE_SCORING_AUDIO, new SlotSpec("Capstone", "audio-model").withBackup("Azure", null));
+        slots.put(AiFeature.PRACTICE_SCORING_AUDIO, new SlotSpec("Azure", null));
+        assertThat(BindingAssembler.assemble(providers(), slots, 1).get(AiFeature.PRACTICE_SCORING_AUDIO).primary()
+                .kind()).isEqualTo(AiProviderKind.AZURE_SPEECH);
 
-        AiBinding practice = BindingAssembler.assemble(providers(), slots, 1).get(AiFeature.PRACTICE_SCORING_AUDIO);
-
-        assertThat(practice.primary().kind()).isEqualTo(AiProviderKind.OPENAI_COMPATIBLE);
-        assertThat(practice.backup().kind()).isEqualTo(AiProviderKind.AZURE_SPEECH);
+        slots.put(AiFeature.PRACTICE_SCORING_AUDIO, new SlotSpec("Capstone", "audio-model"));
+        assertThat(BindingAssembler.assemble(providers(), slots, 1)).doesNotContainKey(AiFeature.PRACTICE_SCORING_AUDIO);
     }
 
     @Test

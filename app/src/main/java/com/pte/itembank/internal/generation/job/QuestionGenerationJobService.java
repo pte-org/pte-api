@@ -153,7 +153,7 @@ public class QuestionGenerationJobService {
     }
 
     private void checkCount(int count) {
-        if (count < 1 || count > limits.maxItemsPerJob()) {
+        if (count < 1 || count > QuestionGenerationConstants.MAX_ITEMS_PER_JOB_HARD_LIMIT) {
             throw invalid(QuestionGenerationConstants.GENERATION_COUNT_OUT_OF_RANGE,
                     QuestionGenerationConstants.GENERATION_COUNT_OUT_OF_RANGE_MESSAGE);
         }

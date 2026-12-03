@@ -110,6 +110,7 @@ public class PlatformSettingService {
         }
 
         GenerationDailyLimitRule.check(valuesByKey, this::loadValue);
+        GenerationConcurrencyRule.check(valuesByKey, this::loadValue);
 
         List<PlatformSetting> changedSettings = new ArrayList<>();
         Map<String, String> previousValues = new LinkedHashMap<>();

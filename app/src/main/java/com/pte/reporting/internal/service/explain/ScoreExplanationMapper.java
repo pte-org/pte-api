@@ -104,7 +104,8 @@ final class ScoreExplanationMapper {
         return new Skills(skills, overall);
     }
 
-    private static SkillExplanationResponse fromSkillTrace(String name, SkillTrace trace) {
+    /** A skill or Overall chain as the response carries it; shared with the vendor score simulation. */
+    static SkillExplanationResponse fromSkillTrace(String name, SkillTrace trace) {
         List<SkillTermResponse> terms = trace.terms().stream().map(term -> new SkillTermResponse(term.taskType(),
                 term.weight(), term.average(), term.contribution(), term.excluded())).toList();
         return new SkillExplanationResponse(name, trace.score(), trace.sufficientData(), trace.weightedSum(),

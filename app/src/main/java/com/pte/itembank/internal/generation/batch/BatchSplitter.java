@@ -1,6 +1,5 @@
 package com.pte.itembank.internal.generation.batch;
 
-import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.domain.BatchRow;
 
 import java.util.ArrayList;
@@ -9,8 +8,9 @@ import java.util.List;
 
 /**
  * Splits batch rows into child jobs. Pure: no Spring, no database. A row's questions are spread over its topics as
- * evenly as possible (25 over three topics → 9/8/8), then each topic group is cut into jobs of at most
- * {@code perJob} questions. Run order ({@code seq}) is continuous across rows, in row order.
+ * evenly as possible (25 over three topics → 9/8/8), then each topic group is cut into as many even jobs as the batch
+ * runs at once, so the group fills every parallel run (60 over 3 runs → 20/20/20; 10 → 4/3/3; 2 → 1/1). Run order
+ * ({@code seq}) is continuous across rows, in row order.
  */
 public final class BatchSplitter {
 
@@ -21,27 +21,28 @@ public final class BatchSplitter {
     private BatchSplitter() {
     }
 
-    /**
-     * @param perJobSetting the configured items per job; clamped to the V34 CHECK (1..10) of {@code requested_count}
-     */
-    public static List<ChildPlan> split(List<BatchRow> rows, int perJobSetting) {
-        int perJob = Math.max(1, Math.min(perJobSetting, QuestionGenerationConstants.MAX_ITEMS_PER_JOB_HARD_LIMIT));
+    /** @param parallelRuns the jobs of one batch that run at once; below 1 counts as 1 */
+    public static List<ChildPlan> split(List<BatchRow> rows, int parallelRuns) {
+        int lanes = Math.max(1, parallelRuns);
         List<ChildPlan> children = new ArrayList<>();
         for (int rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
             BatchRow row = rows.get(rowIndex);
             List<String> topics = row.topicHints().isEmpty()
                     ? Collections.singletonList(null) : row.topicHints();
-            int base = row.count() / topics.size();
-            int extra = row.count() % topics.size();
             for (int topic = 0; topic < topics.size(); topic++) {
-                int remaining = base + (topic < extra ? 1 : 0);
-                while (remaining > 0) {
-                    int size = Math.min(perJob, remaining);
-                    children.add(new ChildPlan(rowIndex, children.size(), topics.get(topic), size));
-                    remaining -= size;
+                int groupCount = evenShare(row.count(), topics.size(), topic);
+                int parts = Math.min(groupCount, lanes);
+                for (int part = 0; part < parts; part++) {
+                    children.add(new ChildPlan(rowIndex, children.size(), topics.get(topic),
+                            evenShare(groupCount, parts, part)));
                 }
             }
         }
         return children;
+    }
+
+    /** The {@code index}-th of {@code parts} near-equal shares of {@code total}; the first ones take the remainder. */
+    private static int evenShare(int total, int parts, int index) {
+        return total / parts + (index < total % parts ? 1 : 0);
     }
 }

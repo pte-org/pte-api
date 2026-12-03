@@ -19,6 +19,11 @@ public final class SessionConstants {
     public static final String EXAMINER_ASSIGNMENT_REQUIRES_CLOSED_SESSION_MESSAGE =
             "Close the exam session before assigning examiners.";
 
+    public static final String AI_SCORING_REQUIRES_CLOSED_SESSION =
+            "AI_SCORING_SESSION_NOT_CLOSED";
+    public static final String AI_SCORING_REQUIRES_CLOSED_SESSION_MESSAGE =
+            "Close the exam session before starting AI scoring.";
+
     public static final String SESSION_NOT_FOUND = "SESSION_NOT_FOUND";
     public static final String ALREADY_ENROLLED = "ALREADY_ENROLLED";
     public static final String ALREADY_ASSIGNED = "ALREADY_ASSIGNED";

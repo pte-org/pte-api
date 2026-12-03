@@ -2,6 +2,7 @@ package com.pte.scoring.rubric;
 
 import com.pte.scoring.internal.constant.RubricConstants;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -18,6 +19,7 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
         }
         validateFormBands(task, parameters);
         validateGateKeys(task, parameters);
+        validateLevelTexts(task, parameters);
     }
 
     public FormRule effectiveFormRule() {
@@ -30,14 +32,49 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
 
     /**
      * A trait's maximum for one answer: Form's is the highest band of the effective Form rule (so edited bands stay
-     * consistent), a per-word trait's is the prompt's word count, any other trait's is its fixed Pearson scale.
+     * consistent), a per-word trait's is the prompt's word count, any other trait's is its scale in this version
+     * ({@link LevelRules#scaleOf}; the Pearson scale unless the version changed the number of levels).
      */
     public int maxOf(TraitDefinition trait, Integer wordCount) {
         FormRule formRule = effectiveFormRule();
         if (RubricTraits.FORM.equals(trait.key()) && formRule != null) {
             return formRule.maxBand();
         }
-        return trait.scale().maxFor(wordCount);
+        return LevelRules.scaleOf(task, parameters, trait).maxFor(wordCount);
+    }
+
+    /** The trait's level descriptions in this version: its own texts when it changed them, else the catalog's. */
+    public List<LevelDescriptor> levelsOf(TraitDefinition trait) {
+        List<String> texts = parameters.levelTexts().get(trait.key());
+        if (texts == null) {
+            return trait.levels();
+        }
+        List<LevelDescriptor> levels = new ArrayList<>();
+        for (int level = 0; level < texts.size(); level++) {
+            levels.add(new LevelDescriptor(level, texts.get(level)));
+        }
+        return List.copyOf(levels);
+    }
+
+    /**
+     * The task as the version describes it, for every reader that builds a prompt, a schema or a screen: each trait
+     * with its scale and level texts in this version. Equal to {@link #task()} for a version that changed none.
+     */
+    public TaskRubric effectiveTask() {
+        if (parameters.levelTexts().isEmpty() && parameters.levelThresholds().isEmpty()) {
+            return task;
+        }
+        List<TraitDefinition> traits = task.traits().stream()
+                .map(trait -> new TraitDefinition(trait.key(), trait.displayNameVi(), trait.displayNameEn(),
+                        LevelRules.scaleOf(task, parameters, trait), levelsOf(trait), trait.source()))
+                .toList();
+        return new TaskRubric(task.taskType(), task.skills(), traits, task.gateTraits(), task.formRule(),
+                task.objectiveRule());
+    }
+
+    /** The trait's thresholds of levels 1..N in this version; empty means the scorer's default thresholds. */
+    public List<Integer> thresholdsOf(String traitKey) {
+        return parameters.levelThresholds().getOrDefault(traitKey, List.of());
     }
 
     public int weightOf(String traitKey) {
@@ -79,6 +116,19 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
                 throw invalidBands();
             }
         }
+    }
+
+    /** A trait's own texts must name every level of its scale in this version, no more and no fewer. */
+    private static void validateLevelTexts(TaskRubric task, RubricParameters parameters) {
+        parameters.levelTexts().forEach((key, texts) -> {
+            TraitDefinition trait = task.trait(key)
+                    .orElseThrow(() -> new RubricScoreException(RubricConstants.RUBRIC_LEVEL_TEXTS_INVALID));
+            TraitScale scale = LevelRules.scaleOf(task, parameters, trait);
+            int expected = scale.isPerWord() ? trait.levels().size() : scale.fixedMax() + 1;
+            if (texts.size() != expected) {
+                throw new RubricScoreException(RubricConstants.RUBRIC_LEVEL_TEXTS_INVALID);
+            }
+        });
     }
 
     private static void validateGateKeys(TaskRubric task, RubricParameters parameters) {

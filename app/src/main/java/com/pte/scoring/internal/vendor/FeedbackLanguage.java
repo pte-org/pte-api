@@ -46,6 +46,11 @@ public final class FeedbackLanguage {
         return systemInstruction + "\n\n" + ScoringPromptConstants.FEEDBACK_LANGUAGE_RULE.formatted(name);
     }
 
+    /** Whether the feedback is asked for in English; none set means the practice default, Vietnamese. */
+    public static boolean english() {
+        return ScoringPromptConstants.FEEDBACK_LANGUAGE_EN_NAME.equals(CURRENT.get());
+    }
+
     private static String nameOf(String language) {
         if (ScoringPromptConstants.FEEDBACK_LANGUAGE_VI.equals(language)) {
             return ScoringPromptConstants.FEEDBACK_LANGUAGE_VI_NAME;

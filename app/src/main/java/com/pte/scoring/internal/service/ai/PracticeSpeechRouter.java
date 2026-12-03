@@ -1,6 +1,5 @@
 package com.pte.scoring.internal.service.ai;
 
-import com.pte.scoring.domain.enums.AiFailureReason;
 import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.ProviderFailures;
@@ -10,7 +9,6 @@ import com.pte.shared.ai.AiCallMonitor;
 import com.pte.shared.ai.AiConnection;
 import com.pte.shared.ai.AiConnections;
 import com.pte.shared.ai.AiFeature;
-import com.pte.shared.ai.AiProviderKind;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -19,15 +17,15 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Who hears a practice speaking answer: what the admin bound to {@link AiFeature#PRACTICE_SCORING_AUDIO} (Azure
- * Speech, or a model that hears audio), then its backup, which may be the other kind. Unbound, the practice scoring
- * model hears it. The exam never comes here: exam pronunciation stays on Azure.
+ * Runs a practice speaking answer on the Azure Speech the admin bound to {@link AiFeature#PRACTICE_SCORING_AUDIO},
+ * then its backup; unbound, on the exam's {@link AiFeature#SCORING_AUDIO}. The answer is scored as in the exam: Azure
+ * hears it and the practice scoring model only reads the transcript. A model never hears the recording: models bound
+ * here did not hear audio and answered silence with the passage they were given.
  */
 @Component
 public class PracticeSpeechRouter {
 
     private static final Logger LOG = LoggerFactory.getLogger(PracticeSpeechRouter.class);
-    private static final String NO_AUDIO_MODEL = "No model scorer hears this task type";
 
     private final AiConnections connections;
     private final AiCallMonitor monitor;
@@ -37,22 +35,19 @@ public class PracticeSpeechRouter {
         this.monitor = monitor;
     }
 
-    /** A router with nothing bound: the practice scoring model hears every answer it can. */
+    /** A router with nothing bound: Azure from the exam binding. */
     static PracticeSpeechRouter unbound() {
         return new PracticeSpeechRouter(feature -> Optional.empty(), (feature, outcome, code) -> { });
     }
 
-    /**
-     * @param byModel the answer heard by a model; null when no model scorer hears this task type
-     * @param byAzure the answer scored through Azure Speech (and the content scorers around it)
-     */
-    public AiScoreResult score(Supplier<AiScoreResult> byModel, Supplier<AiScoreResult> byAzure) {
+    /** @param scoring the answer scored through Azure Speech and the content scorers around it */
+    public AiScoreResult score(Supplier<AiScoreResult> scoring) {
         AiBinding binding = connections.resolve(AiFeature.PRACTICE_SCORING_AUDIO).orElse(null);
         if (binding == null) {
-            return byModel != null ? byModel.get() : byAzure.get();
+            return scoring.get();
         }
         try {
-            AiScoreResult result = on(binding.primary(), binding.revision(), byModel, byAzure);
+            AiScoreResult result = on(binding.primary(), binding.revision(), scoring);
             monitor.record(AiFeature.PRACTICE_SCORING_AUDIO, AiCallMonitor.Outcome.OK, null);
             return result;
         } catch (AiProviderException failure) {
@@ -63,14 +58,14 @@ public class PracticeSpeechRouter {
             }
             LOG.warn("Practice speaking scorer failed, using the backup: provider={}, reason={}",
                     binding.primary().providerName(), ProviderFailures.reasonName(failure));
-            return onBackup(binding, byModel, byAzure, failure);
+            return onBackup(binding, scoring, failure);
         }
     }
 
-    private AiScoreResult onBackup(AiBinding binding, Supplier<AiScoreResult> byModel, Supplier<AiScoreResult> byAzure,
+    private AiScoreResult onBackup(AiBinding binding, Supplier<AiScoreResult> scoring,
                                    AiProviderException mainFailure) {
         try {
-            AiScoreResult result = on(binding.backup(), binding.revision(), byModel, byAzure);
+            AiScoreResult result = on(binding.backup(), binding.revision(), scoring);
             monitor.record(AiFeature.PRACTICE_SCORING_AUDIO, AiCallMonitor.Outcome.FALLBACK_USED,
                     ProviderFailures.reasonName(mainFailure));
             return result;
@@ -81,14 +76,8 @@ public class PracticeSpeechRouter {
         }
     }
 
-    private static AiScoreResult on(AiConnection connection, long revision, Supplier<AiScoreResult> byModel,
-                                    Supplier<AiScoreResult> byAzure) {
-        if (connection.kind() == AiProviderKind.AZURE_SPEECH) {
-            return SpeechConnectionScope.run(connection, revision, byAzure);
-        }
-        if (byModel == null) {
-            throw new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE, NO_AUDIO_MODEL);
-        }
-        return SpeechConnectionScope.run(connection, revision, byModel);
+    /** Pins the Azure connection for the Azure clients; the scoring model keeps its own binding. */
+    private static AiScoreResult on(AiConnection connection, long revision, Supplier<AiScoreResult> scoring) {
+        return SpeechConnectionScope.run(connection, revision, scoring);
     }
 }

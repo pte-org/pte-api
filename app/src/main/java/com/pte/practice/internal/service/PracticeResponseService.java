@@ -194,7 +194,7 @@ public class PracticeResponseService {
         PracticeItemResultResponse result = resultOf(item);
         boolean rehearsing = session.effectiveKind() == PracticeSessionKind.MOCK_TEST
                 && session.getStatus() != PracticeSessionStatus.COMPLETED;
-        return result == null || !rehearsing ? result : result.withoutOptionVerdicts();
+        return result == null || !rehearsing ? result : result.withoutAnswerKey();
     }
 
     /** Repairs lost or stuck AI jobs of this session; called on every session read. */

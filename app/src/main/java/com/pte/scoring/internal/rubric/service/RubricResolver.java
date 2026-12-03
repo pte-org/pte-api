@@ -24,7 +24,8 @@ import java.util.UUID;
  * structure, scales and descriptions. {@link RubricCatalog#defaultParameters} is never consulted, so changing code
  * defaults never changes the effective rubric of an existing version. The row also stores the trait scales it was
  * authored against; if the catalog's scale of a trait no longer matches (a later code change to a maximum), resolving
- * fails closed with {@link RubricConstants#RUBRIC_VERSION_SCALE_DRIFT} instead of silently rescaling the version.
+ * fails closed with {@link RubricConstants#RUBRIC_VERSION_SCALE_DRIFT} instead of silently rescaling the version
+ * (the expected scales are the catalog's, or the version's own where its level rules let it change them).
  *
  * <p>Scoring jobs resolve the rubric when the job executes, not when it is queued: a worker reads the version pinned
  * on the attempt's exam definition ({@link #resolveForExamDefinition}) at that moment, and practice, which has no exam
@@ -104,7 +105,8 @@ public class RubricResolver {
             throw new RubricVersionException(HttpStatus.INTERNAL_SERVER_ERROR,
                     RubricConstants.RUBRIC_VERSION_TASK_TYPE_MISSING);
         }
-        if (!StoredRubricParameters.scalesOf(task).equals(stored.traitScales().get(task.taskType()))) {
+        if (!LevelParametersValidator.expectedScales(task, parameters)
+                .equals(stored.traitScales().get(task.taskType()))) {
             throw new RubricVersionException(HttpStatus.INTERNAL_SERVER_ERROR,
                     RubricConstants.RUBRIC_VERSION_SCALE_DRIFT);
         }

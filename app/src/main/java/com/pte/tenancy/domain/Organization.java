@@ -18,6 +18,8 @@ import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -78,6 +80,15 @@ public class Organization extends BaseEntity {
     private String primaryColor;
 
     private String address;
+
+    /**
+     * The screening answers of the application, each with the question as it read at submission:
+     * {@code [{questionId, promptVi, promptEn, questionType, required, answer}]}. Null for applications that
+     * predate the questions and for direct onboarding.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "application_answers")
+    private String applicationAnswers;
 
     @Column(name = "province_code", length = 16)
     private String provinceCode;

@@ -76,14 +76,22 @@ public interface GenerationJobRepository extends JpaRepository<QuestionGeneratio
             """, nativeQuery = true)
     List<Long> findNextResumable(@Param("now") Instant now);
 
-    /** The next queued job: standalone and preview jobs first, then batch children in batch and run order. */
+    /**
+     * The next queued job: standalone and preview jobs first, then the child of the batch holding the fewest live
+     * leases (so free slots are shared out between batches instead of going to the oldest one), then batch and run
+     * order.
+     */
     @Query(value = """
-            select id from question_generation_jobs
-            where deleted = false and status = 'QUEUED'
-            order by (batch_id is not null), created_at, batch_seq, id
+            select q.id from question_generation_jobs q
+            where q.deleted = false and q.status = 'QUEUED'
+            order by (q.batch_id is not null),
+                     (select count(*) from question_generation_jobs r
+                      where r.batch_id = q.batch_id and r.deleted = false
+                        and r.status in ('RUNNING', 'CANCELLING', 'PAUSING') and r.lease_until >= :now),
+                     q.created_at, q.batch_seq, q.id
             limit 1
             """, nativeQuery = true)
-    List<Long> findNextQueued();
+    List<Long> findNextQueued(@Param("now") Instant now);
 
     /** Jobs a worker currently holds a live lease on: what the concurrency cap counts. */
     @Query("select count(j) from " + JOB + " j where j.deleted = false and j.status in (" + STATUS + ".RUNNING, "

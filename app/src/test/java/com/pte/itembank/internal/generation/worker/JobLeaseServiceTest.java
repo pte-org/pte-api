@@ -69,7 +69,7 @@ class JobLeaseServiceTest {
 
     private void queued(QuestionGenerationJob job, Long batchId) {
         when(jobs.findNextResumable(NOW)).thenReturn(List.of());
-        when(jobs.findNextQueued()).thenReturn(List.of(job.getId()));
+        when(jobs.findNextQueued(any())).thenReturn(List.of(job.getId()));
         when(jobs.findBatchIdById(job.getId())).thenReturn(batchId == null ? List.of() : List.of(batchId));
         when(jobs.findById(job.getId())).thenReturn(Optional.of(job));
         when(jobs.markRunning(eq(job.getId()), any(), any(), any())).thenReturn(1);
@@ -78,7 +78,7 @@ class JobLeaseServiceTest {
     @Test
     void nothingIsClaimedWhenNoJobIsWaiting() {
         when(jobs.findNextResumable(NOW)).thenReturn(List.of());
-        when(jobs.findNextQueued()).thenReturn(List.of());
+        when(jobs.findNextQueued(any())).thenReturn(List.of());
 
         assertThat(service.claimNext("worker-1")).isEmpty();
         verify(jobs, never()).markRunning(anyLong(), any(), any(), any());
@@ -109,7 +109,7 @@ class JobLeaseServiceTest {
         order.verify(jobs).lockClaims(QuestionGenerationConstants.CLAIM_ADVISORY_LOCK_KEY);
         order.verify(jobs).findNextResumable(NOW);
         order.verify(jobs).countLiveLeases(NOW);
-        order.verify(jobs).findNextQueued();
+        order.verify(jobs).findNextQueued(any());
     }
 
     @Test
@@ -119,7 +119,7 @@ class JobLeaseServiceTest {
         when(jobs.countLiveLeases(NOW)).thenReturn(2L);
 
         assertThat(service.claimNext("worker-1")).isEmpty();
-        verify(jobs, never()).findNextQueued();
+        verify(jobs, never()).findNextQueued(any());
         verify(jobs, never()).markRunning(anyLong(), any(), any(), any());
     }
 

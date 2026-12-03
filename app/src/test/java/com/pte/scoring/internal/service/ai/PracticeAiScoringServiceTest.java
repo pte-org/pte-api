@@ -96,7 +96,7 @@ class PracticeAiScoringServiceTest {
 
     private PracticeAiScoringService service(List<AiAnswerScorer> scorers, SpeechScoringClient speech,
             EssayScoringClient essay) {
-        return new PracticeAiScoringService(scorers, List.of(), speech, essay,
+        return new PracticeAiScoringService(scorers, null, speech, essay,
                 new ObjectiveScoringService(JsonMapper.builder().build()), CLOCK, new AiProviderProperties(),
                 rubricResolver, capability -> true);
     }
@@ -288,7 +288,7 @@ class PracticeAiScoringServiceTest {
                 Map.entry(AiFailureReason.PROVIDER_TIMEOUT, PracticeScoringFailure.BUDGET_EXCEEDED),
                 Map.entry(AiFailureReason.PROVIDER_AUTH_FAILED, PracticeScoringFailure.PROVIDER_REJECTED),
                 Map.entry(AiFailureReason.PROVIDER_BAD_REQUEST, PracticeScoringFailure.PROVIDER_REJECTED),
-                Map.entry(AiFailureReason.PROVIDER_RESPONSE_INVALID, PracticeScoringFailure.PROVIDER_REJECTED),
+                Map.entry(AiFailureReason.PROVIDER_RESPONSE_INVALID, PracticeScoringFailure.PROVIDER_RESPONSE_INVALID),
                 Map.entry(AiFailureReason.PROVIDER_CONTENT_BLOCKED, PracticeScoringFailure.PROVIDER_REJECTED),
                 Map.entry(AiFailureReason.AUDIO_UNSUPPORTED, PracticeScoringFailure.INVALID_PAYLOAD),
                 Map.entry(AiFailureReason.AUDIO_TOO_LONG, PracticeScoringFailure.INVALID_PAYLOAD),

@@ -15,6 +15,7 @@ import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.support.EvaluationFixtures;
 import com.pte.scoring.support.SubmittedAnswerFixtures;
 import com.pte.session.SessionService;
+import com.pte.shared.exception.DomainException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,9 +80,25 @@ class ScoringCommandServiceTest {
         service.requestScoring(sessionPublicId, tenantId);
 
         var order = org.mockito.Mockito.inOrder(sessionService, publicationLockService, scoringIngestService);
-        order.verify(sessionService).lockForScoreReviewMutation(sessionPublicId, tenantId);
+        order.verify(sessionService).lockClosedForAiScoring(sessionPublicId, tenantId);
         order.verify(publicationLockService).assertNotPublished(tenantId, sessionPublicId);
         order.verify(scoringIngestService).ingestForSession(sessionPublicId, tenantId);
+    }
+
+    @Test
+    void requestScoring_rejectsASessionThatIsNotClosedBeforeAnyScoringWork() {
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        doThrow(new DomainException(HttpStatus.CONFLICT, "AI_SCORING_SESSION_NOT_CLOSED", null,
+                "Close the exam session before starting AI scoring.") { })
+                .when(sessionService).lockClosedForAiScoring(sessionPublicId, tenantId);
+
+        assertThatThrownBy(() -> service.requestScoring(sessionPublicId, tenantId))
+                .isInstanceOf(DomainException.class);
+
+        verify(publicationLockService, never()).assertNotPublished(tenantId, sessionPublicId);
+        verify(scoringIngestService, never()).ingestForSession(sessionPublicId, tenantId);
+        verify(aiScoringDispatcher, never()).dispatch(any(), any());
     }
 
     @Test
@@ -95,7 +112,7 @@ class ScoringCommandServiceTest {
         assertThatThrownBy(() -> service.requestScoring(sessionPublicId, tenantId))
                 .isInstanceOf(ScoreSourceSelectionException.class);
 
-        verify(sessionService).lockForScoreReviewMutation(sessionPublicId, tenantId);
+        verify(sessionService).lockClosedForAiScoring(sessionPublicId, tenantId);
         verify(scoringIngestService, never()).ingestForSession(sessionPublicId, tenantId);
     }
 

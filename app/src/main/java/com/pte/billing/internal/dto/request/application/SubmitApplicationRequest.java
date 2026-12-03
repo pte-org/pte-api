@@ -1,10 +1,13 @@
 package com.pte.billing.internal.dto.request.application;
 
 import com.pte.billing.internal.constant.BillingConstants;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 /** Submitted publicly, no auth — see BillingConstants for why validation here is strict. */
 public record SubmitApplicationRequest(
@@ -30,5 +33,22 @@ public record SubmitApplicationRequest(
 
         @NotBlank(message = BillingConstants.TAX_CODE_REQUIRED)
         @Size(max = 64, message = BillingConstants.TAX_CODE_MAX)
-        String taxCode) {
+        String taxCode,
+
+        @NotBlank(message = BillingConstants.PROVINCE_REQUIRED)
+        @Size(max = 16, message = BillingConstants.LOCATION_CODE_MAX)
+        String provinceCode,
+
+        @NotBlank(message = BillingConstants.WARD_REQUIRED)
+        @Size(max = 16, message = BillingConstants.LOCATION_CODE_MAX)
+        String wardCode,
+
+        @NotBlank(message = BillingConstants.ADDRESS_REQUIRED)
+        @Size(max = 255, message = BillingConstants.ADDRESS_MAX)
+        String address,
+
+        /** Answers to the active screening questions; the server decides which are required. */
+        @Valid
+        @Size(max = BillingConstants.ANSWERS_MAX, message = BillingConstants.ANSWERS_TOO_MANY)
+        List<ApplicationAnswerRequest> answers) {
 }

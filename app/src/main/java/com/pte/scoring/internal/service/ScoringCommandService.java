@@ -65,7 +65,7 @@ public class ScoringCommandService {
 
     @Transactional
     public void requestScoring(UUID sessionPublicId, UUID tenantId) {
-        sessionService.lockForScoreReviewMutation(sessionPublicId, tenantId);
+        sessionService.lockClosedForAiScoring(sessionPublicId, tenantId);
         publicationLockService.assertNotPublished(tenantId, sessionPublicId);
         scoringIngestService.ingestForSession(sessionPublicId, tenantId);
         List<AiEvaluation> work = evaluationRepository.findScoringWork(sessionPublicId, tenantId,

@@ -52,7 +52,11 @@ public class SecurityConfig {
             "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm",
             "/api/v1/auth/password-reset/validate",
             "/actuator/health", "/actuator/health/**",
-            "/api/v1/applications", "/api/v1/plans", "/api/v1/webhooks/payos");
+            "/api/v1/applications", "/api/v1/plans", "/api/v1/webhooks/payos",
+            // Read-only data the public application form needs before anyone can sign in.
+            "/api/v1/applications/questions",
+            "/api/v1/public/locations/vietnam/provinces",
+            "/api/v1/public/locations/vietnam/provinces/*/wards");
 
     @Bean
     public SecurityFilterChain jwtFilterChain(

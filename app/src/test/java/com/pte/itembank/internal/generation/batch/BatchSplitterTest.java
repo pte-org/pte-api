@@ -18,43 +18,42 @@ class BatchSplitterTest {
 
     @Test
     void oneQuestionIsOneChild() {
-        assertThat(BatchSplitter.split(List.of(row(1)), 10))
+        assertThat(BatchSplitter.split(List.of(row(1)), 3))
                 .containsExactly(new ChildPlan(0, 0, null, 1));
     }
 
     @Test
-    void tenQuestionsFitOneChildAndElevenNeedTwo() {
-        assertThat(BatchSplitter.split(List.of(row(10)), 10)).extracting(ChildPlan::count).containsExactly(10);
-        assertThat(BatchSplitter.split(List.of(row(11)), 10)).extracting(ChildPlan::count).containsExactly(10, 1);
+    void aRowIsCutIntoAsManyEvenJobsAsTheBatchRunsAtOnce() {
+        assertThat(BatchSplitter.split(List.of(row(60)), 3)).extracting(ChildPlan::count).containsExactly(20, 20, 20);
+        assertThat(BatchSplitter.split(List.of(row(10)), 3)).extracting(ChildPlan::count).containsExactly(4, 3, 3);
+        assertThat(BatchSplitter.split(List.of(row(2)), 3)).extracting(ChildPlan::count).containsExactly(1, 1);
     }
 
     @Test
-    void questionsAreSpreadEvenlyOverTheTopics() {
-        List<ChildPlan> children = BatchSplitter.split(List.of(row(25, "a", "b", "c")), 10);
+    void questionsAreSpreadEvenlyOverTheTopicsThenOverTheRuns() {
+        List<ChildPlan> children = BatchSplitter.split(List.of(row(25, "a", "b", "c")), 2);
 
-        assertThat(children).extracting(ChildPlan::count).containsExactly(9, 8, 8);
-        assertThat(children).extracting(ChildPlan::topicHint).containsExactly("a", "b", "c");
+        assertThat(children).extracting(ChildPlan::count).containsExactly(5, 4, 4, 4, 4, 4);
+        assertThat(children).extracting(ChildPlan::topicHint).containsExactly("a", "a", "b", "b", "c", "c");
     }
 
     @Test
     void fewerQuestionsThanTopicsSkipsTheEmptyTopics() {
-        assertThat(BatchSplitter.split(List.of(row(2, "a", "b", "c")), 10))
+        assertThat(BatchSplitter.split(List.of(row(2, "a", "b", "c")), 3))
                 .extracting(ChildPlan::topicHint).containsExactly("a", "b");
     }
 
     @Test
-    void aPerJobSettingAboveTheDatabaseLimitIsClampedToTen() {
-        assertThat(BatchSplitter.split(List.of(row(50)), 50)).hasSize(5)
-                .allSatisfy(child -> assertThat(child.count()).isEqualTo(10));
-        assertThat(BatchSplitter.split(List.of(row(3)), 0)).hasSize(3);
+    void parallelRunsBelowOneCountAsOne() {
+        assertThat(BatchSplitter.split(List.of(row(7)), 0)).extracting(ChildPlan::count).containsExactly(7);
     }
 
     @Test
     void runOrderIsContinuousAcrossRowsInRowOrder() {
-        List<ChildPlan> children = BatchSplitter.split(List.of(row(12), row(3, "x")), 10);
+        List<ChildPlan> children = BatchSplitter.split(List.of(row(12), row(3, "x")), 2);
 
-        assertThat(children).extracting(ChildPlan::seq).containsExactly(0, 1, 2);
-        assertThat(children).extracting(ChildPlan::rowIndex).containsExactly(0, 0, 1);
+        assertThat(children).extracting(ChildPlan::seq).containsExactly(0, 1, 2, 3);
+        assertThat(children).extracting(ChildPlan::rowIndex).containsExactly(0, 0, 1, 1);
         assertThat(children.stream().mapToInt(ChildPlan::count).sum()).isEqualTo(15);
     }
 }

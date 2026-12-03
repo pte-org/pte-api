@@ -9,8 +9,13 @@ public enum PracticeScoringFailure {
     PROVIDER_UNAVAILABLE(true),
     /** The job budget or a vendor call ran out of time; a later retry may succeed. */
     BUDGET_EXCEEDED(true),
-    /** Auth, bad request, invalid response or blocked content; the same input fails again. */
+    /** Auth, bad request or blocked content; the same input fails again. */
     PROVIDER_REJECTED(false),
+    /**
+     * The vendor answered something that is not a usable score (cut off, not JSON, out of the schema), often after a
+     * dropped connection; the answer itself is fine, so a later retry may succeed.
+     */
+    PROVIDER_RESPONSE_INVALID(true),
     /** The answer payload is empty or its audio cannot be scored. */
     INVALID_PAYLOAD(false),
     /** The task type does not exist or has no score (Personal Introduction). */

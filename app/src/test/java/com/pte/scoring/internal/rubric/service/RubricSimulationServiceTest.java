@@ -33,9 +33,24 @@ class RubricSimulationServiceTest {
         assertThat(result.rawScore()).isZero();
         assertThat(result.scoreTrace().gateTriggeredBy()).isEqualTo("CONTENT");
         assertThat(result.scoreTrace().contributions()).hasSize(3);
+        assertThat(result.totalContribution()).isNull();
+        assertThat(result.totalWeight()).isNull();
         verify(versions).findByStatus(RubricVersionStatus.ACTIVE);
         verifyNoMoreInteractions(versions);
         verifyNoInteractions(exams);
+    }
+
+    @Test
+    void theTwoSumsThePercentageIsDividedFromComeWithTheTrace() {
+        var active = version(RubricVersionStatus.ACTIVE, seedJson());
+        when(versions.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
+        var result = service.simulate(new RubricSimulationRequest("DESCRIBE_IMAGE", null,
+                Map.of("CONTENT", BigDecimal.valueOf(6), "PRONUNCIATION", BigDecimal.valueOf(3),
+                        "ORAL_FLUENCY", BigDecimal.valueOf(4)), null, null));
+        assertThat(result.totalContribution()).isEqualByComparingTo("13");
+        assertThat(result.totalWeight()).isEqualByComparingTo("16");
+        assertThat(result.scoreTrace().rawPercent()).isEqualByComparingTo("81.25");
+        assertThat(result.rawScore()).isEqualTo(81);
     }
 
     @Test

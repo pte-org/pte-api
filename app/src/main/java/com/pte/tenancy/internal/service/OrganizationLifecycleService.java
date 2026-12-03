@@ -20,6 +20,7 @@ import com.pte.tenancy.internal.exception.TenantNotFoundException;
 import com.pte.tenancy.internal.exception.TenantTaxCodeAlreadyUsedException;
 import com.pte.tenancy.internal.mapper.OrganizationMapper;
 import com.pte.tenancy.internal.repository.OrganizationRepository;
+import com.pte.tenancy.ApplicationProfile;
 import com.pte.tenancy.TaxCode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -80,9 +81,23 @@ public class OrganizationLifecycleService {
      */
     public Organization submitApplication(String name, String organizationType, String code, String taxCode,
             String contactEmail, String contactPhone) {
+        return submitApplication(name, organizationType, code, taxCode, contactEmail, contactPhone, null);
+    }
+
+    /** Same, also recording the applicant's address and screening answers when {@code profile} is given. */
+    public Organization submitApplication(String name, String organizationType, String code, String taxCode,
+            String contactEmail, String contactPhone, ApplicationProfile profile) {
         Organization organization = newOrganization(name, organizationType, code, TaxCode.normalize(taxCode));
         organization.setContactEmail(contactEmail);
         organization.setContactPhone(contactPhone);
+        if (profile != null) {
+            organization.setAddress(profile.address());
+            organization.setProvinceCode(profile.provinceCode());
+            organization.setProvinceName(profile.provinceName());
+            organization.setWardCode(profile.wardCode());
+            organization.setWardName(profile.wardName());
+            organization.setApplicationAnswers(profile.answersJson());
+        }
         return organizationRepository.saveAndFlush(organization);
     }
 

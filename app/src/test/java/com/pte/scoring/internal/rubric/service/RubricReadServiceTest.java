@@ -129,6 +129,61 @@ class RubricReadServiceTest {
         assertThat(describeImage.traits().get(0).weight()).isEqualTo(2);
     }
 
+    /** Level-text feature: an untouched version shows the Pearson levels and default thresholds as its own. */
+    @Test
+    void anUntouchedVersionShowsPearsonLevelsAndDefaultThresholds() {
+        active(seedJson());
+        Map<String, TaskTypeRubricResponse> all = byType(service.listTaskTypes(null));
+
+        for (TaskTypeRubricResponse task : all.values()) {
+            for (TraitDetailsResponse trait : task.traits()) {
+                assertThat(trait.levels()).as(task.taskType() + "." + trait.key()).isEqualTo(trait.pearsonLevels());
+                assertThat(trait.thresholds()).isEqualTo(trait.pearsonThresholds());
+            }
+        }
+        TraitDetailsResponse pronunciation = trait(all.get("DESCRIBE_IMAGE"), RubricTraits.PRONUNCIATION);
+        assertThat(pronunciation.thresholdKind()).isEqualTo("AZURE_SCORE");
+        assertThat(pronunciation.scaleEditable()).isTrue();
+        assertThat(pronunciation.thresholds()).containsExactly(30, 45, 60, 75, 90);
+        TraitDetailsResponse rsContent = trait(all.get("REPEAT_SENTENCE"), RubricTraits.CONTENT);
+        assertThat(rsContent.thresholdKind()).isEqualTo("SEQUENCE_PERCENT");
+        assertThat(rsContent.thresholds()).containsExactly(0, 50, 100);
+        TraitDetailsResponse readAloud = trait(all.get("READ_ALOUD"), RubricTraits.CONTENT);
+        assertThat(readAloud.scaleEditable()).isFalse();
+        assertThat(readAloud.thresholdKind()).isEqualTo("NONE");
+        assertThat(readAloud.thresholds()).isEmpty();
+    }
+
+    @Test
+    void aVersionWithItsOwnLevelsAndThresholdsShowsThemNextToPearson() {
+        active(editTask("DESCRIBE_IMAGE", task -> {
+            child(task, RubricConstants.PARAM_TRAIT_SCALES).put(RubricTraits.PRONUNCIATION, 6);
+            var texts = task.putObject(RubricConstants.PARAM_LEVEL_TEXTS).putArray(RubricTraits.PRONUNCIATION);
+            for (int level = 0; level <= 6; level++) {
+                texts.add("Level " + level);
+            }
+            var thresholds = task.putObject(RubricConstants.PARAM_LEVEL_THRESHOLDS)
+                    .putArray(RubricTraits.PRONUNCIATION);
+            List.of(30, 45, 60, 75, 90, 95).forEach(thresholds::add);
+        }));
+
+        TaskTypeRubricResponse describeImage = service.getTaskType("DESCRIBE_IMAGE", null);
+        TraitDetailsResponse pronunciation = trait(describeImage, RubricTraits.PRONUNCIATION);
+
+        assertThat(pronunciation.maxScore()).isEqualTo(6);
+        assertThat(pronunciation.levels()).hasSize(7).last().satisfies(level -> assertThat(level.text()).isEqualTo("Level 6"));
+        assertThat(pronunciation.pearsonLevels()).hasSize(6);
+        assertThat(pronunciation.thresholds()).containsExactly(30, 45, 60, 75, 90, 95);
+        assertThat(pronunciation.pearsonThresholds()).containsExactly(30, 45, 60, 75, 90);
+        assertThat(describeImage.azureMapping().pronunciationBands()).extracting(AzureBandThresholdResponse::band)
+                .containsExactly(1, 2, 3, 4, 5, 6);
+        assertThat(describeImage.azureMapping().oralFluencyBands()).hasSize(5);
+    }
+
+    private static TraitDetailsResponse trait(TaskTypeRubricResponse task, String key) {
+        return task.traits().stream().filter(trait -> trait.key().equals(key)).findFirst().orElseThrow();
+    }
+
     @Test
     void aRequestedVersionIsUsedInsteadOfTheActiveOne() {
         ScoringRubricVersion retired = version(RubricVersionStatus.RETIRED, seedJson());

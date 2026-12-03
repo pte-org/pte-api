@@ -16,6 +16,7 @@ public final class ExaminerAssignmentScoresCte {
                     assignment.public_id AS assignment_public_id,
                     assignment.tenant_id,
                     assignment.session_public_id,
+                    state.name AS session_name,
                     assignment.attempt_public_id,
                     assignment.examiner_public_id,
                     assignment.assigned_at,
