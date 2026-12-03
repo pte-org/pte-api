@@ -128,6 +128,7 @@ class AiAdminServicesTest {
         assertThat(limits.globalDailyUnlimited()).isFalse();
         assertThat(limits.batchUnlimited()).isTrue();
         assertThat(limits.effectiveMaxItemsPerBatch()).isEqualTo(500);
+        assertThat(limits.maxConcurrentJobsPerBatch()).isEqualTo(3);
     }
 
     @Test

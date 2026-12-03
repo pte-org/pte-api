@@ -1,7 +1,6 @@
 package com.pte.itembank.internal.generation.config;
 
 import com.pte.itembank.internal.generation.constant.BatchGenerationConstants;
-import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -100,9 +99,6 @@ public class QuestionGenerationProperties {
     @Getter
     @Setter
     public static class Limits {
-        @Min(1)
-        @Max(QuestionGenerationConstants.MAX_ITEMS_PER_JOB_HARD_LIMIT)
-        private int maxItemsPerJob = QuestionGenerationConstants.MAX_ITEMS_PER_JOB_HARD_LIMIT;
         /** 0 = no own limit (the hard cap still applies). */
         @Min(0)
         @Max(BatchGenerationConstants.MAX_ITEMS_PER_BATCH_HARD_LIMIT)
@@ -115,6 +111,8 @@ public class QuestionGenerationProperties {
         private int maxItemsPerDayGlobal = 300;
         @Min(1)
         private int maxConcurrentJobs = 3;
+        @Min(1)
+        private int maxConcurrentJobsPerBatch = 3;
         /** Prompt test runs one user may start in a day; each one is a real provider call. */
         @Min(1)
         private int maxPromptTestsPerUserPerDay = 20;

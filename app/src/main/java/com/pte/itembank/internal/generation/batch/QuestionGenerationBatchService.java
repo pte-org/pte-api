@@ -88,7 +88,8 @@ public class QuestionGenerationBatchService {
         quota.requireWithin(caller, valid.total());
 
         Instant now = clock.instant();
-        List<ChildPlan> plans = BatchSplitter.split(valid.rows(), limits.maxItemsPerJob());
+        int parallel = limits.maxConcurrentJobsPerBatch();
+        List<ChildPlan> plans = BatchSplitter.split(valid.rows(), parallel);
         QuestionGenerationBatch batch = new QuestionGenerationBatch();
         batch.setRequestedByUserPublicId(caller.userId());
         batch.setPool(valid.pool());
@@ -98,7 +99,6 @@ public class QuestionGenerationBatchService {
         List<QuestionGenerationJob> children;
         try {
             saved = batches.saveAndFlush(batch);
-            int parallel = limits.maxConcurrentJobs();
             children = jobs.saveAllAndFlush(plans.stream().map(plan -> child(saved, valid, plan, parallel)).toList());
         } catch (DataIntegrityViolationException raced) {
             throw alreadyRunning();

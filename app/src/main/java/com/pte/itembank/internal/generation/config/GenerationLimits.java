@@ -24,10 +24,6 @@ public class GenerationLimits {
         this.properties = properties;
     }
 
-    public int maxItemsPerJob() {
-        return value(QuestionGenerationLimit.ITEMS_PER_JOB, properties.getLimits().getMaxItemsPerJob());
-    }
-
     public int maxItemsPerBatch() {
         return value(QuestionGenerationLimit.ITEMS_PER_BATCH, properties.getLimits().getMaxItemsPerBatch());
     }
@@ -42,6 +38,12 @@ public class GenerationLimits {
 
     public int maxConcurrentJobs() {
         return value(QuestionGenerationLimit.CONCURRENT_JOBS, properties.getLimits().getMaxConcurrentJobs());
+    }
+
+    /** Jobs of one batch running at once, and the number of jobs each batch row is cut into. */
+    public int maxConcurrentJobsPerBatch() {
+        return value(QuestionGenerationLimit.CONCURRENT_JOBS_PER_BATCH,
+                properties.getLimits().getMaxConcurrentJobsPerBatch());
     }
 
     public int maxCallsPerItem() {

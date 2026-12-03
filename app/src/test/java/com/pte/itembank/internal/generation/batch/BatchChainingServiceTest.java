@@ -46,7 +46,7 @@ class BatchChainingServiceTest {
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     {
-        when(limits.maxConcurrentJobs()).thenReturn(PARALLEL);
+        when(limits.maxConcurrentJobsPerBatch()).thenReturn(PARALLEL);
     }
 
     private QuestionGenerationBatch batch(BatchStatus status, boolean cancelRequested, int succeeded, int total) {

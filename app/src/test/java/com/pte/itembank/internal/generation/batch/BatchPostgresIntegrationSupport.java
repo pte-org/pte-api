@@ -108,7 +108,7 @@ abstract class BatchPostgresIntegrationSupport {
         jdbc.execute("delete from question_generation_jobs");
         jdbc.execute("delete from question_generation_batches");
         when(limits.maxConcurrentJobs()).thenReturn(3);
-        when(limits.maxItemsPerJob()).thenReturn(10);
+        when(limits.maxConcurrentJobsPerBatch()).thenReturn(3);
         when(limits.maxItemsPerUserPerDay()).thenReturn(1_000);
         when(limits.maxItemsPerDayGlobal()).thenReturn(10_000);
         when(batchQueries.require(any(), any())).thenAnswer(call ->
