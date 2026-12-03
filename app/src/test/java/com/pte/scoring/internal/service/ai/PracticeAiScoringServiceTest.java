@@ -288,7 +288,7 @@ class PracticeAiScoringServiceTest {
                 Map.entry(AiFailureReason.PROVIDER_TIMEOUT, PracticeScoringFailure.BUDGET_EXCEEDED),
                 Map.entry(AiFailureReason.PROVIDER_AUTH_FAILED, PracticeScoringFailure.PROVIDER_REJECTED),
                 Map.entry(AiFailureReason.PROVIDER_BAD_REQUEST, PracticeScoringFailure.PROVIDER_REJECTED),
-                Map.entry(AiFailureReason.PROVIDER_RESPONSE_INVALID, PracticeScoringFailure.PROVIDER_REJECTED),
+                Map.entry(AiFailureReason.PROVIDER_RESPONSE_INVALID, PracticeScoringFailure.PROVIDER_RESPONSE_INVALID),
                 Map.entry(AiFailureReason.PROVIDER_CONTENT_BLOCKED, PracticeScoringFailure.PROVIDER_REJECTED),
                 Map.entry(AiFailureReason.AUDIO_UNSUPPORTED, PracticeScoringFailure.INVALID_PAYLOAD),
                 Map.entry(AiFailureReason.AUDIO_TOO_LONG, PracticeScoringFailure.INVALID_PAYLOAD),

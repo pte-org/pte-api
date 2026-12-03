@@ -204,6 +204,18 @@ class PracticeScoringStateServiceTest {
                 .hasFieldOrPropertyWithValue("code", "PRACTICE_SCORING_RETRY_NOT_ALLOWED");
     }
 
+    /** Bug 2026-12-03: a reply broken by a dropped connection locked the answer; it can be scored again now. */
+    @Test
+    void aBrokenProviderReplyIsRetryable() {
+        UUID token = scoringItem(NOW);
+        when(itemRepository.findByPublicIdAndDeletedFalse(item.getPublicId())).thenReturn(Optional.of(item));
+        service.fail(item.getPublicId(), token, PracticeScoringFailure.PROVIDER_RESPONSE_INVALID);
+
+        assertThat(service.resultOf(item).retryable()).isTrue();
+        service.retry(session, item, NOW.plusSeconds(5));
+        assertThat(item.getScoringStatus()).isEqualTo(PracticeScoringStatus.SCORING);
+    }
+
     @Test
     void recoverFailsAnItemStuckPastTheMaxAge() {
         scoringItem(NOW.minusSeconds(properties.getMaxAgeSeconds() + 1L));

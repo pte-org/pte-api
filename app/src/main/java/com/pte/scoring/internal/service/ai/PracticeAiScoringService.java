@@ -172,7 +172,9 @@ public class PracticeAiScoringService {
                     Duration.ofMillis(properties.getJobBudgetMs()),
                     () -> PracticeScoringScope.run(() -> callVendor(route, aiRequest))));
         } catch (AiProviderException exception) {
-            log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getReason());
+            // The message says which check failed (no JSON, a field out of range...); it never quotes the reply.
+            log.warn("Practice AI scoring failed for task {}: {} ({})", taskType, exception.getReason(),
+                    exception.getMessage());
             throw new PracticeScoringException(PracticeFailureMapping.failureOf(exception.getReason()), exception);
         } catch (RuntimeException exception) {
             log.warn("Practice AI scoring failed for task {}: {}", taskType, exception.getClass().getSimpleName());
