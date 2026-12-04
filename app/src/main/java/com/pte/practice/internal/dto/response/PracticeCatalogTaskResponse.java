@@ -26,7 +26,8 @@ public record PracticeCatalogTaskResponse(
         String timedUnavailableReason,
         long answeredQuestionCount,
         Integer averageScore,
-        long availableQuestionCount) {
+        long availableQuestionCount,
+        long scoredQuestionCount) {
 
     public PracticeCatalogTaskResponse {
         requiredClientCapabilities = requiredClientCapabilities == null
@@ -51,24 +52,25 @@ public record PracticeCatalogTaskResponse(
             boolean timedAvailable, String timedUnavailableReason) {
         this(code, displayName, section, scored, availability, unavailableReason, profileKey, profileVersion,
                 rendererKey, contractVersion, answerSchemaVersion, requiredClientCapabilities, contentStatus,
-                provenance, timedAvailable, timedUnavailableReason, 0, null, 0);
+                provenance, timedAvailable, timedUnavailableReason, 0, null, 0, 0);
     }
 
     public PracticeCatalogTaskResponse withTimedAvailability(boolean available, String reason) {
         return new PracticeCatalogTaskResponse(code, displayName, section, scored, availability, unavailableReason,
                 profileKey, profileVersion, rendererKey, contractVersion, answerSchemaVersion,
                 requiredClientCapabilities, contentStatus, provenance, available, reason, answeredQuestionCount,
-                averageScore, availableQuestionCount);
+                averageScore, availableQuestionCount, scoredQuestionCount);
     }
 
     /**
      * The requesting student's numbers for this task type: distinct questions answered, and the mean score (0-100)
-     * of their scored answers, or null while none is scored; plus the published questions available to practise.
+     * of their scored answers, or null while none is scored; plus the published questions available to practise and
+     * the distinct questions behind the mean.
      */
-    public PracticeCatalogTaskResponse withStats(long answered, Integer average, long available) {
+    public PracticeCatalogTaskResponse withStats(long answered, Integer average, long available, long scoredQuestions) {
         return new PracticeCatalogTaskResponse(code, displayName, section, scored, availability, unavailableReason,
                 profileKey, profileVersion, rendererKey, contractVersion, answerSchemaVersion,
                 requiredClientCapabilities, contentStatus, provenance, timedAvailable, timedUnavailableReason,
-                answered, average, available);
+                answered, average, available, scoredQuestions);
     }
 }
