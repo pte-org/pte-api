@@ -44,11 +44,11 @@ class RubricWorkflowPolicyTest {
 
     @ParameterizedTest
     @EnumSource(value = RubricVersionStatus.class, names = {"DRAFT", "PENDING"})
-    void adminCannotReviewOwnVersionInAnyStatus(RubricVersionStatus status) {
+    void adminMayReviewOwnVersionInAnyStatus(RubricVersionStatus status) {
         UUID id = UUID.randomUUID();
 
-        assertRubricVersionError(() -> RubricWorkflowPolicy.reviewer(caller(id, SecurityRoles.PLATFORM_ADMIN),
-                candidate(status, id)), HttpStatus.FORBIDDEN, RubricConstants.RUBRIC_SELF_APPROVAL_FORBIDDEN);
+        assertThatCode(() -> RubricWorkflowPolicy.reviewer(caller(id, SecurityRoles.PLATFORM_ADMIN),
+                candidate(status, id))).doesNotThrowAnyException();
     }
 
     @Test

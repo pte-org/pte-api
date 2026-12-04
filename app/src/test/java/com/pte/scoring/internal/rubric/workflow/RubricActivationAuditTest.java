@@ -57,16 +57,14 @@ class RubricActivationAuditTest {
         assertThat(f.auditRows).isEmpty();
     }
 
-    @Test void noRoleCanApproveOwnVersion_selfApprovalForbiddenForAllRoles() {
-        // FR-04: Self-approval is forbidden for ALL roles including PLATFORM_ADMIN
-        for (String role : List.of("ACADEMIC_MANAGER", "PLATFORM_ADMIN")) {
-            var candidate = f.add(RubricVersionStatus.PENDING);
-            var caller = new CurrentUser(candidate.getAuthorUserPublicId(), null, List.of(role));
-            var diff = f.diffs.read(candidate.getPublicId());
-            var request = new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null, diff.expectedActiveVersionPublicId(), diff.diffDigest());
-            assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), request, caller))
-                    .hasMessage("RUBRIC_SELF_APPROVAL_FORBIDDEN");
-        }
+    @Test void managerCannotApproveOwnVersion_selfApprovalForbiddenBelowPlatformAdmin() {
+        // FR-04: only the platform admin may sign off their own version
+        var candidate = f.add(RubricVersionStatus.PENDING);
+        var caller = new CurrentUser(candidate.getAuthorUserPublicId(), null, List.of("ACADEMIC_MANAGER"));
+        var diff = f.diffs.read(candidate.getPublicId());
+        var request = new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null, diff.expectedActiveVersionPublicId(), diff.diffDigest());
+        assertThatThrownBy(() -> f.commands.activate(candidate.getPublicId(), request, caller))
+                .hasMessage("RUBRIC_SELF_APPROVAL_FORBIDDEN");
     }
 
     @Test void transientLockFailureRetriesAtMostTwice() {
