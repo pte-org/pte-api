@@ -9,7 +9,6 @@ import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 
 import static com.pte.assessment.internal.service.definition.ExamDefinitionApprovalFixtures.AUTHOR;
 import static com.pte.assessment.internal.service.definition.ExamDefinitionApprovalFixtures.academicManager;
@@ -45,20 +44,20 @@ class ExamDefinitionApprovalWorkflowTest {
     }
 
     @Test
-    void approve_byAdminWhoAuthoredTheTemplate_isDenied() {
+    void approve_byAdminWhoAuthoredTheTemplate_returnsItToDraftReadyForActivation() {
         ExamDefinition pending = platformTemplate(ExamDefinitionStatus.PENDING_APPROVAL);
-        CurrentUser adminAuthor = platformAdmin(AUTHOR);
 
-        assertThatThrownBy(() -> workflow.approve(pending, adminAuthor)).isInstanceOf(AccessDeniedException.class);
-        assertThat(pending.getStatus()).isEqualTo(ExamDefinitionStatus.PENDING_APPROVAL);
+        assertThat(workflow.approve(pending, platformAdmin(AUTHOR)).status()).isEqualTo("DRAFT");
     }
 
     @Test
-    void activate_byAdminWhoAuthoredTheTemplate_isDenied() {
+    void activate_byAdminWhoAuthoredTheTemplate_passesTheAccessCheck() {
         ExamDefinition draft = platformTemplate(ExamDefinitionStatus.DRAFT);
 
+        // Never approved, so it stops at 409; the author being the admin no longer denies it.
         assertThatThrownBy(() -> workflow.activate(draft, platformAdmin(AUTHOR)))
-                .isInstanceOf(AccessDeniedException.class);
+                .isInstanceOfSatisfying(DomainException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
 
     @Test
