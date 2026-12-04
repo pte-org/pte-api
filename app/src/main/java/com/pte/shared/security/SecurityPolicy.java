@@ -64,38 +64,31 @@ public final class SecurityPolicy {
     }
 
     /**
-     * Academic managers and admins may review another user's owned draft.
-     * FR-04: Self-approval is forbidden for all roles including PLATFORM_ADMIN.
-     * Ownerless legacy resources may be reviewed by managers and admins.
+     * Academic managers may review another user's owned draft or an ownerless legacy one. A platform admin may review
+     * anything, their own work included: there is no higher role to ask for a second signature.
      */
     public static boolean canReviewAcademic(CurrentUser caller, java.util.UUID authorUserPublicId) {
         if (!hasValidScope(caller)) {
             return false;
         }
-        // FR-04: Deny self-review for all roles
-        if (authorUserPublicId != null && authorUserPublicId.equals(caller.userId())) {
-            return false;
-        }
         if (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)) {
-            return authorUserPublicId == null || hasCapability(caller, SecurityCapability.ACADEMIC_REVIEW);
+            return hasCapability(caller, SecurityCapability.ACADEMIC_REVIEW);
         }
+        // FR-04: below the platform admin, nobody signs off their own work
         return caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)
                 && (authorUserPublicId == null || !authorUserPublicId.equals(caller.userId()))
                 && hasCapability(caller, SecurityCapability.ACADEMIC_REVIEW);
     }
 
-    /** Publish/activate uses the same separation-of-duties rule as review. */
+    /** Publish/activate uses the same rule as review. */
     public static boolean canPublishAcademic(CurrentUser caller, java.util.UUID authorUserPublicId) {
         if (!hasValidScope(caller)) {
             return false;
         }
-        // FR-04: Deny self-publish for all roles
-        if (authorUserPublicId != null && authorUserPublicId.equals(caller.userId())) {
-            return false;
-        }
         if (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)) {
-            return authorUserPublicId == null || hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);
+            return hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);
         }
+        // FR-04: below the platform admin, nobody signs off their own work
         return caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)
                 && (authorUserPublicId == null || !authorUserPublicId.equals(caller.userId()))
                 && hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);

@@ -18,8 +18,8 @@ public final class RubricWorkflowPolicy {
 
     public static void reviewer(CurrentUser caller, ScoringRubricVersion candidate) {
         caller.requireAnyRole(SecurityRoles.PLATFORM_ADMIN, SecurityRoles.ACADEMIC_MANAGER);
-        // FR-04: Self-approval forbidden for all roles and all statuses; null author allowed
-        if (candidate.getAuthorUserPublicId() != null
+        // FR-04: below the platform admin, nobody approves their own version; a null author is allowed
+        if (!caller.hasRole(SecurityRoles.PLATFORM_ADMIN) && candidate.getAuthorUserPublicId() != null
                 && caller.userId().equals(candidate.getAuthorUserPublicId())) {
             throw new RubricVersionException(HttpStatus.FORBIDDEN, RubricConstants.RUBRIC_SELF_APPROVAL_FORBIDDEN);
         }

@@ -71,12 +71,21 @@ class SecurityPolicyTest {
     }
 
     @Test
-    void platformAdminAuthor_cannotReviewOrPublishOwnAcademicItem() {
+    void platformAdminAuthor_mayReviewAndPublishOwnAcademicItem() {
         UUID adminId = UUID.randomUUID();
         CurrentUser admin = new CurrentUser(adminId, null, List.of(SecurityRoles.PLATFORM_ADMIN));
 
-        assertThat(SecurityPolicy.canReviewAcademic(admin, adminId)).isFalse();
-        assertThat(SecurityPolicy.canPublishAcademic(admin, adminId)).isFalse();
+        assertThat(SecurityPolicy.canReviewAcademic(admin, adminId)).isTrue();
+        assertThat(SecurityPolicy.canPublishAcademic(admin, adminId)).isTrue();
+    }
+
+    @Test
+    void academicManagerAuthor_stillCannotReviewOrPublishOwnAcademicItem() {
+        UUID managerId = UUID.randomUUID();
+        CurrentUser manager = new CurrentUser(managerId, null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+
+        assertThat(SecurityPolicy.canReviewAcademic(manager, managerId)).isFalse();
+        assertThat(SecurityPolicy.canPublishAcademic(manager, managerId)).isFalse();
     }
 
     @Test
