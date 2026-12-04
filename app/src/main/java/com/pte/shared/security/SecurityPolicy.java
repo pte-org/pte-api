@@ -101,6 +101,24 @@ public final class SecurityPolicy {
                 && hasCapability(caller, SecurityCapability.ACADEMIC_PUBLISH);
     }
 
+    /**
+     * Withdrawing a published item, or restoring it as a draft, releases nothing to candidates, so a platform admin
+     * may do it even to their own. An academic manager still needs a second person: only another author's or an
+     * ownerless item. Academic staff keep the ownerless legacy items.
+     */
+    public static boolean canArchivePublishedAcademic(CurrentUser caller, java.util.UUID authorUserPublicId) {
+        if (!hasValidScope(caller)) {
+            return false;
+        }
+        if (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)) {
+            return true;
+        }
+        if (caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)) {
+            return authorUserPublicId == null || !authorUserPublicId.equals(caller.userId());
+        }
+        return authorUserPublicId == null && caller.hasRole(SecurityRoles.ACADEMIC_STAFF);
+    }
+
     /** Platform roles are tenantless and tenant roles are tenant-bound. */
     public static boolean hasValidScope(CurrentUser caller) {
         if (caller == null || caller.roles().isEmpty()) {

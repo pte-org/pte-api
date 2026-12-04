@@ -100,6 +100,28 @@ class SecurityPolicyTest {
     }
 
     @Test
+    void publishedItemArchive_letsAdminArchiveOwnButManagerOnlyOthers() {
+        UUID ownId = UUID.randomUUID();
+        UUID otherId = UUID.randomUUID();
+        CurrentUser admin = new CurrentUser(ownId, null, List.of(SecurityRoles.PLATFORM_ADMIN));
+        CurrentUser manager = new CurrentUser(ownId, null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+        CurrentUser staff = new CurrentUser(ownId, null, List.of(SecurityRoles.ACADEMIC_STAFF));
+
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(admin, ownId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(admin, otherId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, otherId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, null)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, ownId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, null)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, ownId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, otherId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(user(null, SecurityRoles.PLATFORM_MANAGER), null))
+                .isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(user(UUID.randomUUID(), SecurityRoles.HOST_ADMIN), null))
+                .isFalse();
+    }
+
+    @Test
     void legacyItemWithoutAuthor_isStillDeniedToStaffAndOtherRoles() {
         assertThat(SecurityPolicy.canReviewAcademic(user(null, SecurityRoles.ACADEMIC_STAFF), null)).isFalse();
         assertThat(SecurityPolicy.canPublishAcademic(user(null, SecurityRoles.PLATFORM_MANAGER), null)).isFalse();
