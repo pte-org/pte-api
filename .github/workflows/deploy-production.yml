@@ -136,6 +136,6 @@ jobs:
           status=0
           check https://pte-tenant.duckdns.org/actuator/health || status=1
           check https://pte-tenant.duckdns.org/ || status=1
-          check https://pte-admin.duckdns.org/ || status=1
+          check https://pte-vendor.duckdns.org/ || status=1
           check https://pte-practice.duckdns.org/ || status=1
           exit "$status"
