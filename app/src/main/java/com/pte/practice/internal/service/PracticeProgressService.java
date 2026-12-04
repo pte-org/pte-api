@@ -10,6 +10,7 @@ import com.pte.practice.internal.dto.response.PracticeProgressEntry;
 import com.pte.practice.internal.dto.response.PracticeProgressResponse;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.mocktest.PracticeMockTestEstimateService;
 import com.pte.scoring.PracticeScoringRoute;
 import com.pte.scoring.ScoringService;
 import org.springframework.stereotype.Service;
@@ -35,13 +36,19 @@ public class PracticeProgressService {
     private final PracticeSessionRepository sessionRepository;
     private final PracticeResponseRepository itemRepository;
     private final ScoringService scoringService;
+    private final PracticeMockTestEstimateService estimateService;
+    private final PracticeScoringStateService scoringStateService;
     private final Clock clock;
 
     public PracticeProgressService(PracticeSessionRepository sessionRepository,
-            PracticeResponseRepository itemRepository, ScoringService scoringService, Clock clock) {
+            PracticeResponseRepository itemRepository, ScoringService scoringService,
+            PracticeMockTestEstimateService estimateService, PracticeScoringStateService scoringStateService,
+            Clock clock) {
         this.sessionRepository = sessionRepository;
         this.itemRepository = itemRepository;
         this.scoringService = scoringService;
+        this.estimateService = estimateService;
+        this.scoringStateService = scoringStateService;
         this.clock = clock;
     }
 
@@ -55,13 +62,14 @@ public class PracticeProgressService {
                 .findTop100ByStudentPublicIdAndDeletedFalseOrderByCreatedAtDesc(studentPublicId);
         long totalSessionCount = sessionRepository.countByStudentPublicIdAndDeletedFalse(studentPublicId);
         Map<Long, List<PracticeResponse>> itemsBySessionId = itemsBySession(sessions);
+        Map<Long, Integer> estimates = estimateService.overallBySessionId(sessions, itemsBySessionId);
         Map<String, Boolean> aiScoredByTask = new HashMap<>();
         for (PracticeSession session : sessions) {
             if (session.getId() == null) {
                 continue;
             }
             PracticeProgressEntry entry = toEntry(session, itemsBySessionId.getOrDefault(session.getId(), List.of()),
-                    aiScoredByTask);
+                    aiScoredByTask, estimates.get(session.getId()));
             if (entry != null) {
                 entries.add(entry);
             }
@@ -100,7 +108,7 @@ public class PracticeProgressService {
     }
 
     private PracticeProgressEntry toEntry(PracticeSession session, List<PracticeResponse> items,
-            Map<String, Boolean> aiScoredByTask) {
+            Map<String, Boolean> aiScoredByTask, Integer estimatedOverall) {
         boolean hasResponse = items.stream().anyMatch(this::hasResponse);
         PracticeProgressStatus progressStatus = switch (session.getStatus()) {
             case COMPLETED -> hasResponse ? PracticeProgressStatus.COMPLETED_PENDING_SCORE : null;
@@ -134,7 +142,9 @@ public class PracticeProgressService {
                 singleTaskCode(session.getSelectedTaskTypes()),
                 (int) items.stream().filter(item -> isUnscoredAi(item, aiScoredByTask)).count(),
                 countScoring(items, PracticeScoringStatus.SCORING),
-                countScoring(items, PracticeScoringStatus.FAILED));
+                countScoring(items, PracticeScoringStatus.FAILED),
+                estimatedOverall,
+                (int) items.stream().filter(scoringStateService::isRetryable).count());
     }
 
     /** An answered speaking/writing item still waiting for the student's "Chấm điểm" request. */
