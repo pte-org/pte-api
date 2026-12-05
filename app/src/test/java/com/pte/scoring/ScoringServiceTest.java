@@ -4,7 +4,6 @@ import com.pte.scoring.dto.response.AiEligibleAttemptView;
 import com.pte.scoring.internal.service.examiner.ExaminerWorkQueryService;
 import com.pte.scoring.internal.service.ai.PracticeAiScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
-import com.pte.scoring.internal.service.selection.ScoreSourceSelectionService;
 import com.pte.scoring.internal.service.staff.ScoringEligibilityQueryService;
 import com.pte.scoring.internal.service.review.ScoringReviewReadQueryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,16 +36,13 @@ class ScoringServiceTest {
     private ScoringReviewReadQueryService scoringReviewReadQueryService;
 
     @Mock
-    private ScoreSourceSelectionService scoreSourceSelectionService;
-
-    @Mock
     private ScorePublicationLockService scorePublicationLockService;
 
     private ScoringService service;
 
     @BeforeEach
     void setUp() {
-        service = new ScoringService(scoringEligibilityQueryService, examinerWorkQueryService, scoringReviewReadQueryService, scoreSourceSelectionService, scorePublicationLockService, null, null);
+        service = new ScoringService(scoringEligibilityQueryService, examinerWorkQueryService, scoringReviewReadQueryService, scorePublicationLockService, null, null);
     }
 
     @Test
@@ -97,7 +93,7 @@ class ScoringServiceTest {
 
     private ScoringService serviceWith(PracticeAiScoringService practice) {
         return new ScoringService(scoringEligibilityQueryService,
-                examinerWorkQueryService, scoringReviewReadQueryService, scoreSourceSelectionService,
+                examinerWorkQueryService, scoringReviewReadQueryService,
                 scorePublicationLockService, null, practice);
     }
 }

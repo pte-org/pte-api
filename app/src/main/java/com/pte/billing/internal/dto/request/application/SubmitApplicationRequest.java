@@ -1,5 +1,6 @@
 package com.pte.billing.internal.dto.request.application;
 
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.billing.internal.constant.BillingConstants;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -49,6 +50,6 @@ public record SubmitApplicationRequest(
 
         /** Answers to the active screening questions; the server decides which are required. */
         @Valid
-        @Size(max = BillingConstants.ANSWERS_MAX, message = BillingConstants.ANSWERS_TOO_MANY)
+        @Size(max = ApplicationQuestionConstants.ANSWERS_MAX, message = ApplicationQuestionConstants.ANSWERS_TOO_MANY)
         List<ApplicationAnswerRequest> answers) {
 }

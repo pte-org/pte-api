@@ -19,7 +19,6 @@ import com.pte.itembank.internal.service.ItembankAccessPolicy;
 import com.pte.itembank.internal.service.QuestionValidationHelper;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
-import com.pte.shared.security.SecurityRoles;
 import com.pte.shared.constant.SharedConstants;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -129,10 +128,9 @@ public class QuestionLifecycleService {
 
     @Transactional
     public QuestionResponse archive(UUID publicId, CurrentUser caller) {
-        Question question = loadForPlatformWrite(publicId, caller);
-        if (question.getStatus() == QuestionStatus.APPROVED || Boolean.TRUE.equals(question.getEverPublished())) {
-            requireArchiveGovernance(caller, question.getAuthorUserPublicId());
-        }
+        Question question = load(publicId);
+        requireArchiveAccess(caller, question,
+                question.getStatus() == QuestionStatus.APPROVED || Boolean.TRUE.equals(question.getEverPublished()));
         if (question.getStatus() == QuestionStatus.ARCHIVED) return toResponse(question);
         if (!com.pte.itembank.internal.service.QuestionLifecyclePolicy.canArchive(question)) {
             throw new InvalidQuestionStatusTransitionException();
@@ -147,10 +145,8 @@ public class QuestionLifecycleService {
 
     @Transactional
     public QuestionResponse unarchive(UUID publicId, CurrentUser caller) {
-        Question question = loadForPlatformWrite(publicId, caller);
-        if (Boolean.TRUE.equals(question.getEverPublished())) {
-            requireArchiveGovernance(caller, question.getAuthorUserPublicId());
-        }
+        Question question = load(publicId);
+        requireArchiveAccess(caller, question, Boolean.TRUE.equals(question.getEverPublished()));
         if (question.getStatus() != QuestionStatus.ARCHIVED) {
             throw new InvalidQuestionStatusTransitionException();
         }
@@ -217,26 +213,29 @@ public class QuestionLifecycleService {
     }
 
     private Question loadForPlatformWrite(UUID publicId, CurrentUser caller) {
-        Question question = questionRepository.findWithOptionsByPublicId(publicId)
-                .orElseThrow(QuestionNotFoundException::new);
-        if (!accessPolicy.canModifyDraft(caller, question.getAuthorUserPublicId())) {
-            deny(caller, publicId, ItembankConstants.ACADEMIC_DRAFT_WRITE_REQUIRED);
-        }
+        Question question = load(publicId);
+        requireDraftWrite(caller, question);
         return question;
     }
 
-    private void requireArchiveGovernance(CurrentUser caller, UUID authorUserPublicId) {
-        if (caller != null && caller.hasRole(SecurityRoles.ACADEMIC_STAFF) && authorUserPublicId == null) {
-            return;
+    private Question load(UUID publicId) {
+        return questionRepository.findWithOptionsByPublicId(publicId)
+                .orElseThrow(QuestionNotFoundException::new);
+    }
+
+    private void requireDraftWrite(CurrentUser caller, Question question) {
+        if (!accessPolicy.canModifyDraft(caller, question.getAuthorUserPublicId())) {
+            deny(caller, question.getPublicId(), ItembankConstants.ACADEMIC_DRAFT_WRITE_REQUIRED);
         }
-        if (accessPolicy.canPublish(caller, authorUserPublicId)) {
-            return;
+    }
+
+    /** A never-published question stays with whoever may edit it; a published one has its own archive rule. */
+    private void requireArchiveAccess(CurrentUser caller, Question question, boolean published) {
+        if (!published) {
+            requireDraftWrite(caller, question);
+        } else if (!accessPolicy.canArchivePublished(caller, question.getAuthorUserPublicId())) {
+            deny(caller, question.getPublicId(), ItembankConstants.ACADEMIC_ARCHIVE_REQUIRED);
         }
-        if (caller != null && caller.hasRole(SecurityRoles.ACADEMIC_MANAGER)
-                && authorUserPublicId != null && authorUserPublicId.equals(caller.userId())) {
-            deny(caller, null, ItembankConstants.ACADEMIC_SELF_APPROVAL_FORBIDDEN);
-        }
-        deny(caller, null, ItembankConstants.ACADEMIC_PUBLISH_REQUIRED);
     }
 
     private void applyContent(Question question, String promptText, UUID audioPromptRef,

@@ -29,7 +29,7 @@ class LicenseCodePersistenceServiceTest {
         ServicePlan plan = new ServicePlan();
         plan.setStatus(PlanStatus.ARCHIVED);
         when(plans.findByPublicIdForUpdate(planId)).thenReturn(Optional.of(plan));
-        LicenseCode code = LicenseCode.issue("FIXTURE-CODE", planId, UUID.randomUUID(), Instant.now(), null);
+        LicenseCode code = LicenseCode.issue("FIXTURE-CODE", planId, UUID.randomUUID(), com.pte.TestClocks.fixed().instant(), null);
         assertThatThrownBy(() -> service.issue(code, UUID.randomUUID(), "0".repeat(64))).isInstanceOf(LicenseCodeException.class);
         verifyNoInteractions(codes);
     }

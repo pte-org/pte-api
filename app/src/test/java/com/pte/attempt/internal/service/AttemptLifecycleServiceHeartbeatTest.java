@@ -10,6 +10,7 @@ import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
+import com.pte.attempt.internal.service.deadline.TimerService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -100,7 +101,7 @@ class AttemptLifecycleServiceHeartbeatTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
 
@@ -128,8 +129,8 @@ class AttemptLifecycleServiceHeartbeatTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
-        attempt.submit(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
 

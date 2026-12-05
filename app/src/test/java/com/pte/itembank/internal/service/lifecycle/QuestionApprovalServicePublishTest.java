@@ -4,6 +4,7 @@ import com.pte.itembank.domain.Question;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.domain.enums.QuestionStatus;
+import com.pte.itembank.dto.request.RejectQuestionRequest;
 import com.pte.itembank.internal.constant.ItembankConstants;
 import com.pte.itembank.internal.exception.QuestionValidationException;
 import com.pte.itembank.internal.repository.QuestionRepository;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Phase 02 (FR-06): the PATCH status action PUBLISH (used by vendor-web ROW_PUBLISH) runs the same checks as
- * submitApproval: CEFR for the Exam channel, full validation, and no self-approval for anyone, admin included.
+ * submitApproval: CEFR for the Exam channel, full validation, and self-approval for a platform admin only.
  */
 class QuestionApprovalServicePublishTest {
 
@@ -83,12 +84,36 @@ class QuestionApprovalServicePublishTest {
     }
 
     @Test
-    void publish_byAdminWhoAuthoredTheQuestion_isDenied() {
+    void publish_byAdminWhoAuthoredTheQuestion_becomesApproved() {
         Question question = draftReadAloud(true, CefrLevel.B1);
         stub(question);
         CurrentUser adminAuthor = new CurrentUser(AUTHOR, null, List.of("PLATFORM_ADMIN"));
 
-        assertThatThrownBy(() -> service.publish(question.getPublicId(), adminAuthor))
+        assertThat(service.publish(question.getPublicId(), adminAuthor).status()).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void approveAndReject_byAdminWhoAuthoredTheQuestion_areAllowed() {
+        CurrentUser adminAuthor = new CurrentUser(AUTHOR, null, List.of("PLATFORM_ADMIN"));
+        Question approved = draftReadAloud(true, CefrLevel.B1);
+        approved.setStatus(QuestionStatus.PENDING_APPROVAL);
+        stub(approved);
+        Question rejected = draftReadAloud(true, CefrLevel.B1);
+        rejected.setStatus(QuestionStatus.PENDING_APPROVAL);
+        stub(rejected);
+
+        assertThat(service.approve(approved.getPublicId(), adminAuthor).status()).isEqualTo("APPROVED");
+        assertThat(service.reject(rejected.getPublicId(), new RejectQuestionRequest("typo"), adminAuthor).status())
+                .isEqualTo("DRAFT");
+    }
+
+    @Test
+    void publish_byManagerWhoAuthoredTheQuestion_isDenied() {
+        Question question = draftReadAloud(true, CefrLevel.B1);
+        stub(question);
+        CurrentUser managerAuthor = new CurrentUser(AUTHOR, null, List.of("ACADEMIC_MANAGER"));
+
+        assertThatThrownBy(() -> service.publish(question.getPublicId(), managerAuthor))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(question.getStatus()).isEqualTo(QuestionStatus.DRAFT);
     }

@@ -8,7 +8,7 @@ Cloudinary after the app issues signed upload parameters.
 | Origin | Routing |
 |---|---|
 | `pte-tenant.duckdns.org` | tenant-web, `/api/v1/*`, `/actuator/*` |
-| `pte-admin.duckdns.org` | vendor-web and the same API/transport routes |
+| `pte-vendor.duckdns.org` | vendor-web and the same API/transport routes |
 Only TCP 22, 80, and 443 should be allowed from the internet. The hosted
 Compose overlay removes host bindings for app, web, PostgreSQL, Redis,
 RabbitMQ, and Mailpit.
@@ -31,7 +31,7 @@ required credentials, and set these hosted values:
 
 ```text
 TENANT_DOMAIN=pte-tenant.duckdns.org
-ADMIN_DOMAIN=pte-admin.duckdns.org
+ADMIN_DOMAIN=pte-vendor.duckdns.org
 ACME_EMAIL=admin@example.com
 ```
 
@@ -89,7 +89,7 @@ openssl x509 -checkend $((14*24*3600)) -noout -in /var/lib/docker/volumes/pte_le
 docker compose --env-file .env -f docker-compose.yml -f docker-compose.services.yml -f docker-compose.deploy.yml ps
 curl -fsS https://pte-tenant.duckdns.org/actuator/health
 curl -fsS https://pte-tenant.duckdns.org/
-curl -fsS https://pte-admin.duckdns.org/
+curl -fsS https://pte-vendor.duckdns.org/
 ```
 
 Expected: app healthy, both Next.js containers running, Nginx healthy, and

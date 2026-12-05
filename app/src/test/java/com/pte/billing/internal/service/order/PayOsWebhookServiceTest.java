@@ -91,7 +91,7 @@ class PayOsWebhookServiceTest {
         when(planRepository.findByPublicId(planId)).thenReturn(Optional.of(plan));
         when(subscriptionActivationService.activate(tenantId, plan, ActivationSource.PAYMENT))
                 .thenReturn(SubscriptionActivationResponse.fromSubscription(tenantId, planId,
-                        "PTE-EXAM-2026-ABC123", Instant.now(), Instant.now().plusSeconds(3600),
+                        "PTE-EXAM-2026-ABC123", com.pte.TestClocks.fixed().instant(), com.pte.TestClocks.fixed().instant().plusSeconds(3600),
                         25, "ACTIVE", ActivationSource.PAYMENT.name()));
 
         service.handle(payload);
@@ -120,7 +120,7 @@ class PayOsWebhookServiceTest {
         when(planRepository.findByPublicId(planId)).thenReturn(Optional.of(plan));
         when(subscriptionActivationService.activate(tenantId, plan, ActivationSource.PAYMENT))
                 .thenReturn(SubscriptionActivationResponse.fromSubscription(tenantId, planId,
-                        "PTE-EXAM-2026-ABC123", Instant.now(), Instant.now().plusSeconds(3600),
+                        "PTE-EXAM-2026-ABC123", com.pte.TestClocks.fixed().instant(), com.pte.TestClocks.fixed().instant().plusSeconds(3600),
                         25, "ACTIVE", ActivationSource.PAYMENT.name()));
 
         service.handle(payload);

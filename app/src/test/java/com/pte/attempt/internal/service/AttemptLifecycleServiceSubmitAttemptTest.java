@@ -11,6 +11,7 @@ import com.pte.attempt.internal.repository.ExamAttemptRepository;
 import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
+import com.pte.attempt.internal.service.deadline.TimerService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -101,7 +102,7 @@ class AttemptLifecycleServiceSubmitAttemptTest {
         attempt.setPublicId(attemptPublicId);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(tenantId);
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
 
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
@@ -124,7 +125,7 @@ class AttemptLifecycleServiceSubmitAttemptTest {
     @Test
     @DisplayName("a submitted attempt replays the completed response without re-locking or re-completing")
     void submitAttempt_submittedAttempt_replaysCompletedResponse() {
-        attempt.submit(java.time.Instant.now());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
 
         AttemptTaskResponse response = attemptLifecycleService.submitAttempt(attemptPublicId, caller);
 

@@ -1,6 +1,7 @@
 package com.pte.billing.internal.service;
 
 import com.pte.billing.domain.ApplicationQuestion;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.billing.internal.constant.BillingConstants;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
 import com.pte.billing.internal.dto.ApplicationQuestionOption;
@@ -60,7 +61,7 @@ public class ApplicationAnswerService {
         for (ApplicationAnswerRequest answer : answers == null ? List.<ApplicationAnswerRequest>of() : answers) {
             if (!byId.containsKey(answer.questionId())) {
                 throw new ApplicationAnswerInvalidException(answer.questionId(),
-                        BillingConstants.ANSWER_REASON_UNKNOWN_QUESTION);
+                        ApplicationQuestionConstants.ANSWER_REASON_UNKNOWN_QUESTION);
             }
             given.putIfAbsent(answer.questionId(), answer.answer() == null ? "" : answer.answer().trim());
         }
@@ -71,7 +72,7 @@ public class ApplicationAnswerService {
             if (value.isEmpty()) {
                 if (question.isRequired()) {
                     throw new ApplicationAnswerInvalidException(question.getPublicId(),
-                            BillingConstants.ANSWER_REASON_REQUIRED);
+                            ApplicationQuestionConstants.ANSWER_REASON_REQUIRED);
                 }
                 value = null;
             } else if (question.getQuestionType() == ApplicationQuestionType.SINGLE_CHOICE) {
@@ -109,8 +110,8 @@ public class ApplicationAnswerService {
     private void check(ApplicationQuestion question, String value) {
         UUID id = question.getPublicId();
         switch (question.getQuestionType()) {
-            case TEXT -> requireMaxLength(id, value, BillingConstants.ANSWER_TEXT_MAX);
-            case LONG_TEXT -> requireMaxLength(id, value, BillingConstants.ANSWER_LONG_TEXT_MAX);
+            case TEXT -> requireMaxLength(id, value, ApplicationQuestionConstants.ANSWER_TEXT_MAX);
+            case LONG_TEXT -> requireMaxLength(id, value, ApplicationQuestionConstants.ANSWER_LONG_TEXT_MAX);
             case NUMBER -> checkNumber(question, value);
             case YEAR -> checkYear(id, value);
             case URL -> checkUrl(id, value);
@@ -124,31 +125,31 @@ public class ApplicationAnswerService {
                 .filter(option -> option.value().equals(value))
                 .findFirst()
                 .orElseThrow(() -> new ApplicationAnswerInvalidException(question.getPublicId(),
-                        BillingConstants.ANSWER_REASON_INVALID_CHOICE));
+                        ApplicationQuestionConstants.ANSWER_REASON_INVALID_CHOICE));
     }
 
     private static void requireMaxLength(UUID id, String value, int max) {
         if (value.length() > max) {
-            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_TOO_LONG);
+            throw new ApplicationAnswerInvalidException(id, ApplicationQuestionConstants.ANSWER_REASON_TOO_LONG);
         }
     }
 
     private static void checkNumber(ApplicationQuestion question, String value) {
-        long number = parseWholeNumber(question.getPublicId(), value, BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
+        long number = parseWholeNumber(question.getPublicId(), value, ApplicationQuestionConstants.ANSWER_REASON_NOT_A_NUMBER);
         boolean belowMin = question.getMinValue() != null && number < question.getMinValue();
         boolean aboveMax = question.getMaxValue() != null && number > question.getMaxValue();
         if (belowMin || aboveMax) {
             throw new ApplicationAnswerInvalidException(question.getPublicId(),
-                    BillingConstants.ANSWER_REASON_OUT_OF_RANGE);
+                    ApplicationQuestionConstants.ANSWER_REASON_OUT_OF_RANGE);
         }
     }
 
     private void checkYear(UUID id, String value) {
-        long year = parseWholeNumber(id, value, BillingConstants.ANSWER_REASON_INVALID_YEAR);
+        long year = parseWholeNumber(id, value, ApplicationQuestionConstants.ANSWER_REASON_INVALID_YEAR);
         // Vietnam's calendar: an applicant there is already in the new year while UTC is still in the old one.
-        if (year < BillingConstants.ANSWER_MIN_YEAR
-                || year > Year.now(clock.withZone(BillingConstants.CONTRACT_ZONE)).getValue()) {
-            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_YEAR);
+        Clock contractClock = clock.withZone(BillingConstants.CONTRACT_ZONE);
+        if (year < ApplicationQuestionConstants.ANSWER_MIN_YEAR || year > Year.now(contractClock).getValue()) {
+            throw new ApplicationAnswerInvalidException(id, ApplicationQuestionConstants.ANSWER_REASON_INVALID_YEAR);
         }
     }
 
@@ -161,18 +162,18 @@ public class ApplicationAnswerService {
     }
 
     private static void checkUrl(UUID id, String value) {
-        if (value.length() > BillingConstants.ANSWER_URL_MAX || value.chars().anyMatch(Character::isWhitespace)) {
-            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+        if (value.length() > ApplicationQuestionConstants.ANSWER_URL_MAX || value.chars().anyMatch(Character::isWhitespace)) {
+            throw new ApplicationAnswerInvalidException(id, ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
         }
         try {
             URI uri = new URI(value);
             String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
             boolean web = scheme.equals("http") || scheme.equals("https");
             if (!web || uri.getHost() == null || !uri.getHost().contains(".")) {
-                throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+                throw new ApplicationAnswerInvalidException(id, ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
             }
         } catch (URISyntaxException ex) {
-            throw new ApplicationAnswerInvalidException(id, BillingConstants.ANSWER_REASON_INVALID_URL);
+            throw new ApplicationAnswerInvalidException(id, ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
         }
     }
 }

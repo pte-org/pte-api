@@ -111,8 +111,8 @@ class QuotaGrantServiceTest {
     void history_returnsGrantsNewestFirstMappedWithTheOrganizationId() {
         UUID organizationId = UUID.randomUUID();
         Organization organization = organization(organizationId);
-        organization.grantQuota("professional", 100, caller.userId(), "first", java.time.Instant.now());
-        organization.grantQuota("professional", 50, caller.userId(), "second", java.time.Instant.now());
+        organization.grantQuota("professional", 100, caller.userId(), "first", com.pte.TestClocks.fixed().instant());
+        organization.grantQuota("professional", 50, caller.userId(), "second", com.pte.TestClocks.fixed().instant());
         when(organizationRepository.findByPublicId(organizationId)).thenReturn(Optional.of(organization));
 
         List<QuotaGrantResponse> history = service.history(organizationId);

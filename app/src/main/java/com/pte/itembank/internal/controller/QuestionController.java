@@ -60,7 +60,7 @@ public class QuestionController {
         return ApiResponse.success(bulkStatusService.submitForApproval(request, currentUser()));
     }
 
-    /** Approves the picked questions, or every one waiting; the same roles as one approval, never one's own. */
+    /** Approves the picked questions, or every one waiting; the same roles and ownership rule as one approval. */
     @PostMapping("/approve")
     public ApiResponse<BulkQuestionResult> approve(@Valid @RequestBody BulkQuestionRequest request) {
         CurrentUser caller = currentUser();

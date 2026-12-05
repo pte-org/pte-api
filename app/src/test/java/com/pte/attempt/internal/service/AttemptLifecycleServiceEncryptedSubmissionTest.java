@@ -13,6 +13,7 @@ import com.pte.attempt.internal.service.cache.ExamItemView;
 import com.pte.session.SessionService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
+import com.pte.attempt.internal.service.deadline.TimerService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -198,7 +199,7 @@ class AttemptLifecycleServiceEncryptedSubmissionTest {
         attempt.setPublicId(publicId);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(tenantId);
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         attempt.setCurrentOrderIndex(0);
 
         attempt.setAnswerIntegrityLevel(answerIntegrityLevel);

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -21,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Runs the counter's script against a real Redis, so atomicity and the expiry are proven, not assumed. */
 class PromptTestUsageCounterTest {
@@ -35,6 +37,8 @@ class PromptTestUsageCounterTest {
 
     @BeforeAll
     static void startRedis() {
+        // Skipped, like the Postgres tests, on a machine without Docker; CI runners have it.
+        assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Docker is not available");
         redisContainer = new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
         redisContainer.start();
         connectionFactory = new LettuceConnectionFactory(new RedisStandaloneConfiguration(

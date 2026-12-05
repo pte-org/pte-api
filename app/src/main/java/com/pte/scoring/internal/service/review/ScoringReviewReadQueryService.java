@@ -98,12 +98,11 @@ public class ScoringReviewReadQueryService {
         var cohort = gateway.grading(tenantId, sessionPublicId).orElse(null);
         String markingMode = cohort != null ? cohort.markingMode().name() : null;
         String cohortStatus = cohort != null ? cohort.status().name() : null;
-        boolean canSelectScoreSource = !locked && (cohort == null || cohort.markingMode() != GradingMarkingMode.MANUAL_EXAMINER);
 
         return new HostScoreReviewResponse(reviewVersion(answers, examinerScores, selections), locked,
                 aiEligibleAttempts.size(), assignedAttemptCount,
                 Math.max(0, aiEligibleAttempts.size() - assignedAttemptCount), pendingExaminerCount,
-                unavailableSelectedCount, rescorableCount, items, markingMode, cohortStatus, canSelectScoreSource);
+                unavailableSelectedCount, rescorableCount, items, markingMode, cohortStatus);
     }
 
     @Transactional(readOnly = true)

@@ -28,4 +28,8 @@ public class ItembankAccessPolicy {
     public boolean canPublish(CurrentUser caller, java.util.UUID authorUserPublicId) {
         return SecurityPolicy.canPublishAcademic(caller, authorUserPublicId);
     }
+
+    public boolean canArchivePublished(CurrentUser caller, java.util.UUID authorUserPublicId) {
+        return SecurityPolicy.canArchivePublishedAcademic(caller, authorUserPublicId);
+    }
 }

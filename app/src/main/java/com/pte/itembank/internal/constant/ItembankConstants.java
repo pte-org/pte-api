@@ -14,7 +14,7 @@ public final class ItembankConstants {
     public static final String INVALID_QUESTION_TYPE = "INVALID_QUESTION_TYPE";
     public static final String UNKNOWN_TASK_TYPE = "UNKNOWN_TASK_TYPE";
     public static final String INVALID_CEFR_LEVEL = "CEFR level must be one of A1, A2, B1, B2, C1, C2";
-    public static final String CEFR_LEVEL_REQUIRED = "An exam question needs a CEFR level before it is submitted for approval";
+    public static final String CEFR_LEVEL_REQUIRED = "CEFR_LEVEL_REQUIRED";
     public static final String BULK_TARGET_REQUIRED = "Pick the questions, or ask for all of them";
     /** The most questions one bulk step handles; the rest are left for the next one. */
     public static final int BULK_STATUS_MAX = 1000;
@@ -79,6 +79,8 @@ public final class ItembankConstants {
             "Only an academic manager may publish another author's academic resource";
     public static final String ACADEMIC_SELF_APPROVAL_FORBIDDEN =
             "An academic manager cannot approve or publish their own resource";
+    public static final String ACADEMIC_ARCHIVE_REQUIRED =
+            "Only a platform admin, or an academic manager other than the author, may archive or restore a published question";
     public static final String ACADEMIC_LEGACY_OWNER_REQUIRED =
             "Legacy ownerless academic resources require platform-admin override";
     public static final String AUDIT_CREATED = "CREATED";

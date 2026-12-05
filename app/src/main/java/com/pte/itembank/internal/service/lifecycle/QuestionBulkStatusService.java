@@ -19,8 +19,8 @@ import java.util.function.Consumer;
 
 /**
  * Moves many questions one review step at once through the single step, so each passes the same rights, status,
- * content and media checks, and nobody approves their own question. Not transactional on purpose: every question
- * moves in its own transaction, and one refused question is reported and skipped instead of undoing the others.
+ * content and media checks. Not transactional on purpose: every question moves in its own transaction, and one
+ * refused question is reported and skipped instead of undoing the others.
  */
 @Service
 public class QuestionBulkStatusService {

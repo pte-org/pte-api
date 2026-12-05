@@ -119,7 +119,7 @@ class ExaminerScoringServiceTest {
         UUID sessionPublicId = UUID.randomUUID();
         UUID attemptPublicId = UUID.randomUUID();
         givenActiveExaminer(examiner);
-        GradingAssignment assignment = new GradingAssignment(examiner.tenantId(), sessionPublicId, attemptPublicId, examiner.userId(), 5, UUID.randomUUID(), Instant.now());
+        GradingAssignment assignment = new GradingAssignment(examiner.tenantId(), sessionPublicId, attemptPublicId, examiner.userId(), 5, UUID.randomUUID(), com.pte.TestClocks.fixed().instant());
         when(workQueueRepository.findOwnedAttempt(examiner.tenantId(), sessionPublicId, attemptPublicId, examiner.userId()))
                 .thenReturn(Optional.of(assignment));
         when(gateway.isPublished(examiner.tenantId(), sessionPublicId)).thenReturn(true);
@@ -230,7 +230,7 @@ class ExaminerScoringServiceTest {
         givenActiveExaminer(examiner);
         when(workQueueRepository.findOwnedAttempt(examiner.tenantId(), sessionId, attemptId, examiner.userId()))
                 .thenReturn(Optional.of(new GradingAssignment(examiner.tenantId(),
-                        sessionId, attemptId, examiner.userId(), 3, UUID.randomUUID(), Instant.now())));
+                        sessionId, attemptId, examiner.userId(), 3, UUID.randomUUID(), com.pte.TestClocks.fixed().instant())));
         when(scoringAnswerRepository.findBySessionPublicIdAndTenantIdAndAttemptPublicIdIn(sessionId,
                 examiner.tenantId(), List.of(attemptId))).thenReturn(List.of(firstAnswer, secondAnswer, repeatedItemAnswer));
         when(eligibilityQueryService.isAiEligible(firstAnswer)).thenReturn(true);
@@ -268,7 +268,7 @@ class ExaminerScoringServiceTest {
         UUID answerMediaId = UUID.randomUUID();
         AiEvaluation answer = answer(examiner.tenantId(), sessionId, attemptId, answerId);
         GradingAssignment assignment = new GradingAssignment(examiner.tenantId(),
-                sessionId, attemptId, examiner.userId(), 1, UUID.randomUUID(), Instant.now());
+                sessionId, attemptId, examiner.userId(), 1, UUID.randomUUID(), com.pte.TestClocks.fixed().instant());
         AttemptExaminerPromptView prompt = new AttemptExaminerPromptView(answer.getItemPublicId(), 1, "SPEAKING", "READ_ALOUD", "Prompt",
                 "Read the passage", null, null, null, null, List.of());
         givenActiveExaminer(examiner);
@@ -300,12 +300,12 @@ class ExaminerScoringServiceTest {
         UUID sessionId = UUID.randomUUID();
         UUID attemptId = UUID.randomUUID();
         AiEvaluation answer = answer(examiner.tenantId(), sessionId, attemptId, UUID.randomUUID());
-        answer.markAiScored(94, AiProviderCategory.REAL, "private-ai-provider", "private-ai-model", "private-v1", java.time.Instant.now());
+        answer.markAiScored(94, AiProviderCategory.REAL, "private-ai-provider", "private-ai-model", "private-v1", com.pte.TestClocks.fixed().instant());
         answer.setTeacherScore(98);
         givenActiveExaminer(examiner);
         when(workQueueRepository.findOwnedAttempt(examiner.tenantId(), sessionId, attemptId, examiner.userId()))
                 .thenReturn(Optional.of(new GradingAssignment(examiner.tenantId(),
-                        sessionId, attemptId, examiner.userId(), 1, UUID.randomUUID(), Instant.now())));
+                        sessionId, attemptId, examiner.userId(), 1, UUID.randomUUID(), com.pte.TestClocks.fixed().instant())));
         when(scoringAnswerRepository.findBySessionPublicIdAndTenantIdAndAttemptPublicIdIn(sessionId,
                 examiner.tenantId(), List.of(attemptId))).thenReturn(List.of(answer));
         when(eligibilityQueryService.isAiEligible(answer)).thenReturn(true);
@@ -448,7 +448,7 @@ class ExaminerScoringServiceTest {
     private SubmissionFixture prepareNewSubmission(CurrentUser examiner, int score,
             boolean published) {
         AiEvaluation answer = answer(examiner.tenantId(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        answer.markAiScored(92, AiProviderCategory.REAL, "ai", "model", "v1", java.time.Instant.now());
+        answer.markAiScored(92, AiProviderCategory.REAL, "ai", "model", "v1", com.pte.TestClocks.fixed().instant());
         answer.setTeacherScore(85);
         givenActiveExaminer(examiner);
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId())).thenReturn(Optional.of(answer));

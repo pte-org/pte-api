@@ -71,12 +71,21 @@ class SecurityPolicyTest {
     }
 
     @Test
-    void platformAdminAuthor_cannotReviewOrPublishOwnAcademicItem() {
+    void platformAdminAuthor_mayReviewAndPublishOwnAcademicItem() {
         UUID adminId = UUID.randomUUID();
         CurrentUser admin = new CurrentUser(adminId, null, List.of(SecurityRoles.PLATFORM_ADMIN));
 
-        assertThat(SecurityPolicy.canReviewAcademic(admin, adminId)).isFalse();
-        assertThat(SecurityPolicy.canPublishAcademic(admin, adminId)).isFalse();
+        assertThat(SecurityPolicy.canReviewAcademic(admin, adminId)).isTrue();
+        assertThat(SecurityPolicy.canPublishAcademic(admin, adminId)).isTrue();
+    }
+
+    @Test
+    void academicManagerAuthor_stillCannotReviewOrPublishOwnAcademicItem() {
+        UUID managerId = UUID.randomUUID();
+        CurrentUser manager = new CurrentUser(managerId, null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+
+        assertThat(SecurityPolicy.canReviewAcademic(manager, managerId)).isFalse();
+        assertThat(SecurityPolicy.canPublishAcademic(manager, managerId)).isFalse();
     }
 
     @Test
@@ -97,6 +106,28 @@ class SecurityPolicyTest {
         assertThat(SecurityPolicy.canPublishAcademic(manager, null)).isTrue();
         assertThat(SecurityPolicy.canReviewAcademic(admin, null)).isTrue();
         assertThat(SecurityPolicy.canPublishAcademic(admin, null)).isTrue();
+    }
+
+    @Test
+    void publishedItemArchive_letsAdminArchiveOwnButManagerOnlyOthers() {
+        UUID ownId = UUID.randomUUID();
+        UUID otherId = UUID.randomUUID();
+        CurrentUser admin = new CurrentUser(ownId, null, List.of(SecurityRoles.PLATFORM_ADMIN));
+        CurrentUser manager = new CurrentUser(ownId, null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+        CurrentUser staff = new CurrentUser(ownId, null, List.of(SecurityRoles.ACADEMIC_STAFF));
+
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(admin, ownId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(admin, otherId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, otherId)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, null)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(manager, ownId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, null)).isTrue();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, ownId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(staff, otherId)).isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(user(null, SecurityRoles.PLATFORM_MANAGER), null))
+                .isFalse();
+        assertThat(SecurityPolicy.canArchivePublishedAcademic(user(UUID.randomUUID(), SecurityRoles.HOST_ADMIN), null))
+                .isFalse();
     }
 
     @Test

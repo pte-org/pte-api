@@ -12,6 +12,7 @@ import com.pte.session.SessionService;
 import com.pte.shared.exception.DomainException;
 import com.pte.shared.security.CurrentUser;
 import com.pte.attempt.internal.service.deadline.AttemptSaveDeadlineGuard;
+import com.pte.attempt.internal.service.deadline.TimerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -101,7 +102,7 @@ class AttemptLifecycleServiceDeadlineTest {
         attempt.setStudentPublicId(studentId);
         attempt.setTenantId(caller.tenantId());
         attempt.setAnswerIntegrityLevel("STANDARD");
-        attempt.begin(Instant.now().minusSeconds(7200));
+        attempt.begin(com.pte.TestClocks.fixed().instant().minusSeconds(7200));
         attempt.setExamEndTime(com.pte.TestClocks.fixed().instant().minusSeconds(3600));
         attempt.setCurrentOrderIndex(0);
 

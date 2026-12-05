@@ -134,43 +134,43 @@ class BillingOverviewQueriesTest {
     // ---- expiry boundaries (fixed clock) ----
 
     @Test
-    void expiringExactlyThirtyDaysFromNowIsFlaggedExpiringSoonWithThirtyDays() {
+    void expiringExactlySevenDaysFromNowIsFlaggedExpiringSoonWithSevenDays() {
         UUID tenant = UUID.randomUUID();
-        expiringIn(tenant, plan("Pro", PlanType.EXAM_PACKAGE), Duration.ofDays(30));
+        expiringIn(tenant, plan("Pro", PlanType.EXAM_PACKAGE), Duration.ofDays(7));
 
         SubscriptionSummary summary = service.subscriptionSummary(tenant);
 
         assertThat(summary.expiringSoon()).isTrue();
-        assertThat(summary.daysToExpiry()).isEqualTo(30);
-        assertThat(summary.nearestExpiryAt()).isEqualTo(NOW.plus(Duration.ofDays(30)));
+        assertThat(summary.daysToExpiry()).isEqualTo(7);
+        assertThat(summary.nearestExpiryAt()).isEqualTo(NOW.plus(Duration.ofDays(7)));
     }
 
     @Test
-    void twentyNineDaysIsExpiringSoonAndThirtyOneDaysIsNot() {
+    void sixDaysIsExpiringSoonAndEightDaysIsNot() {
         UUID soon = UUID.randomUUID();
         UUID later = UUID.randomUUID();
         ServicePlan plan = plan("Pro", PlanType.EXAM_PACKAGE);
-        expiringIn(soon, plan, Duration.ofDays(29));
-        expiringIn(later, plan, Duration.ofDays(31));
+        expiringIn(soon, plan, Duration.ofDays(6));
+        expiringIn(later, plan, Duration.ofDays(8));
 
         SubscriptionSummary soonSummary = service.subscriptionSummary(soon);
         SubscriptionSummary laterSummary = service.subscriptionSummary(later);
 
         assertThat(soonSummary.expiringSoon()).isTrue();
-        assertThat(soonSummary.daysToExpiry()).isEqualTo(29);
+        assertThat(soonSummary.daysToExpiry()).isEqualTo(6);
         assertThat(laterSummary.expiringSoon()).isFalse();
-        assertThat(laterSummary.daysToExpiry()).isEqualTo(31);
+        assertThat(laterSummary.daysToExpiry()).isEqualTo(8);
     }
 
     @Test
-    void oneSecondOverThirtyDaysIsNotExpiringSoonAndDaysRoundDown() {
+    void oneSecondOverSevenDaysIsNotExpiringSoonAndDaysRoundDown() {
         UUID tenant = UUID.randomUUID();
-        expiringIn(tenant, plan("Pro", PlanType.EXAM_PACKAGE), Duration.ofDays(30).plusSeconds(1));
+        expiringIn(tenant, plan("Pro", PlanType.EXAM_PACKAGE), Duration.ofDays(7).plusSeconds(1));
 
         SubscriptionSummary summary = service.subscriptionSummary(tenant);
 
         assertThat(summary.expiringSoon()).isFalse();
-        assertThat(summary.daysToExpiry()).isEqualTo(30);
+        assertThat(summary.daysToExpiry()).isEqualTo(7);
     }
 
     @Test
@@ -252,15 +252,15 @@ class BillingOverviewQueriesTest {
         UUID tenant = UUID.randomUUID();
         ServicePlan plan = plan("Pro", PlanType.EXAM_PACKAGE);
         Subscription far = expiringIn(tenant, plan, Duration.ofDays(200));
-        Subscription near = expiringIn(tenant, plan, Duration.ofDays(10));
+        Subscription near = expiringIn(tenant, plan, Duration.ofDays(5));
         Subscription mid = expiringIn(tenant, plan, Duration.ofDays(60));
 
         SubscriptionSummary summary = service.subscriptionSummary(tenant);
 
         assertThat(summary.current()).extracting(CurrentSubscriptionView::publicId)
                 .containsExactly(near.getPublicId(), mid.getPublicId(), far.getPublicId());
-        assertThat(summary.nearestExpiryAt()).isEqualTo(NOW.plus(Duration.ofDays(10)));
-        assertThat(summary.daysToExpiry()).isEqualTo(10);
+        assertThat(summary.nearestExpiryAt()).isEqualTo(NOW.plus(Duration.ofDays(5)));
+        assertThat(summary.daysToExpiry()).isEqualTo(5);
         assertThat(summary.expiringSoon()).isTrue();
     }
 

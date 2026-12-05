@@ -13,8 +13,7 @@ public record HostScoreReviewResponse(
         int rescorableAnswerCount,
         List<HostScoreReviewView> answers,
         String markingMode,
-        String cohortStatus,
-        boolean canSelectScoreSource) {
+        String cohortStatus) {
 
     public HostScoreReviewResponse(
             String reviewVersion,
@@ -28,6 +27,6 @@ public record HostScoreReviewResponse(
             List<HostScoreReviewView> answers) {
         this(reviewVersion, publicationLocked, aiEligibleAttemptCount, assignedAttemptCount,
                 unassignedAttemptCount, pendingExaminerAnswerCount, unavailableSelectedAnswerCount,
-                rescorableAnswerCount, answers, null, null, !publicationLocked);
+                rescorableAnswerCount, answers, null, null);
     }
 }

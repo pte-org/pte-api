@@ -502,6 +502,55 @@ class ItembankServiceTest {
     }
 
     @Test
+    void archiveAndUnarchive_publishedQuestion_allowedForItsAdminAuthorAndAnotherManager() {
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        for (CurrentUser caller : List.of(platformAdminCaller, manager)) {
+            UUID publicId = UUID.randomUUID();
+            Question question = questionWithOptions(PteTaskType.READ_ALOUD, null, 0);
+            question.setStatus(QuestionStatus.APPROVED);
+            question.setAuthorUserPublicId(platformAdminCaller.userId());
+            when(questionRepository.findWithOptionsByPublicId(publicId)).thenReturn(Optional.of(question));
+
+            service.archive(publicId, caller);
+            assertThat(question.getStatus()).isEqualTo(QuestionStatus.ARCHIVED);
+
+            service.unarchive(publicId, caller);
+            assertThat(question.getStatus()).isEqualTo(QuestionStatus.DRAFT);
+        }
+    }
+
+    @Test
+    void archive_publishedQuestion_forbiddenForItsManagerAuthorAndForStaff() {
+        CurrentUser author = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
+        UUID publicId = UUID.randomUUID();
+        Question question = questionWithOptions(PteTaskType.READ_ALOUD, null, 0);
+        question.setStatus(QuestionStatus.APPROVED);
+        question.setAuthorUserPublicId(author.userId());
+        when(questionRepository.findWithOptionsByPublicId(publicId)).thenReturn(Optional.of(question));
+
+        for (CurrentUser caller : List.of(author, staff)) {
+            assertThatThrownBy(() -> service.archive(publicId, caller))
+                    .isInstanceOf(AccessDeniedException.class);
+        }
+        assertThat(question.getStatus()).isEqualTo(QuestionStatus.APPROVED);
+    }
+
+    @Test
+    void unarchive_neverPublishedQuestionOfAnotherAuthor_forbiddenForManager() {
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        UUID publicId = UUID.randomUUID();
+        Question question = questionWithOptions(PteTaskType.READ_ALOUD, null, 0);
+        question.setStatus(QuestionStatus.ARCHIVED);
+        question.setAuthorUserPublicId(UUID.randomUUID());
+        when(questionRepository.findWithOptionsByPublicId(publicId)).thenReturn(Optional.of(question));
+
+        assertThatThrownBy(() -> service.unarchive(publicId, manager))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(question.getStatus()).isEqualTo(QuestionStatus.ARCHIVED);
+    }
+
+    @Test
     void unarchive_byHostCaller_forbidden() {
         UUID publicId = UUID.randomUUID();
         Question question = questionWithOptions(PteTaskType.READ_ALOUD, null, 0);

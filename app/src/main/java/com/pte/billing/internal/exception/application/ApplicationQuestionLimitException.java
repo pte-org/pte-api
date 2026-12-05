@@ -1,6 +1,6 @@
 package com.pte.billing.internal.exception.application;
 
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.shared.exception.DomainException;
 import org.springframework.http.HttpStatus;
 
@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 public class ApplicationQuestionLimitException extends DomainException {
 
     public ApplicationQuestionLimitException() {
-        super(HttpStatus.CONFLICT, BillingConstants.APPLICATION_QUESTION_LIMIT_REACHED, null,
-                BillingConstants.APPLICATION_QUESTION_LIMIT_MESSAGE);
+        super(HttpStatus.CONFLICT, ApplicationQuestionConstants.APPLICATION_QUESTION_LIMIT_REACHED, null,
+                ApplicationQuestionConstants.APPLICATION_QUESTION_LIMIT_MESSAGE);
     }
 }

@@ -85,7 +85,7 @@ node scripts/seed-local-doc-question-bank.mjs            # imports approved ques
 
 The scripts are idempotent. `seed-local-exam-ready.ps1` may fail once at its attempt preflight right after the exam
 opens; run it again. For schema experiments, `APP_SPRING_PROFILES=local-schema` lets Hibernate build the schema instead
-(see `pte-doc/projects/plans/quang-entity-consolidation/local-dev-runbook.md`).
+(see `pte-doc/plans/quang-entity-consolidation/local-dev-runbook.md`).
 
 ## Timezone (UTC, fleet-wide)
 

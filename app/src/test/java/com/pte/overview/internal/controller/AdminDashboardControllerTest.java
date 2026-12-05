@@ -172,7 +172,7 @@ class AdminDashboardControllerTest {
                 .andExpect(jsonPath("$.data.licenses.data.expired").value(9))
                 .andExpect(jsonPath("$.data.licenses.data.expiringSoonDays").value(7))
                 .andExpect(jsonPath("$.data.subscriptions.data.active").value(33))
-                .andExpect(jsonPath("$.data.subscriptions.data.expiringSoonDays").value(30))
+                .andExpect(jsonPath("$.data.subscriptions.data.expiringSoonDays").value(7))
                 .andExpect(jsonPath("$.data.subscriptions.data.activatedBySource.PAYMENT").value(4))
                 .andExpect(jsonPath("$.data.plans.data.active").value(4))
                 .andExpect(jsonPath("$.data.plans.data.byType.EXAM_PACKAGE").value(5))

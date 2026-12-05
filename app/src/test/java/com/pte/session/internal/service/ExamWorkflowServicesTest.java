@@ -136,6 +136,7 @@ class ExamWorkflowServicesTest {
                 enrollmentModuleService);
         publishService = new ExamPublishService(sessionRepository, access, sessionLifecycleService,
                 enrollmentService, assessmentService, billingService, resolver, registrationRepository,
+                new com.pte.session.internal.service.draft.PublishedAudienceReconciler(registrationRepository),
                 eventPublisher, com.pte.TestClocks.fixed());
         tenantId = UUID.randomUUID();
         templateId = UUID.randomUUID();
