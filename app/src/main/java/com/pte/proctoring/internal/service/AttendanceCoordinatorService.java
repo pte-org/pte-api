@@ -9,7 +9,6 @@ import com.pte.proctoring.internal.exception.AbsentAfterAttemptException;
 import com.pte.session.SessionService;
 import com.pte.session.dto.request.RecordAttendanceRequest;
 import com.pte.session.dto.request.RecordIdentityVerificationRequest;
-import com.pte.session.domain.enums.AttendanceStatus;
 import com.pte.session.dto.response.AttendanceCommandReceiptView;
 import com.pte.session.dto.response.AttendanceHistoryItemView;
 import com.pte.session.dto.response.AttendanceHistoryView;
@@ -141,7 +140,7 @@ public class AttendanceCoordinatorService {
             RecordAttendanceRequest request,
             CurrentUser caller,
             boolean isHost) {
-        if (request.status() == AttendanceStatus.ABSENT) {
+        if (request.marksAbsent()) {
             requireNoStartedAttempt(sessionPublicId, studentPublicId, caller);
         }
         return sessionService.recordAttendance(sessionPublicId, studentPublicId, request, caller, isHost);

@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Writes audit rows that carry actor role, request id and before/after state. Used where the audit trail is
- * the history source of an endpoint (attendance history, source-selection audits, incident history) and for the
+ * the history source of an endpoint (attendance history, incident history) and for the
  * shared catalogue (questions, templates, task types, blueprints, plans) whose edits reach every tenant.
  */
 @Service

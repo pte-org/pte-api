@@ -7,7 +7,7 @@ import com.pte.billing.TenantApplicationSubmittedEvent;
 import com.pte.notification.domain.enums.NotificationType;
 import com.pte.notification.internal.config.NotificationProperties;
 import com.pte.notification.internal.service.NotificationDispatchService;
-import com.pte.notification.internal.template.BrandedEmailTemplate;
+import com.pte.notification.internal.template.ApplicationEmailTemplate;
 import com.pte.notification.internal.template.RenderedEmail;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -35,7 +35,7 @@ public class TenantApplicationNotificationListener {
 
     @TransactionalEventListener
     public void onApplicationSubmitted(TenantApplicationSubmittedEvent event) {
-        RenderedEmail email = BrandedEmailTemplate.applicationReceived(event.organizationName(), event.requestedCode(),
+        RenderedEmail email = ApplicationEmailTemplate.applicationReceived(event.organizationName(), event.requestedCode(),
                 billingSettingsService.getTenantApplicationResponseSlaHours(), properties.getSupportEmail(),
                 currentYear());
 
@@ -46,7 +46,7 @@ public class TenantApplicationNotificationListener {
     /** Carries generated credentials only for a contact who had no account yet; otherwise none are issued. */
     @TransactionalEventListener
     public void onApplicationApproved(TenantApplicationApprovedEvent event) {
-        RenderedEmail email = BrandedEmailTemplate.applicationApproved(event.organizationName(), event.tenantCode(),
+        RenderedEmail email = ApplicationEmailTemplate.applicationApproved(event.organizationName(), event.tenantCode(),
                 event.hostAdminUsername(), event.hostAdminPassword(), properties.getLoginUrl(),
                 properties.getSupportEmail(), currentYear());
 
@@ -57,7 +57,7 @@ public class TenantApplicationNotificationListener {
 
     @TransactionalEventListener
     public void onApplicationRejected(TenantApplicationRejectedEvent event) {
-        RenderedEmail email = BrandedEmailTemplate.applicationRejected(event.organizationName(), event.requestedCode(),
+        RenderedEmail email = ApplicationEmailTemplate.applicationRejected(event.organizationName(), event.requestedCode(),
                 event.rejectReason(), properties.getRegisterUrl(), properties.getSupportEmail(), currentYear());
 
         dispatchService.dispatchExternal(NotificationType.TENANT_APPLICATION_REJECTED, event.contactEmail(), null,

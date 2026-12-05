@@ -2,7 +2,7 @@ package com.pte.billing.internal.service;
 
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionMoveRequest.Direction;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionRequest;
@@ -88,14 +88,14 @@ class ApplicationQuestionServiceTest {
         assertThat(created.promptVi()).isEqualTo("Câu hỏi");
         assertThat(created.promptEn()).isEqualTo("Question");
         assertThat(created.sortOrder()).isEqualTo(5);
-        verify(auditLogService).record(eq(ADMIN), eq(BillingConstants.APPLICATION_QUESTION_AGGREGATE), any(),
-                eq(BillingConstants.AUDIT_APPLICATION_QUESTION_CREATE), any());
+        verify(auditLogService).record(eq(ADMIN), eq(ApplicationQuestionConstants.APPLICATION_QUESTION_AGGREGATE), any(),
+                eq(ApplicationQuestionConstants.AUDIT_APPLICATION_QUESTION_CREATE), any());
     }
 
     @Test
     @DisplayName("an active question is refused once ten are already active")
     void create_activeLimit() {
-        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
+        when(repository.lockAllLive()).thenReturn(activeQuestions(ApplicationQuestionConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
 
         assertThatThrownBy(() -> service.create(request(ApplicationQuestionType.TEXT, null, null, true), ADMIN))
                 .isInstanceOf(ApplicationQuestionLimitException.class);
@@ -105,13 +105,13 @@ class ApplicationQuestionServiceTest {
     @Test
     @DisplayName("an inactive question can be created even when ten are active")
     void create_inactiveIgnoresLimit() {
-        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
+        when(repository.lockAllLive()).thenReturn(activeQuestions(ApplicationQuestionConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         ApplicationQuestionResponse created = service.create(request(ApplicationQuestionType.TEXT, null, null, false), ADMIN);
 
         assertThat(created.active()).isFalse();
-        assertThat(created.sortOrder()).isEqualTo(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS + 1);
+        assertThat(created.sortOrder()).isEqualTo(ApplicationQuestionConstants.MAX_ACTIVE_APPLICATION_QUESTIONS + 1);
     }
 
     @Test
@@ -119,7 +119,7 @@ class ApplicationQuestionServiceTest {
     void create_rangeOnlyForNumber() {
         assertThatThrownBy(() -> service.create(request(ApplicationQuestionType.YEAR, 1, 5, true), ADMIN))
                 .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
-                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.APPLICATION_QUESTION_RANGE_ONLY_NUMBER_MESSAGE));
+                        error -> assertThat(error.getUserMessage()).isEqualTo(ApplicationQuestionConstants.APPLICATION_QUESTION_RANGE_ONLY_NUMBER_MESSAGE));
     }
 
     @Test
@@ -127,7 +127,7 @@ class ApplicationQuestionServiceTest {
     void create_minAboveMax() {
         assertThatThrownBy(() -> service.create(request(ApplicationQuestionType.NUMBER, 10, 5, true), ADMIN))
                 .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
-                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.APPLICATION_QUESTION_RANGE_MESSAGE));
+                        error -> assertThat(error.getUserMessage()).isEqualTo(ApplicationQuestionConstants.APPLICATION_QUESTION_RANGE_MESSAGE));
     }
 
     @Test
@@ -159,7 +159,7 @@ class ApplicationQuestionServiceTest {
         ApplicationQuestion on = question(2, true);
         when(repository.findByPublicIdAndDeletedFalse(off.getPublicId())).thenReturn(Optional.of(off));
         when(repository.findByPublicIdAndDeletedFalse(on.getPublicId())).thenReturn(Optional.of(on));
-        when(repository.lockAllLive()).thenReturn(activeQuestions(BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
+        when(repository.lockAllLive()).thenReturn(activeQuestions(ApplicationQuestionConstants.MAX_ACTIVE_APPLICATION_QUESTIONS));
         when(repository.save(any(ApplicationQuestion.class))).thenAnswer(call -> call.getArgument(0));
 
         assertThatThrownBy(() -> service.update(off.getPublicId(),
@@ -279,7 +279,7 @@ class ApplicationQuestionServiceTest {
 
         assertThatThrownBy(() -> service.create(choice(List.of(option("a", "A", "A"))), ADMIN))
                 .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
-                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.OPTIONS_COUNT_MESSAGE));
+                        error -> assertThat(error.getUserMessage()).isEqualTo(ApplicationQuestionConstants.OPTIONS_COUNT_MESSAGE));
         assertThatThrownBy(() -> service.create(choice(null), ADMIN)).isInstanceOf(ApplicationQuestionInvalidException.class);
         assertThatThrownBy(() -> service.create(choice(eleven), ADMIN)).isInstanceOf(ApplicationQuestionInvalidException.class);
         verify(repository, never()).save(any());
@@ -291,7 +291,7 @@ class ApplicationQuestionServiceTest {
 
         assertThatThrownBy(() -> service.create(choice(List.of(option("a", "A", "A"), option("a", "B", "B"))), ADMIN))
                 .isInstanceOfSatisfying(ApplicationQuestionInvalidException.class,
-                        error -> assertThat(error.getUserMessage()).isEqualTo(BillingConstants.OPTION_DUPLICATE_MESSAGE));
+                        error -> assertThat(error.getUserMessage()).isEqualTo(ApplicationQuestionConstants.OPTION_DUPLICATE_MESSAGE));
     }
 
     @Test

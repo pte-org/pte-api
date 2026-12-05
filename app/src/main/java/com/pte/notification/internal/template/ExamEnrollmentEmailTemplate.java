@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static com.pte.notification.internal.template.EmailHeaders.singleLine;
 import static com.pte.notification.internal.template.EmailLayout.BODY;
 import static com.pte.notification.internal.template.EmailLayout.BRAND;
 import static com.pte.notification.internal.template.EmailLayout.callout;
@@ -122,10 +123,5 @@ public final class ExamEnrollmentEmailTemplate {
 
     private static boolean notBlank(String value) {
         return value != null && !value.isBlank();
-    }
-
-    /** Header values must stay on one line, whatever a host typed into the exam name. */
-    private static String singleLine(String value) {
-        return value.replaceAll("[\\r\\n]+", " ").trim();
     }
 }
