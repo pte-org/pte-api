@@ -60,7 +60,7 @@ class ExamContentServiceTest {
         attempt.setPublicId(attemptId);
         attempt.setTenantId(UUID.randomUUID());
         attempt.setExamVersionPublicId(versionId);
-        attempt.setExamEndTime(Instant.now().plusSeconds(600));
+        attempt.setExamEndTime(com.pte.TestClocks.fixed().instant().plusSeconds(600));
         return attempt;
     }
 
@@ -130,7 +130,7 @@ class ExamContentServiceTest {
         SnapshotContentResponse content = content(contentItem(0, "READING", "MC_READING_SINGLE"));
         ExamItemView item = FakeExam.view(0, "READING", "MC_READING_SINGLE", 0, 60);
         UUID tenantId = UUID.randomUUID();
-        Instant opensAt = Instant.now();
+        Instant opensAt = com.pte.TestClocks.fixed().instant();
         Instant closesAt = opensAt.plusSeconds(3600);
         when(loader.load(eq(content), eq(3660L), eq(tenantId))).thenReturn(List.of(item));
 

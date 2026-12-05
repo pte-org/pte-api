@@ -56,7 +56,7 @@ class AttemptAnswerRecorderStaleStatusTest {
         // What findOwned loaded before the wait: still in progress, and findWithLockById hands the same instance back.
         staleAttempt = new ExamAttempt();
         staleAttempt.setId(7L);
-        staleAttempt.begin(Instant.now());
+        staleAttempt.begin(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findWithLockById(7L)).thenReturn(Optional.of(staleAttempt));
     }
 

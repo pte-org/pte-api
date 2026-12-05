@@ -285,7 +285,7 @@ class AiScoringPipelineDatabaseTest {
         AiEvaluation inFlight = newAnswer(tenantId, sessionPublicId);
         inFlight.markAiDispatched(staleBefore.plusSeconds(1));
         AiEvaluation scored = newAnswer(tenantId, sessionPublicId);
-        scored.markScored(70, java.time.Instant.now());
+        scored.markScored(70, com.pte.TestClocks.fixed().instant());
         AiEvaluation otherSession = newAnswer(tenantId, UUID.randomUUID());
         Stream.of(pending, failed, lost, queuedBeforeDispatchTimes, inFlight, scored, otherSession)
                 .forEach(this::persist);

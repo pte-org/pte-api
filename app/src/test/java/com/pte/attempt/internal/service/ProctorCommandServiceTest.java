@@ -53,7 +53,7 @@ class ProctorCommandServiceTest {
         attempt.setPublicId(attemptPublicId);
         attempt.setTenantId(tenantId);
         attempt.setSessionPublicId(UUID.randomUUID());
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndTenantId(attemptPublicId, tenantId)).thenReturn(Optional.of(attempt));
 
         service.forceSubmit(attemptPublicId, tenantId);
@@ -70,8 +70,8 @@ class ProctorCommandServiceTest {
         attempt.setPublicId(attemptPublicId);
         attempt.setTenantId(tenantId);
         attempt.setSessionPublicId(UUID.randomUUID());
-        attempt.begin(java.time.Instant.now());
-        attempt.submit(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndTenantId(attemptPublicId, tenantId)).thenReturn(Optional.of(attempt));
 
         service.forceSubmit(attemptPublicId, tenantId);
@@ -88,7 +88,7 @@ class ProctorCommandServiceTest {
         attempt.setPublicId(attemptPublicId);
         attempt.setTenantId(tenantId);
         attempt.setSessionPublicId(sessionId);
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndTenantId(attemptPublicId, tenantId)).thenReturn(Optional.of(attempt));
         doThrow(new NotEntitledException()).when(sessionService).lockOpenWithinWindowForProctorOperation(sessionId, tenantId);
 

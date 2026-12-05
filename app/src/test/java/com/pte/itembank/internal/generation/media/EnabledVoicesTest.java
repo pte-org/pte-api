@@ -79,9 +79,13 @@ class EnabledVoicesTest {
         var appender = new ListAppender<ILoggingEvent>();
         appender.start();
         logger.addAppender(appender);
+        // A Spring test that ran earlier in this JVM may have set the root level to ERROR; pin the level read here.
+        Level previousLevel = logger.getLevel();
+        logger.setLevel(Level.WARN);
         try {
             action.run();
         } finally {
+            logger.setLevel(previousLevel);
             logger.detachAppender(appender);
         }
         return appender.list.stream()

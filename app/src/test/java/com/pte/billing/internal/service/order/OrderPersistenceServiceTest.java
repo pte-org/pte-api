@@ -86,7 +86,7 @@ class OrderPersistenceServiceTest {
         Order paid = Order.pending(UUID.randomUUID(), UUID.randomUUID(), 1_000_000_021L,
                 new BigDecimal("50000.00"), "VND");
         paid.setPublicId(UUID.randomUUID());
-        paid.markPaid(java.time.Instant.now());
+        paid.markPaid(com.pte.TestClocks.fixed().instant());
         when(orderRepository.findByPublicIdForUpdateAndDeletedFalse(paid.getPublicId())).thenReturn(Optional.of(paid));
 
         assertThat(service.cancelIfPending(paid.getPublicId())).isFalse();
@@ -99,7 +99,7 @@ class OrderPersistenceServiceTest {
         Order order = Order.pending(UUID.randomUUID(), UUID.randomUUID(), 1_000_000_007L,
                 new BigDecimal("50000.00"), "VND");
         order.setPublicId(UUID.randomUUID());
-        order.markPaid(java.time.Instant.now());
+        order.markPaid(com.pte.TestClocks.fixed().instant());
         when(orderRepository.findByPublicIdForUpdateAndDeletedFalse(order.getPublicId()))
                 .thenReturn(Optional.of(order));
 
@@ -125,8 +125,8 @@ class OrderPersistenceServiceTest {
         plan.setMaxStudentsPerSession(1);
         UUID subscriptionId = UUID.randomUUID();
         SubscriptionActivationResponse activation = SubscriptionActivationResponse.fromSubscription(
-                tenantId, planId, "PTE-TEST", java.time.Instant.now(),
-                java.time.Instant.now().plusSeconds(60), 1, "ACTIVE", "PAYMENT", subscriptionId);
+                tenantId, planId, "PTE-TEST", com.pte.TestClocks.fixed().instant(),
+                com.pte.TestClocks.fixed().instant().plusSeconds(60), 1, "ACTIVE", "PAYMENT", subscriptionId);
         service = new OrderPersistenceService(orderRepository, eventPublisher, planRepository,
                 subscriptionActivationService, com.pte.TestClocks.fixed());
         when(orderRepository.findByPublicIdForUpdateAndDeletedFalse(publicId)).thenReturn(Optional.of(order));

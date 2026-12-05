@@ -102,7 +102,7 @@ class AttemptLifecycleServiceDeadlineTest {
         attempt.setStudentPublicId(studentId);
         attempt.setTenantId(caller.tenantId());
         attempt.setAnswerIntegrityLevel("STANDARD");
-        attempt.begin(Instant.now().minusSeconds(7200));
+        attempt.begin(com.pte.TestClocks.fixed().instant().minusSeconds(7200));
         attempt.setExamEndTime(com.pte.TestClocks.fixed().instant().minusSeconds(3600));
         attempt.setCurrentOrderIndex(0);
 

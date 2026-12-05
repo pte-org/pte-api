@@ -101,7 +101,7 @@ class AttemptLifecycleServiceHeartbeatTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
 
@@ -129,8 +129,8 @@ class AttemptLifecycleServiceHeartbeatTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
-        attempt.submit(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
 
