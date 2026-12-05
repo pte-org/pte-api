@@ -61,6 +61,11 @@ public class PracticeScoringStateService {
         this.limits = new PracticeScoringLimits(billingSettingsService, properties, FAILURE_TIMED_OUT);
     }
 
+    /** Whether the student can send this failed answer to the AI again. */
+    public boolean isRetryable(PracticeResponse item) {
+        return limits.isRetryable(item);
+    }
+
     /** The student asks for an answer's AI score: enforce the rate limit, mark SCORING and queue it after commit. */
     public void startScoring(PracticeSession session, PracticeResponse item, Instant now) {
         begin(session, item, now, 1);

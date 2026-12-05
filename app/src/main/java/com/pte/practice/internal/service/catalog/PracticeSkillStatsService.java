@@ -40,10 +40,13 @@ public class PracticeSkillStatsService {
             answered.put(PracticeTimingService.normalize((String) row[0]), ((Number) row[1]).longValue());
         }
         Map<String, Integer> averages = new HashMap<>();
+        Map<String, Long> scored = new HashMap<>();
         for (Object[] row : itemRepository.averageScoreByTaskCode(studentPublicId)) {
             if (row[1] != null) {
-                averages.put(PracticeTimingService.normalize((String) row[0]),
+                String code = PracticeTimingService.normalize((String) row[0]);
+                averages.put(code,
                         BigDecimal.valueOf(((Number) row[1]).doubleValue()).setScale(0, RoundingMode.HALF_UP).intValue());
+                scored.put(code, ((Number) row[2]).longValue());
             }
         }
         List<PracticeCatalogSectionResponse> sections = catalog.sections().stream()
@@ -51,7 +54,7 @@ public class PracticeSkillStatsService {
                         section.taskTypes().stream().map(task -> {
                             String code = PracticeTimingService.normalize(task.code());
                             return task.withStats(answered.getOrDefault(code, 0L), averages.get(code),
-                                    available.getOrDefault(code, 0L));
+                                    available.getOrDefault(code, 0L), scored.getOrDefault(code, 0L));
                         }).toList(),
                         sum(section, available), sum(section, answered)))
                 .toList();

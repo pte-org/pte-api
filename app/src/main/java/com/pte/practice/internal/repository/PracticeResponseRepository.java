@@ -79,9 +79,14 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
             """)
     List<Object[]> countAnsweredSourceQuestionsByTaskCode(@Param("studentPublicId") UUID studentPublicId);
 
-    /** Mean score (0-100) of the student's scored answers per task code: {@code [taskCode, average]} rows. */
+    /**
+     * Mean score (0-100) of the student's scored answers per task code and the distinct questions behind it:
+     * {@code [taskCode, average, scoredQuestionCount]} rows.
+     */
     @Query("""
-            select item.taskCode, avg(coalesce(item.aiScore, item.objectiveScore)) from PracticeResponse item, PracticeSession owner
+            select item.taskCode, avg(coalesce(item.aiScore, item.objectiveScore)),
+                   count(distinct item.sourceQuestionPublicId)
+              from PracticeResponse item, PracticeSession owner
              where item.practiceSessionId = owner.id
                and owner.studentPublicId = :studentPublicId
                and item.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED

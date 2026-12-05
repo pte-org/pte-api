@@ -66,7 +66,7 @@ class PracticeSkillStatsServiceTest {
         when(itemRepository.countAnsweredSourceQuestionsByTaskCode(student)).thenReturn(List.<Object[]>of(
                 new Object[] {"READ_ALOUD", 3L}));
         when(itemRepository.averageScoreByTaskCode(student)).thenReturn(List.<Object[]>of(
-                new Object[] {"READ_ALOUD", 71.6d}));
+                new Object[] {"READ_ALOUD", 71.6d, 3L}));
 
         var speaking = new PracticeSkillStatsService(questionService, itemRepository)
                 .withCounts(catalog(), student).sections().get(1).taskTypes();

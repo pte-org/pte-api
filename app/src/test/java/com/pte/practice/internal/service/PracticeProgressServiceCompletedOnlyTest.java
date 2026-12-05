@@ -7,6 +7,7 @@ import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.dto.response.PracticeProgressResponse;
 import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.practice.internal.repository.PracticeSessionRepository;
+import com.pte.practice.internal.service.mocktest.PracticeMockTestEstimateService;
 import com.pte.scoring.ScoringService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,10 @@ class PracticeProgressServiceCompletedOnlyTest {
     private PracticeResponseRepository itemRepository;
     @Mock
     private ScoringService scoringService;
+    @Mock
+    private PracticeMockTestEstimateService estimateService;
+    @Mock
+    private PracticeScoringStateService scoringStateService;
 
     private PracticeProgressService service;
     private UUID studentId;
@@ -48,7 +53,8 @@ class PracticeProgressServiceCompletedOnlyTest {
     @BeforeEach
     void setUp() {
         studentId = UUID.randomUUID();
-        service = new PracticeProgressService(sessionRepository, itemRepository, scoringService,
+        service = new PracticeProgressService(sessionRepository, itemRepository, scoringService, estimateService,
+                scoringStateService,
                 Clock.fixed(Instant.parse("2026-11-28T00:00:00Z"), ZoneOffset.UTC));
     }
 
