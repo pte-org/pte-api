@@ -22,4 +22,9 @@ public record RecordAttendanceRequest(
         @Size(max = 1000, message = "reasonOrNote must not exceed 1000 characters")
         String reasonOrNote
 ) {
+
+    /** Lets other modules ask about the mark without depending on session's internal status enum. */
+    public boolean marksAbsent() {
+        return status == AttendanceStatus.ABSENT;
+    }
 }

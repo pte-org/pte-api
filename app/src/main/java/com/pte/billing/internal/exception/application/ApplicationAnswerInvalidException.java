@@ -1,6 +1,6 @@
 package com.pte.billing.internal.exception.application;
 
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.shared.exception.DomainException;
 import org.springframework.http.HttpStatus;
 
@@ -14,8 +14,8 @@ import java.util.UUID;
 public class ApplicationAnswerInvalidException extends DomainException {
 
     public ApplicationAnswerInvalidException(UUID questionId, String reason) {
-        super(HttpStatus.UNPROCESSABLE_ENTITY, BillingConstants.APPLICATION_ANSWER_INVALID,
-                Map.of(BillingConstants.ANSWER_FIELD_QUESTION_ID, String.valueOf(questionId),
-                        BillingConstants.ANSWER_FIELD_REASON, reason));
+        super(HttpStatus.UNPROCESSABLE_ENTITY, ApplicationQuestionConstants.APPLICATION_ANSWER_INVALID,
+                Map.of(ApplicationQuestionConstants.ANSWER_FIELD_QUESTION_ID, String.valueOf(questionId),
+                        ApplicationQuestionConstants.ANSWER_FIELD_REASON, reason));
     }
 }

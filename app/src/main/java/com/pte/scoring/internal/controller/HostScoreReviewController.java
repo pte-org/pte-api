@@ -1,14 +1,10 @@
 package com.pte.scoring.internal.controller;
 
 import com.pte.scoring.ScoringService;
-import com.pte.scoring.dto.request.SelectScoreSourceRequest;
 import com.pte.scoring.dto.request.FinalizeGradingCohortRequest;
 import com.pte.scoring.dto.response.GradingCohortPreviewResponse;
 import com.pte.scoring.dto.response.GradingCohortResponse;
 import com.pte.scoring.dto.response.HostScoreReviewResponse;
-import com.pte.scoring.dto.response.ScoreSourceSelectionPreviewResponse;
-import com.pte.scoring.dto.response.ScoreSourceSelectionResultResponse;
-import com.pte.scoring.dto.response.ScoreSourceAuditResponse;
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.dto.response.AttemptReviewItemResponse;
 import com.pte.scoring.internal.service.review.ScoringAttemptReviewService;
@@ -56,24 +52,6 @@ public class HostScoreReviewController {
         CurrentUser caller = currentUser();
         sessionService.verifyHostAccess(sessionPublicId, caller.tenantId());
         return ApiResponse.success(scoringService.getHostScoreReview(caller.tenantId(), sessionPublicId));
-    }
-
-    @PostMapping("/{sessionPublicId}/source-selection/preview")
-    public ApiResponse<ScoreSourceSelectionPreviewResponse> preview(@PathVariable UUID sessionPublicId,
-            @RequestBody SelectScoreSourceRequest request) {
-        return ApiResponse.success(scoringService.previewScoreSourceSelection(sessionPublicId, request, currentUser()));
-    }
-
-    @PostMapping("/{sessionPublicId}/source-selection/apply")
-    public ApiResponse<ScoreSourceSelectionResultResponse> apply(@PathVariable UUID sessionPublicId,
-            @RequestBody SelectScoreSourceRequest request) {
-        return ApiResponse.success(scoringService.applyScoreSourceSelection(sessionPublicId, request, currentUser()));
-    }
-
-    @GetMapping("/{sessionPublicId}/source-selection/audits")
-    public ApiResponse<List<ScoreSourceAuditResponse>> getSourceSelectionAudits(
-            @PathVariable UUID sessionPublicId) {
-        return ApiResponse.success(scoringService.getScoreSourceSelectionAudits(sessionPublicId, currentUser()));
     }
 
     @GetMapping("/{sessionPublicId}/grading-cohort/preview")

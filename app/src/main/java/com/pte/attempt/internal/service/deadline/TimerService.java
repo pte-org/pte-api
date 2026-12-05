@@ -1,8 +1,7 @@
-package com.pte.attempt.internal.service;
+package com.pte.attempt.internal.service.deadline;
 
 import com.pte.attempt.domain.ExamAttempt;
 import com.pte.attempt.internal.service.cache.ExamItemView;
-import com.pte.attempt.internal.service.deadline.PartBudgets;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;

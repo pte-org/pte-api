@@ -1,5 +1,5 @@
 # Local development while the entity model is being consolidated
-# (pte-doc/projects/plans/quang-entity-consolidation). Enable with SPRING_PROFILES_ACTIVE=local-schema
+# (pte-doc/plans/quang-entity-consolidation). Enable with SPRING_PROFILES_ACTIVE=local-schema
 # (compose: APP_SPRING_PROFILES=local-schema). Hibernate owns the schema; Flyway is off; a final Flyway V1
 # is generated once in the last phase. Never use this profile on a deployed environment.
 spring:

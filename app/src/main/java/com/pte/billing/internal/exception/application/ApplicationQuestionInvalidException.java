@@ -1,6 +1,6 @@
 package com.pte.billing.internal.exception.application;
 
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.shared.exception.DomainException;
 import org.springframework.http.HttpStatus;
 
@@ -8,6 +8,6 @@ import org.springframework.http.HttpStatus;
 public class ApplicationQuestionInvalidException extends DomainException {
 
     public ApplicationQuestionInvalidException(String userMessage) {
-        super(HttpStatus.UNPROCESSABLE_ENTITY, BillingConstants.APPLICATION_QUESTION_INVALID, null, userMessage);
+        super(HttpStatus.UNPROCESSABLE_ENTITY, ApplicationQuestionConstants.APPLICATION_QUESTION_INVALID, null, userMessage);
     }
 }
