@@ -43,9 +43,7 @@ class Fr09AuditCoverageTest {
         // rubric submit/reject/activate (RubricAuditLogTest)
         OWNERS.put("com.pte.scoring.internal.rubric.service.RubricVersionCommandService", AuditLogService.class);
         OWNERS.put("com.pte.scoring.internal.rubric.workflow.RubricActivationWorkflow", AuditLogService.class);
-        // score source choice (ScoreSourceSelectionServiceTest) and result publication (ReportPublishAuditTest)
-        OWNERS.put("com.pte.scoring.internal.service.selection.ScoreSourceSelectionService",
-                AuditLogChangeWriter.class);
+        // result publication (ReportPublishAuditTest)
         OWNERS.put("com.pte.reporting.internal.service.ReportPublishService", AuditLogService.class);
     }
 

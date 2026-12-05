@@ -2,10 +2,6 @@ package com.pte.scoring;
 
 import com.pte.scoring.dto.response.AiEligibleAttemptView;
 import com.pte.scoring.dto.response.ExaminerScoringWorkItemView;
-import com.pte.scoring.dto.request.SelectScoreSourceRequest;
-import com.pte.scoring.dto.response.ScoreSourceSelectionPreviewResponse;
-import com.pte.scoring.dto.response.ScoreSourceSelectionResultResponse;
-import com.pte.scoring.dto.response.ScoreSourceAuditResponse;
 import com.pte.scoring.dto.response.HostScoreReviewResponse;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
 import com.pte.scoring.dto.response.ReportPublicationScoringView;
@@ -14,7 +10,6 @@ import com.pte.scoring.dto.response.GradingCohortPreviewResponse;
 import com.pte.scoring.dto.response.GradingCohortResponse;
 import com.pte.scoring.internal.service.examiner.ExaminerWorkQueryService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
-import com.pte.scoring.internal.service.selection.ScoreSourceSelectionService;
 import com.pte.scoring.internal.service.grading.GradingCohortService;
 import com.pte.scoring.internal.service.staff.ScoringEligibilityQueryService;
 import com.pte.scoring.internal.service.review.ScoringReviewReadQueryService;
@@ -42,7 +37,6 @@ public class ScoringService {
     private final ScoringEligibilityQueryService scoringEligibilityQueryService;
     private final ExaminerWorkQueryService examinerWorkQueryService;
     private final ScoringReviewReadQueryService scoringReviewReadQueryService;
-    private final ScoreSourceSelectionService scoreSourceSelectionService;
     private final ScorePublicationLockService scorePublicationLockService;
     private final GradingCohortService gradingCohortService;
     private final PracticeAiScoringService practiceAiScoringService;
@@ -51,14 +45,12 @@ public class ScoringService {
     public ScoringService(ScoringEligibilityQueryService scoringEligibilityQueryService,
             ExaminerWorkQueryService examinerWorkQueryService,
             ScoringReviewReadQueryService scoringReviewReadQueryService,
-            ScoreSourceSelectionService scoreSourceSelectionService,
             ScorePublicationLockService scorePublicationLockService,
             GradingCohortService gradingCohortService,
             PracticeAiScoringService practiceAiScoringService) {
         this.scoringEligibilityQueryService = scoringEligibilityQueryService;
         this.examinerWorkQueryService = examinerWorkQueryService;
         this.scoringReviewReadQueryService = scoringReviewReadQueryService;
-        this.scoreSourceSelectionService = scoreSourceSelectionService;
         this.scorePublicationLockService = scorePublicationLockService;
         this.gradingCohortService = gradingCohortService;
         this.practiceAiScoringService = practiceAiScoringService;
@@ -126,21 +118,6 @@ public class ScoringService {
 
     public List<ReportScoringAnswerView> getReportScoringInputsForAttempt(UUID tenantId, UUID attemptPublicId) {
         return scoringReviewReadQueryService.findReportInputsForAttempt(tenantId, attemptPublicId);
-    }
-
-    public ScoreSourceSelectionPreviewResponse previewScoreSourceSelection(UUID sessionPublicId,
-            SelectScoreSourceRequest request, com.pte.shared.security.CurrentUser caller) {
-        return scoreSourceSelectionService.preview(sessionPublicId, request, caller);
-    }
-
-    public ScoreSourceSelectionResultResponse applyScoreSourceSelection(UUID sessionPublicId,
-            SelectScoreSourceRequest request, com.pte.shared.security.CurrentUser caller) {
-        return scoreSourceSelectionService.apply(sessionPublicId, request, caller);
-    }
-
-    public List<ScoreSourceAuditResponse> getScoreSourceSelectionAudits(UUID sessionPublicId,
-            com.pte.shared.security.CurrentUser caller) {
-        return scoreSourceSelectionService.auditHistory(sessionPublicId, caller);
     }
 
     /** Holds scoring row locks and installs the publication barrier until the caller transaction commits. */
