@@ -34,6 +34,10 @@ public record PracticeProgressEntry(
         int unscoredAiCount,
         /** Items queued or being scored by the AI. */
         int scoringCount,
-        /** Items whose AI scoring failed and can be retried. */
-        int scoringFailedCount) {
+        /** Items whose AI scoring failed, whether or not they can be retried. */
+        int scoringFailedCount,
+        /** Estimated overall score (10-90) of a completed mock test; null for any other session. */
+        Integer estimatedOverall,
+        /** The failed items the student can still send to the AI again. */
+        int retryableFailedCount) {
 }
