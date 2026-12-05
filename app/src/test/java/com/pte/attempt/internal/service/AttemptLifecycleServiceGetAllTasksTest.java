@@ -95,7 +95,7 @@ class AttemptLifecycleServiceGetAllTasksTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         attempt.setCurrentOrderIndex(0);
 
         attempt.setAnswerIntegrityLevel("STANDARD");
@@ -229,7 +229,7 @@ class AttemptLifecycleServiceGetAllTasksTest {
     @Test
     @DisplayName("completed attempt returns a single completed response, not a task list")
     void getAllTasks_completedAttempt_returnsCompletedResponse() {
-        attempt.submit(java.time.Instant.now());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
 
         List<AttemptTaskResponse> result = service.getAllTasks(attemptPublicId, caller);
 

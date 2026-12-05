@@ -156,7 +156,7 @@ class AiScoringResultPersistenceServiceTest {
     void persistAiScore_doesNotOverwriteAnAlreadyTerminalAnswer() {
         AiEvaluation answer = dispatchedAnswer();
         long token = answer.getDispatchToken();
-        answer.markScored(30, java.time.Instant.now());
+        answer.markScored(30, com.pte.TestClocks.fixed().instant());
         stubAnswerLock(answer);
 
         boolean persisted = persist(answer, token, result());
@@ -212,7 +212,7 @@ class AiScoringResultPersistenceServiceTest {
     void markScoringFailed_doesNotChangeTerminalScore() {
         AiEvaluation answer = dispatchedAnswer();
         long token = answer.getDispatchToken();
-        answer.markScored(88, java.time.Instant.now());
+        answer.markScored(88, com.pte.TestClocks.fixed().instant());
         stubAnswerLock(answer);
 
         boolean changed = fail(answer, token, AiFailureReason.INTERNAL_ERROR);

@@ -79,7 +79,7 @@ class SubscriptionActivationServiceTest {
         UUID tenantId = UUID.randomUUID();
         UUID planId = UUID.randomUUID();
         ServicePlan plan = examPlan(planId);
-        Instant existingExpiry = Instant.now().plus(Duration.ofDays(12));
+        Instant existingExpiry = com.pte.TestClocks.fixed().instant().plus(Duration.ofDays(12));
         Subscription existing = new Subscription();
         existing.setExpiresAt(existingExpiry);
         when(keyGenerator.generate(any(ServicePlan.class), any(Instant.class))).thenReturn("PTE-EXAM-2026-RENEW");

@@ -167,9 +167,9 @@ class LicenseCodeServiceTest {
         UUID planId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();
         LicenseCode code = LicenseCode.issue("ABCD-EFGH-JKLM-NPQR-STUV", planId, UUID.randomUUID(),
-                Instant.now(), null);
+                com.pte.TestClocks.fixed().instant(), null);
         code.setPublicId(UUID.randomUUID());
-        code.markRedeemed(tenantId, Instant.now());
+        code.markRedeemed(tenantId, com.pte.TestClocks.fixed().instant());
         ServicePlan plan = activePlan(planId);
         when(licenseCodeRepository.findAdminPage(eq(LicenseCodeStatus.REDEEMED), eq(planId), eq(tenantId),
                 any(Instant.class), eq(PageRequest.of(0, 25))))
@@ -195,7 +195,7 @@ class LicenseCodeServiceTest {
     void managerPageAllowsIssuedCodeWithoutRecipient() {
         UUID planId = UUID.randomUUID();
         LicenseCode code = LicenseCode.issue("ABCD-EFGH-JKLM-NPQR-STUV", planId, UUID.randomUUID(),
-                Instant.now(), null);
+                com.pte.TestClocks.fixed().instant(), null);
         code.setPublicId(UUID.randomUUID());
         ServicePlan plan = activePlan(planId);
         when(licenseCodeRepository.findAdminPage(eq(LicenseCodeStatus.ISSUED), eq(null), eq(null),
@@ -232,7 +232,7 @@ class LicenseCodeServiceTest {
     void issue_returnsGeneratedCodeForActivePlan() {
         UUID planId = UUID.randomUUID();
         UUID adminId = UUID.randomUUID();
-        Instant expiry = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        Instant expiry = com.pte.TestClocks.fixed().instant().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         when(licenseCodeGenerator.generate()).thenReturn("ABCD-EFGH-JKLM-NPQR-STUV");
         when(licenseCodePersistenceService.issue(any(LicenseCode.class), any(), any())).thenAnswer(invocation -> {
             LicenseCode code = invocation.getArgument(0);
@@ -302,8 +302,8 @@ class LicenseCodeServiceTest {
         Subscription subscription = new Subscription();
         subscription.setPublicId(UUID.randomUUID());
         SubscriptionActivationResponse activation = SubscriptionActivationResponse.fromSubscription(
-                tenantId, code.getPlanId(), "PTE-EXAM-2026-ABC123", Instant.now(),
-                Instant.now().plusSeconds(3600), 25, "ACTIVE", ActivationSource.LICENSE_CODE.name(),
+                tenantId, code.getPlanId(), "PTE-EXAM-2026-ABC123", com.pte.TestClocks.fixed().instant(),
+                com.pte.TestClocks.fixed().instant().plusSeconds(3600), 25, "ACTIVE", ActivationSource.LICENSE_CODE.name(),
                 subscription.getPublicId());
         when(licenseCodeRepository.markRedeemed(eq(code.getCode()), eq(tenantId), any(),
                 eq(LicenseCodeStatus.ISSUED), eq(LicenseCodeStatus.REDEEMED)))
@@ -343,8 +343,8 @@ class LicenseCodeServiceTest {
         Subscription subscription = new Subscription();
         subscription.setPublicId(UUID.randomUUID());
         SubscriptionActivationResponse activation = SubscriptionActivationResponse.fromSubscription(
-                tenantId, code.getPlanId(), "PTE-EXAM-2026-ABC123", Instant.now(),
-                Instant.now().plusSeconds(3600), 25, "ACTIVE", ActivationSource.LICENSE_CODE.name(),
+                tenantId, code.getPlanId(), "PTE-EXAM-2026-ABC123", com.pte.TestClocks.fixed().instant(),
+                com.pte.TestClocks.fixed().instant().plusSeconds(3600), 25, "ACTIVE", ActivationSource.LICENSE_CODE.name(),
                 subscription.getPublicId());
         when(licenseCodeRepository.markRedeemed(eq(code.getCode()), eq(tenantId), any(),
                 eq(LicenseCodeStatus.ISSUED), eq(LicenseCodeStatus.REDEEMED)))
@@ -383,7 +383,7 @@ class LicenseCodeServiceTest {
         if (status == LicenseCodeStatus.REVOKED) {
             code.revoke("test");
         } else if (status == LicenseCodeStatus.REDEEMED) {
-            code.markRedeemed(UUID.randomUUID(), Instant.now());
+            code.markRedeemed(UUID.randomUUID(), com.pte.TestClocks.fixed().instant());
         } else if (status == LicenseCodeStatus.EXPIRED) {
             code.expire();
         }
@@ -406,9 +406,9 @@ class LicenseCodeServiceTest {
         subscription.setPublicId(subscriptionId);
         UUID planId = UUID.randomUUID();
         LicenseCode code = LicenseCode.issue("ABCD-EFGH-JKLM-NPQR-STUV", planId,
-                UUID.randomUUID(), Instant.now(), null);
+                UUID.randomUUID(), com.pte.TestClocks.fixed().instant(), null);
         code.setPublicId(UUID.randomUUID());
-        code.markRedeemed(tenantId, Instant.now());
+        code.markRedeemed(tenantId, com.pte.TestClocks.fixed().instant());
         code.linkSubscription(subscriptionId);
         subscription.setTenantId(tenantId);
         subscription.setPlanId(planId);
@@ -466,7 +466,7 @@ class LicenseCodeServiceTest {
     }
 
     private LicenseCode issuedCode(String value) {
-        return LicenseCode.issue(value, UUID.randomUUID(), UUID.randomUUID(), Instant.now(), null);
+        return LicenseCode.issue(value, UUID.randomUUID(), UUID.randomUUID(), com.pte.TestClocks.fixed().instant(), null);
     }
 
     private ServicePlan activePlan(UUID planId) {

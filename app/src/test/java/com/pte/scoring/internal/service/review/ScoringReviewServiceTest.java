@@ -192,7 +192,7 @@ class ScoringReviewServiceTest {
     private AiEvaluation answer(UUID answerPublicId, UUID answerTenantId, String taskType, int rawScore) {
         AiEvaluation answer = EvaluationFixtures.ai(answerTenantId, UUID.randomUUID(), UUID.randomUUID(),
                 answerPublicId, taskType, ScoringMethod.AI_SPEECH);
-        answer.markScored(rawScore, java.time.Instant.now());
+        answer.markScored(rawScore, com.pte.TestClocks.fixed().instant());
         return answer;
     }
 

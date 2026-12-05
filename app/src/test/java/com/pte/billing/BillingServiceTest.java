@@ -129,8 +129,8 @@ class BillingServiceTest {
         subscription.setTenantId(tenantId);
         subscription.setPlanId(UUID.randomUUID());
         subscription.setLicenseKey("LIC-" + publicId);
-        subscription.setStartsAt(Instant.now().minusSeconds(60));
-        subscription.setExpiresAt(Instant.now().plusSeconds(3600));
+        subscription.setStartsAt(com.pte.TestClocks.fixed().instant().minusSeconds(60));
+        subscription.setExpiresAt(com.pte.TestClocks.fixed().instant().plusSeconds(3600));
         subscription.setMaxStudentsPerSession(200);
         subscription.setStatus(status);
         subscription.setActivationSource(ActivationSource.LICENSE_CODE);

@@ -123,7 +123,7 @@ class ArchiveLifecyclePostgresIntegrationTest {
         runTx(() -> {
             Order order = Order.pending(UUID.randomUUID(), plan.getPublicId(), System.nanoTime(), BigDecimal.TEN, "VND");
             order.cancel(); orders.saveAndFlush(order);
-            LicenseCode code = LicenseCode.issue("TEST-" + UUID.randomUUID().toString().substring(0, 20), plan.getPublicId(), admin.userId(), Instant.now(), Instant.now().minusSeconds(60));
+            LicenseCode code = LicenseCode.issue("TEST-" + UUID.randomUUID().toString().substring(0, 20), plan.getPublicId(), admin.userId(), com.pte.TestClocks.fixed().instant(), com.pte.TestClocks.fixed().instant().minusSeconds(60));
             code.expire(); codes.saveAndFlush(code);
         });
         assertThat(planService.get(plan.getPublicId()).canDeleteDraft()).isFalse();
@@ -144,7 +144,7 @@ class ArchiveLifecyclePostgresIntegrationTest {
     @Test void tenIssueArchiveRacesNeverLeaveRedeemableCodeOnArchivedPlan() throws Exception {
         for (int i = 0; i < 10; i++) {
             ServicePlan plan = plan(PlanStatus.ACTIVE);
-            LicenseCode code = LicenseCode.issue("TEST-" + UUID.randomUUID().toString().substring(0, 20), plan.getPublicId(), admin.userId(), Instant.now(), null);
+            LicenseCode code = LicenseCode.issue("TEST-" + UUID.randomUUID().toString().substring(0, 20), plan.getPublicId(), admin.userId(), com.pte.TestClocks.fixed().instant(), null);
             List<Throwable> results = race(() -> issuance.issue(code, UUID.randomUUID(), "0".repeat(64)),
                     () -> planService.archive(plan.getPublicId(), new PlanTransitionRequest(plan.getVersion())));
             assertThat(results.stream().filter(t -> t != null).count()).isEqualTo(1);
@@ -172,7 +172,7 @@ class ArchiveLifecyclePostgresIntegrationTest {
         for (int i = 0; i < 10; i++) {
             ServicePlan plan = plan(PlanStatus.ACTIVE);
             LicenseCode code = LicenseCode.issue("TEST-" + UUID.randomUUID().toString().substring(0, 20),
-                    plan.getPublicId(), admin.userId(), Instant.now(), null);
+                    plan.getPublicId(), admin.userId(), com.pte.TestClocks.fixed().instant(), null);
             PlanUpdateRequest edit = new PlanUpdateRequest(plan.getName(), null, "EXAM_PACKAGE", BigDecimal.TEN,
                     "VND", 60, 40, null, plan.getVersion());
             List<Throwable> results = race(() -> issuance.issue(code, UUID.randomUUID(), "0".repeat(64)), () -> planService.update(plan.getPublicId(), edit));
@@ -192,7 +192,7 @@ class ArchiveLifecyclePostgresIntegrationTest {
     @Test void retirementPreservesPaidReceiptAndSubscriptionContract() {
         ServicePlan plan = plan(PlanStatus.ACTIVE);
         UUID tenant = UUID.randomUUID();
-        Instant start = Instant.now().minusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        Instant start = com.pte.TestClocks.fixed().instant().minusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         Instant expiry = start.plusSeconds(30 * 86400L);
         Subscription subscription = tx(() -> {
             Subscription row = new Subscription();
@@ -210,7 +210,7 @@ class ArchiveLifecyclePostgresIntegrationTest {
         Subscription retained = tx(() -> subscriptions.findByPublicId(subscription.getPublicId()).orElseThrow());
         assertThat(retained.getExpiresAt()).isEqualTo(expiry);
         assertThat(retained.getMaxStudentsPerSession()).isEqualTo(20);
-        assertThat(retained.isUsableAt(Instant.now())).isTrue();
+        assertThat(retained.isUsableAt(com.pte.TestClocks.fixed().instant())).isTrue();
         Order retainedReceipt = tx(() -> orders.findById(receipt.getId()).orElseThrow());
         assertThat(retainedReceipt.getAmount()).isEqualByComparingTo(BigDecimal.TEN);
         assertThat(retainedReceipt.getCurrency()).isEqualTo("VND");

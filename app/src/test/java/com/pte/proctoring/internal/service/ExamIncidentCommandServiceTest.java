@@ -164,7 +164,7 @@ class ExamIncidentCommandServiceTest {
 
     private ExamIncident existing(String status) {
         ExamIncident incident = new ExamIncident();
-        incident.setDetectedAt(java.time.Instant.now());
+        incident.setDetectedAt(com.pte.TestClocks.fixed().instant());
         incident.setPublicId(UUID.randomUUID());
         incident.setTenantId(tenantId);
         incident.setSessionPublicId(sessionId);

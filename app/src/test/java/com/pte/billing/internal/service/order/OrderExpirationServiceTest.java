@@ -57,7 +57,7 @@ class OrderExpirationServiceTest {
                 new BigDecimal("50000.00"), "VND");
         order.setPublicId(publicId);
         order.attachPaymentLink("https://pay.payos.vn/web/test");
-        order.setCreatedAt(Instant.now().minusSeconds(48 * 3_600L));
+        order.setCreatedAt(com.pte.TestClocks.fixed().instant().minusSeconds(48 * 3_600L));
         when(orderRepository.findByStatusAndDeletedFalseAndCreatedAtLessThanEqual(
                 any(OrderStatus.class), any(Instant.class))).thenReturn(List.of(order));
         when(orderPersistenceService.expireIfPending(publicId)).thenReturn(true);
@@ -75,7 +75,7 @@ class OrderExpirationServiceTest {
                 new BigDecimal("50000.00"), "VND");
         order.setPublicId(UUID.randomUUID());
         order.attachPaymentLink("https://pay.payos.vn/web/test");
-        order.setCreatedAt(Instant.now().minusSeconds(48 * 3_600L));
+        order.setCreatedAt(com.pte.TestClocks.fixed().instant().minusSeconds(48 * 3_600L));
         when(orderRepository.findByStatusAndDeletedFalseAndCreatedAtLessThanEqual(
                 any(OrderStatus.class), any(Instant.class))).thenReturn(List.of(order));
         org.mockito.Mockito.doThrow(new PayOsException(BillingConstants.PAYOS_CANCELLATION_FAILED))
@@ -92,7 +92,7 @@ class OrderExpirationServiceTest {
         Order order = Order.pending(UUID.randomUUID(), UUID.randomUUID(), 1_000_000_006L,
                 new BigDecimal("50000.00"), "VND");
         order.setPublicId(publicId);
-        order.setCreatedAt(Instant.now().minusSeconds(48 * 3_600L));
+        order.setCreatedAt(com.pte.TestClocks.fixed().instant().minusSeconds(48 * 3_600L));
         when(orderRepository.findByStatusAndDeletedFalseAndCreatedAtLessThanEqual(
                 any(OrderStatus.class), any(Instant.class))).thenReturn(List.of(order));
         when(orderPersistenceService.expireIfPending(publicId)).thenReturn(true);
@@ -108,11 +108,11 @@ class OrderExpirationServiceTest {
         Order broken = Order.pending(UUID.randomUUID(), UUID.randomUUID(), 1_000_000_007L,
                 new BigDecimal("50000.00"), "VND");
         broken.setPublicId(UUID.randomUUID());
-        broken.setCreatedAt(Instant.now().minusSeconds(48 * 3_600L));
+        broken.setCreatedAt(com.pte.TestClocks.fixed().instant().minusSeconds(48 * 3_600L));
         Order healthy = Order.pending(UUID.randomUUID(), UUID.randomUUID(), 1_000_000_008L,
                 new BigDecimal("50000.00"), "VND");
         healthy.setPublicId(UUID.randomUUID());
-        healthy.setCreatedAt(Instant.now().minusSeconds(48 * 3_600L));
+        healthy.setCreatedAt(com.pte.TestClocks.fixed().instant().minusSeconds(48 * 3_600L));
         when(orderRepository.findByStatusAndDeletedFalseAndCreatedAtLessThanEqual(
                 any(OrderStatus.class), any(Instant.class))).thenReturn(List.of(broken, healthy));
         when(orderPersistenceService.expireIfPending(broken.getPublicId()))
