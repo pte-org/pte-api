@@ -197,7 +197,7 @@ class BrandedEmailTemplateTest {
 
     @Test
     void rejection_keepsReasonLineBreaksAndEscapesMarkup() {
-        RenderedEmail email = BrandedEmailTemplate.applicationRejected("Acme", "acme",
+        RenderedEmail email = ApplicationEmailTemplate.applicationRejected("Acme", "acme",
                 "Line one\r\nLine <b>two</b> & three", "https://x.example/register", "help@x.example", 2026);
 
         assertThat(email.html()).contains("Line one<br>Line &lt;b&gt;two&lt;/b&gt; &amp; three")
@@ -207,9 +207,9 @@ class BrandedEmailTemplateTest {
 
     @Test
     void approvalAndRejection_shareTheSameButtonColourAndLinkSpacing() {
-        String approved = BrandedEmailTemplate.applicationApproved("Acme", "acme", "u", "p", "https://x.example/login",
+        String approved = ApplicationEmailTemplate.applicationApproved("Acme", "acme", "u", "p", "https://x.example/login",
                 "help@x.example", 2026).html();
-        String rejected = BrandedEmailTemplate.applicationRejected("Acme", "acme", "r", "https://x.example/register",
+        String rejected = ApplicationEmailTemplate.applicationRejected("Acme", "acme", "r", "https://x.example/register",
                 "help@x.example", 2026).html();
 
         for (String html : new String[] {approved, rejected}) {
