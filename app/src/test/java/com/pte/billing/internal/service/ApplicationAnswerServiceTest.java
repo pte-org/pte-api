@@ -2,7 +2,7 @@ package com.pte.billing.internal.service;
 
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationAnswerRequest;
 import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
@@ -63,10 +63,10 @@ class ApplicationAnswerServiceTest {
     private void assertRejected(ApplicationQuestion question, String value, String reason) {
         assertThatThrownBy(() -> service.snapshot(List.of(answer(question, value))))
                 .isInstanceOfSatisfying(ApplicationAnswerInvalidException.class, error -> {
-                    assertThat(error.getCode()).isEqualTo(BillingConstants.APPLICATION_ANSWER_INVALID);
+                    assertThat(error.getCode()).isEqualTo(ApplicationQuestionConstants.APPLICATION_ANSWER_INVALID);
                     assertThat(error.getData()).isEqualTo(Map.of(
-                            BillingConstants.ANSWER_FIELD_QUESTION_ID, question.getPublicId().toString(),
-                            BillingConstants.ANSWER_FIELD_REASON, reason));
+                            ApplicationQuestionConstants.ANSWER_FIELD_QUESTION_ID, question.getPublicId().toString(),
+                            ApplicationQuestionConstants.ANSWER_FIELD_REASON, reason));
                 });
     }
 
@@ -104,7 +104,7 @@ class ApplicationAnswerServiceTest {
         ApplicationQuestion required = question(ApplicationQuestionType.TEXT, true);
         active(required);
 
-        assertRejected(required, "   ", BillingConstants.ANSWER_REASON_REQUIRED);
+        assertRejected(required, "   ", ApplicationQuestionConstants.ANSWER_REASON_REQUIRED);
         assertThatThrownBy(() -> service.snapshot(List.of()))
                 .isInstanceOf(ApplicationAnswerInvalidException.class);
     }
@@ -126,7 +126,7 @@ class ApplicationAnswerServiceTest {
         ApplicationQuestion stranger = question(ApplicationQuestionType.TEXT, false);
         active(known);
 
-        assertRejected(stranger, "x", BillingConstants.ANSWER_REASON_UNKNOWN_QUESTION);
+        assertRejected(stranger, "x", ApplicationQuestionConstants.ANSWER_REASON_UNKNOWN_QUESTION);
     }
 
     @Test
@@ -135,12 +135,12 @@ class ApplicationAnswerServiceTest {
         ApplicationQuestion text = question(ApplicationQuestionType.TEXT, false);
         ApplicationQuestion longText = question(ApplicationQuestionType.LONG_TEXT, false);
         active(text);
-        assertRejected(text, "a".repeat(501), BillingConstants.ANSWER_REASON_TOO_LONG);
+        assertRejected(text, "a".repeat(501), ApplicationQuestionConstants.ANSWER_REASON_TOO_LONG);
         assertThat(service.snapshot(List.of(answer(text, "a".repeat(500))))).isNotNull();
 
         active(longText);
         assertThat(service.snapshot(List.of(answer(longText, "a".repeat(2000))))).isNotNull();
-        assertRejected(longText, "a".repeat(2001), BillingConstants.ANSWER_REASON_TOO_LONG);
+        assertRejected(longText, "a".repeat(2001), ApplicationQuestionConstants.ANSWER_REASON_TOO_LONG);
     }
 
     @Test
@@ -154,12 +154,12 @@ class ApplicationAnswerServiceTest {
         assertThat(service.snapshot(List.of(answer(number, "250")))).isNotNull();
         assertThat(service.snapshot(List.of(answer(number, "0")))).isNotNull();
         assertThat(service.snapshot(List.of(answer(number, "1000")))).isNotNull();
-        assertRejected(number, "abc", BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
-        assertRejected(number, "12.5", BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
-        assertRejected(number, "1e3", BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
-        assertRejected(number, "99999999999999999999", BillingConstants.ANSWER_REASON_NOT_A_NUMBER);
-        assertRejected(number, "-1", BillingConstants.ANSWER_REASON_OUT_OF_RANGE);
-        assertRejected(number, "1001", BillingConstants.ANSWER_REASON_OUT_OF_RANGE);
+        assertRejected(number, "abc", ApplicationQuestionConstants.ANSWER_REASON_NOT_A_NUMBER);
+        assertRejected(number, "12.5", ApplicationQuestionConstants.ANSWER_REASON_NOT_A_NUMBER);
+        assertRejected(number, "1e3", ApplicationQuestionConstants.ANSWER_REASON_NOT_A_NUMBER);
+        assertRejected(number, "99999999999999999999", ApplicationQuestionConstants.ANSWER_REASON_NOT_A_NUMBER);
+        assertRejected(number, "-1", ApplicationQuestionConstants.ANSWER_REASON_OUT_OF_RANGE);
+        assertRejected(number, "1001", ApplicationQuestionConstants.ANSWER_REASON_OUT_OF_RANGE);
     }
 
     @Test
@@ -180,9 +180,9 @@ class ApplicationAnswerServiceTest {
         assertThat(service.snapshot(List.of(answer(year, "1900")))).isNotNull();
         assertThat(service.snapshot(List.of(answer(year, "2015")))).isNotNull();
         assertThat(service.snapshot(List.of(answer(year, "2026")))).isNotNull();
-        assertRejected(year, "1899", BillingConstants.ANSWER_REASON_INVALID_YEAR);
-        assertRejected(year, "2027", BillingConstants.ANSWER_REASON_INVALID_YEAR);
-        assertRejected(year, "hai nghìn", BillingConstants.ANSWER_REASON_INVALID_YEAR);
+        assertRejected(year, "1899", ApplicationQuestionConstants.ANSWER_REASON_INVALID_YEAR);
+        assertRejected(year, "2027", ApplicationQuestionConstants.ANSWER_REASON_INVALID_YEAR);
+        assertRejected(year, "hai nghìn", ApplicationQuestionConstants.ANSWER_REASON_INVALID_YEAR);
     }
 
     @Test
@@ -193,13 +193,13 @@ class ApplicationAnswerServiceTest {
 
         assertThat(service.snapshot(List.of(answer(url, "https://example.edu.vn/trang-chu")))).isNotNull();
         assertThat(service.snapshot(List.of(answer(url, "HTTP://example.com")))).isNotNull();
-        assertRejected(url, "example.com", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "ftp://example.com", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "javascript:alert(1)", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "https://", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "https://localhost", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "https://exa mple.com", BillingConstants.ANSWER_REASON_INVALID_URL);
-        assertRejected(url, "https://example.com/" + "a".repeat(500), BillingConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "example.com", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "ftp://example.com", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "javascript:alert(1)", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "https://", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "https://localhost", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "https://exa mple.com", ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
+        assertRejected(url, "https://example.com/" + "a".repeat(500), ApplicationQuestionConstants.ANSWER_REASON_INVALID_URL);
     }
 
     private static final ApplicationQuestionOption SMALL = new ApplicationQuestionOption("small", "Nhỏ", "Small");
@@ -233,9 +233,9 @@ class ApplicationAnswerServiceTest {
         ApplicationQuestion question = choiceQuestion(true);
         active(question);
 
-        assertRejected(question, "huge", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
-        assertRejected(question, "Lớn", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
-        assertRejected(question, "LARGE", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "huge", ApplicationQuestionConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "Lớn", ApplicationQuestionConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "LARGE", ApplicationQuestionConstants.ANSWER_REASON_INVALID_CHOICE);
     }
 
     @Test
@@ -243,7 +243,7 @@ class ApplicationAnswerServiceTest {
     void choice_requiredAndOptional() {
         ApplicationQuestion required = choiceQuestion(true);
         active(required);
-        assertRejected(required, "", BillingConstants.ANSWER_REASON_REQUIRED);
+        assertRejected(required, "", ApplicationQuestionConstants.ANSWER_REASON_REQUIRED);
 
         ApplicationQuestion optional = choiceQuestion(false);
         active(optional);
@@ -260,7 +260,7 @@ class ApplicationAnswerServiceTest {
         ApplicationQuestion question = question(ApplicationQuestionType.SINGLE_CHOICE, true);
         active(question);
 
-        assertRejected(question, "small", BillingConstants.ANSWER_REASON_INVALID_CHOICE);
+        assertRejected(question, "small", ApplicationQuestionConstants.ANSWER_REASON_INVALID_CHOICE);
     }
 
     @Test

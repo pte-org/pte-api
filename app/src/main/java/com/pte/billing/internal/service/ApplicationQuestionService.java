@@ -2,7 +2,7 @@ package com.pte.billing.internal.service;
 
 import com.pte.billing.domain.ApplicationQuestion;
 import com.pte.billing.domain.enums.ApplicationQuestionType;
-import com.pte.billing.internal.constant.BillingConstants;
+import com.pte.billing.internal.constant.ApplicationQuestionConstants;
 import com.pte.billing.internal.dto.ApplicationQuestionOption;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionMoveRequest.Direction;
 import com.pte.billing.internal.dto.request.application.ApplicationQuestionRequest;
@@ -86,8 +86,8 @@ public class ApplicationQuestionService {
         apply(question, request, options);
         question.setSortOrder(live.stream().mapToInt(ApplicationQuestion::getSortOrder).max().orElse(0) + 1);
         ApplicationQuestion saved = questionRepository.save(question);
-        audit(caller, saved, BillingConstants.AUDIT_APPLICATION_QUESTION_CREATE,
-                BillingConstants.APPLICATION_QUESTION_CREATED_SUMMARY);
+        audit(caller, saved, ApplicationQuestionConstants.AUDIT_APPLICATION_QUESTION_CREATE,
+                ApplicationQuestionConstants.APPLICATION_QUESTION_CREATED_SUMMARY);
         return toResponse(saved);
     }
 
@@ -101,8 +101,8 @@ public class ApplicationQuestionService {
         }
         apply(question, request, options);
         ApplicationQuestion saved = questionRepository.save(question);
-        audit(caller, saved, BillingConstants.AUDIT_APPLICATION_QUESTION_UPDATE,
-                BillingConstants.APPLICATION_QUESTION_UPDATED_SUMMARY);
+        audit(caller, saved, ApplicationQuestionConstants.AUDIT_APPLICATION_QUESTION_UPDATE,
+                ApplicationQuestionConstants.APPLICATION_QUESTION_UPDATED_SUMMARY);
         return toResponse(saved);
     }
 
@@ -125,8 +125,8 @@ public class ApplicationQuestionService {
         moved.setSortOrder(other.getSortOrder());
         other.setSortOrder(movedOrder);
         questionRepository.saveAll(ordered);
-        audit(caller, moved, BillingConstants.AUDIT_APPLICATION_QUESTION_MOVE,
-                BillingConstants.APPLICATION_QUESTION_MOVED_SUMMARY);
+        audit(caller, moved, ApplicationQuestionConstants.AUDIT_APPLICATION_QUESTION_MOVE,
+                ApplicationQuestionConstants.APPLICATION_QUESTION_MOVED_SUMMARY);
         return ordered.stream()
                 .sorted(java.util.Comparator.comparingInt(ApplicationQuestion::getSortOrder))
                 .map(this::toResponse)
@@ -139,8 +139,8 @@ public class ApplicationQuestionService {
         question.setDeleted(true);
         question.setActive(false);
         questionRepository.save(question);
-        audit(caller, question, BillingConstants.AUDIT_APPLICATION_QUESTION_DELETE,
-                BillingConstants.APPLICATION_QUESTION_DELETED_SUMMARY);
+        audit(caller, question, ApplicationQuestionConstants.AUDIT_APPLICATION_QUESTION_DELETE,
+                ApplicationQuestionConstants.APPLICATION_QUESTION_DELETED_SUMMARY);
     }
 
     private ApplicationQuestion find(UUID publicId) {
@@ -159,7 +159,7 @@ public class ApplicationQuestionService {
 
     private static void requireRoomForActive(List<ApplicationQuestion> live) {
         if (live.stream().filter(ApplicationQuestion::isActive).count()
-                >= BillingConstants.MAX_ACTIVE_APPLICATION_QUESTIONS) {
+                >= ApplicationQuestionConstants.MAX_ACTIVE_APPLICATION_QUESTIONS) {
             throw new ApplicationQuestionLimitException();
         }
     }
@@ -167,10 +167,10 @@ public class ApplicationQuestionService {
     private static void validateRange(ApplicationQuestionRequest request) {
         boolean hasRange = request.minValue() != null || request.maxValue() != null;
         if (hasRange && request.questionType() != ApplicationQuestionType.NUMBER) {
-            throw new ApplicationQuestionInvalidException(BillingConstants.APPLICATION_QUESTION_RANGE_ONLY_NUMBER_MESSAGE);
+            throw new ApplicationQuestionInvalidException(ApplicationQuestionConstants.APPLICATION_QUESTION_RANGE_ONLY_NUMBER_MESSAGE);
         }
         if (request.minValue() != null && request.maxValue() != null && request.minValue() > request.maxValue()) {
-            throw new ApplicationQuestionInvalidException(BillingConstants.APPLICATION_QUESTION_RANGE_MESSAGE);
+            throw new ApplicationQuestionInvalidException(ApplicationQuestionConstants.APPLICATION_QUESTION_RANGE_MESSAGE);
         }
     }
 
@@ -183,18 +183,18 @@ public class ApplicationQuestionService {
             return null;
         }
         List<ApplicationQuestionOption> given = request.options() == null ? List.of() : request.options();
-        if (given.size() < BillingConstants.OPTIONS_MIN || given.size() > BillingConstants.OPTIONS_MAX) {
-            throw new ApplicationQuestionInvalidException(BillingConstants.OPTIONS_COUNT_MESSAGE);
+        if (given.size() < ApplicationQuestionConstants.OPTIONS_MIN || given.size() > ApplicationQuestionConstants.OPTIONS_MAX) {
+            throw new ApplicationQuestionInvalidException(ApplicationQuestionConstants.OPTIONS_COUNT_MESSAGE);
         }
         Set<String> values = new HashSet<>();
         List<ApplicationQuestionOption> cleaned = new ArrayList<>();
         for (ApplicationQuestionOption option : given) {
             String value = option.value() == null || option.value().isBlank()
                     ? "o" + UUID.randomUUID().toString().replace("-", "")
-                            .substring(0, BillingConstants.OPTION_VALUE_GENERATED_LENGTH)
+                            .substring(0, ApplicationQuestionConstants.OPTION_VALUE_GENERATED_LENGTH)
                     : option.value().trim();
             if (!values.add(value)) {
-                throw new ApplicationQuestionInvalidException(BillingConstants.OPTION_DUPLICATE_MESSAGE);
+                throw new ApplicationQuestionInvalidException(ApplicationQuestionConstants.OPTION_DUPLICATE_MESSAGE);
             }
             cleaned.add(new ApplicationQuestionOption(value, option.labelVi().trim(), option.labelEn().trim()));
         }
@@ -226,7 +226,7 @@ public class ApplicationQuestionService {
     }
 
     private void audit(CurrentUser caller, ApplicationQuestion question, String action, String summary) {
-        auditLogService.record(caller, BillingConstants.APPLICATION_QUESTION_AGGREGATE,
+        auditLogService.record(caller, ApplicationQuestionConstants.APPLICATION_QUESTION_AGGREGATE,
                 String.valueOf(question.getPublicId()), action, summary);
     }
 
