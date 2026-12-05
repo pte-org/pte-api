@@ -15,6 +15,7 @@ import com.pte.session.SessionService;
 import com.pte.session.dto.response.AttemptRetryPolicyResponse;
 import com.pte.session.internal.exception.enrollment.NotEntitledException;
 import com.pte.tenancy.internal.exception.TenantSuspendedException;
+import com.pte.attempt.internal.service.deadline.TimerService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

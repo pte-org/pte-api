@@ -1,8 +1,8 @@
-package com.pte.attempt.internal.service;
+package com.pte.attempt.internal.service.deadline;
 
 import com.pte.attempt.domain.ExamAttempt;
+import com.pte.attempt.internal.service.FakeExam;
 import com.pte.attempt.internal.service.cache.ExamItemView;
-import com.pte.attempt.internal.service.deadline.PartBudgets;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

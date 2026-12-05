@@ -105,7 +105,7 @@ public class ExamAttempt extends BaseEntity {
     @Column(nullable = false, columnDefinition = "integer not null default 0")
     private int currentOrderIndex;
 
-    /** Task-local audio-replay counter, reset to 0 whenever {@link com.pte.attempt.internal.service.TimerService#startTask} starts a (new or resumed) task. */
+    /** Task-local audio-replay counter, reset to 0 whenever {@link com.pte.attempt.internal.service.deadline.TimerService#startTask} starts a (new or resumed) task. */
     @Column(nullable = false, columnDefinition = "integer not null default 0")
     private int playCount;
 
@@ -122,7 +122,7 @@ public class ExamAttempt extends BaseEntity {
 
     /**
      * Section-scoped shared-budget tracking:
-     * {@link com.pte.attempt.internal.service.TimerService#resolveEffectiveResponseSeconds}
+     * {@link com.pte.attempt.internal.service.deadline.TimerService#resolveEffectiveResponseSeconds}
      * uses these to compute how much of a section's shared time budget (currently only
      * READING) remains, so the client can keep receiving a correct, live "remaining seconds"
      * value in {@code TaskView.responseSeconds} purely from a per-task-fetch response —
