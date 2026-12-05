@@ -10,11 +10,9 @@ import com.pte.billing.BillingService;
 import com.pte.billing.SubscriptionView;
 import com.pte.session.domain.ExamRegistration;
 import com.pte.session.domain.ExamSession;
-import com.pte.session.domain.enums.AudienceDecisionReason;
 import com.pte.session.domain.enums.AudienceMemberStatus;
 import com.pte.session.domain.enums.GenerationJobStatus;
 import com.pte.session.domain.enums.SessionStatus;
-import com.pte.session.dto.response.SlotConflict;
 import com.pte.session.dto.event.ExamPreviewReadyEvent;
 import com.pte.session.dto.event.SessionCancelledEvent;
 import com.pte.session.internal.constant.SessionConstants;
@@ -28,7 +26,6 @@ import com.pte.session.internal.dto.response.SessionResponse;
 import com.pte.session.internal.exception.draft.ExamDraftConfigurationException;
 import com.pte.session.internal.exception.draft.ExamDraftNotEditableException;
 import com.pte.session.internal.exception.audience.ExamAudienceConflictException;
-import com.pte.session.internal.exception.audience.ExamAudienceReconciliationException;
 import com.pte.session.internal.exception.draft.ExamPublishBlockedException;
 import com.pte.session.internal.exception.draft.GenerationNotReadyException;
 import com.pte.session.internal.exception.lifecycle.SessionNotCancellableException;
@@ -45,10 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.security.SecureRandom;
 import java.util.UUID;
@@ -66,6 +60,7 @@ public class ExamPublishService {
     private final BillingService billingService;
     private final AudienceResolver resolver;
     private final ExamRegistrationRepository registrationRepository;
+    private final PublishedAudienceReconciler audienceReconciler;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -78,6 +73,7 @@ public class ExamPublishService {
             BillingService billingService,
             AudienceResolver resolver,
             ExamRegistrationRepository registrationRepository,
+            PublishedAudienceReconciler audienceReconciler,
             ApplicationEventPublisher eventPublisher,
             Clock clock) {
         this.sessionRepository = sessionRepository;
@@ -88,6 +84,7 @@ public class ExamPublishService {
         this.billingService = billingService;
         this.resolver = resolver;
         this.registrationRepository = registrationRepository;
+        this.audienceReconciler = audienceReconciler;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
@@ -168,7 +165,7 @@ public class ExamPublishService {
         BulkEnrollResponse enrollmentResponse = enrollmentService.bulkEnrollPublishedExam(session,
                 new BulkEnrollRequest(audienceMembers.stream().map(ExamRegistration::getStudentPublicId).toList()));
         Instant publishedAt = clock.instant();
-        reconcilePublishedAudience(audienceMembers, enrollmentResponse, publishedAt);
+        audienceReconciler.reconcile(audienceMembers, enrollmentResponse, publishedAt);
         session.setStatus(SessionStatus.SCHEDULED);
         try {
             sessionRepository.flush();
@@ -177,60 +174,6 @@ public class ExamPublishService {
         }
         access.recordExamAudit(caller, session, SessionConstants.EVENT_EXAM_PUBLISHED, session.getName());
         return SessionMapper.toResponse(session);
-    }
-
-    private void reconcilePublishedAudience(List<ExamRegistration> audienceMembers,
-            BulkEnrollResponse enrollmentResponse, Instant publishedAt) {
-        Set<UUID> successfulStudentIds = new LinkedHashSet<>();
-        successfulStudentIds.addAll(enrollmentResponse.enrolled());
-        successfulStudentIds.addAll(enrollmentResponse.alreadyEnrolled());
-        Map<UUID, SlotConflict> conflictsByStudent = enrollmentResponse.skippedByConflict().stream()
-                .collect(Collectors.toMap(SlotConflict::studentPublicId, conflict -> conflict,
-                        (first, ignored) -> first, LinkedHashMap::new));
-
-        Set<UUID> audienceStudentIds = audienceMembers.stream()
-                .map(ExamRegistration::getStudentPublicId)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<UUID> unresolvedStudentIds = new ArrayList<>();
-        for (UUID studentPublicId : audienceStudentIds) {
-            if (successfulStudentIds.contains(studentPublicId) == conflictsByStudent.containsKey(studentPublicId)) {
-                unresolvedStudentIds.add(studentPublicId);
-            }
-        }
-        successfulStudentIds.stream()
-                .filter(studentPublicId -> !audienceStudentIds.contains(studentPublicId))
-                .forEach(unresolvedStudentIds::add);
-        conflictsByStudent.keySet().stream()
-                .filter(studentPublicId -> !audienceStudentIds.contains(studentPublicId))
-                .forEach(unresolvedStudentIds::add);
-        if (!unresolvedStudentIds.isEmpty()) {
-            throw new ExamAudienceReconciliationException(unresolvedStudentIds.stream().distinct().toList());
-        }
-
-        audienceMembers.forEach(member -> {
-            UUID studentPublicId = member.getStudentPublicId();
-            SlotConflict conflict = conflictsByStudent.get(studentPublicId);
-            if (successfulStudentIds.contains(studentPublicId)) {
-                member.setStatus(AudienceMemberStatus.ENROLLED);
-                member.setReason(null);
-                member.setPriorSessionPublicId(null);
-                member.setPriorSessionName(null);
-                member.setPriorStatus(null);
-                member.setPublishedAt(publishedAt);
-            } else {
-                member.setStatus(AudienceMemberStatus.EXCLUDED);
-                member.setReason(com.pte.session.domain.enums.AudienceDecisionReason.SCHEDULE_OVERLAP);
-                member.setPriorSessionPublicId(conflict.conflictingSessionPublicId());
-                member.setPriorSessionName(conflict.conflictingSessionName());
-                member.setPriorStatus(null);
-                member.setPublishedAt(null);
-            }
-        });
-        registrationRepository.saveAll(audienceMembers);
-        if (successfulStudentIds.isEmpty() && !enrollmentResponse.skippedByConflict().isEmpty()) {
-            registrationRepository.flush();
-            throw new ExamAudienceConflictException(enrollmentResponse.skippedByConflict());
-        }
     }
 
     @Transactional
