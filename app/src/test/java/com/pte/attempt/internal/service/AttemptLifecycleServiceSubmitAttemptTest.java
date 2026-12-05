@@ -102,7 +102,7 @@ class AttemptLifecycleServiceSubmitAttemptTest {
         attempt.setPublicId(attemptPublicId);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(tenantId);
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
 
         when(attemptRepository.findByPublicIdAndStudentPublicId(attemptPublicId, studentPublicId))
             .thenReturn(Optional.of(attempt));
@@ -125,7 +125,7 @@ class AttemptLifecycleServiceSubmitAttemptTest {
     @Test
     @DisplayName("a submitted attempt replays the completed response without re-locking or re-completing")
     void submitAttempt_submittedAttempt_replaysCompletedResponse() {
-        attempt.submit(java.time.Instant.now());
+        attempt.submit(com.pte.TestClocks.fixed().instant());
 
         AttemptTaskResponse response = attemptLifecycleService.submitAttempt(attemptPublicId, caller);
 

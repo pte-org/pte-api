@@ -100,7 +100,7 @@ class AttemptLifecycleServiceSubmitAnswerTest {
         attempt.setId(1L);
         attempt.setStudentPublicId(studentPublicId);
         attempt.setTenantId(caller.tenantId());
-        attempt.begin(java.time.Instant.now());
+        attempt.begin(com.pte.TestClocks.fixed().instant());
         attempt.setCurrentOrderIndex(0);
 
         attempt.setAnswerIntegrityLevel("STANDARD");

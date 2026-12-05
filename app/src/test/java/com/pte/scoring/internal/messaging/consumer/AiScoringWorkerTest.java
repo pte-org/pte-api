@@ -356,6 +356,9 @@ class AiScoringWorkerTest {
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
+        // A Spring test that ran earlier in this JVM may have set the root level to ERROR; pin the level read here.
+        ch.qos.logback.classic.Level previousLevel = logger.getLevel();
+        logger.setLevel(ch.qos.logback.classic.Level.WARN);
         try {
             AiAnswerScorer scorer = org.mockito.Mockito.mock(AiAnswerScorer.class);
             when(scorer.taskTypes()).thenReturn(Set.of(ScoringConstants.TASK_TYPE_READ_ALOUD));
@@ -377,6 +380,7 @@ class AiScoringWorkerTest {
                 assertThat(event.getThrowableProxy()).isNull();
             });
         } finally {
+            logger.setLevel(previousLevel);
             logger.detachAppender(appender);
         }
     }

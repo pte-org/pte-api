@@ -235,7 +235,7 @@ class ExaminerAssignmentServiceTest {
                 .thenReturn(List.of());
         when(gateway.grading(tenantId, sessionId)).thenReturn(Optional.of(new SessionGradingGateway.Grading(
                 sessionId, tenantId, GradingMarkingMode.AI_ONLY, GradingCohortStatus.FROZEN, "v1", host.userId(),
-                Instant.now(), null)));
+                com.pte.TestClocks.fixed().instant(), null)));
 
         assertThatThrownBy(() -> service.commit(sessionId, new CommitExaminerAssignmentRequest(List.of(
                 new CommitExaminerAssignmentRequest.Entry(UUID.randomUUID(), examiner1))), host))
@@ -281,8 +281,8 @@ class ExaminerAssignmentServiceTest {
     void rosterDoesNotOfferReassignmentOnceTheExaminerFinalizedOrScoresArePublished() {
         var attempt = new AttemptSummaryView(UUID.randomUUID(), sessionId, UUID.randomUUID(), tenantId);
         GradingAssignment work = assignment(attempt.attemptPublicId(), examiner1);
-        work.start(Instant.now());
-        work.finalizeGrading(Instant.now());
+        work.start(com.pte.TestClocks.fixed().instant());
+        work.finalizeGrading(com.pte.TestClocks.fixed().instant());
         when(attemptService.getSubmittedAttemptsForSession(sessionId, tenantId)).thenReturn(List.of(attempt));
         when(assignmentRepository.findByTenantIdAndSessionPublicIdAndDeletedFalse(tenantId, sessionId))
                 .thenReturn(List.of(work));
@@ -307,7 +307,7 @@ class ExaminerAssignmentServiceTest {
         long versionBefore = work.getWorkVersion();
         ExaminerEvaluation draft = draft(attemptId, examiner1, 70);
         GradingIssue issue = new GradingIssue(tenantId, 5L, UUID.randomUUID(), ExaminerGradingIssueType.AUDIO_UNAVAILABLE,
-                "no audio", examiner1, Instant.now());
+                "no audio", examiner1, com.pte.TestClocks.fixed().instant());
         stubReassign(attemptId, work, List.of(draft));
         when(issueRepository.findByTenantIdAndAssignmentIdAndDeletedFalseOrderByReportedAtAsc(any(), any()))
                 .thenReturn(List.of(issue));
@@ -334,7 +334,7 @@ class ExaminerAssignmentServiceTest {
     void reassignRefusesFinalizedWorkTheSameExaminerAndInactiveExaminers() {
         UUID attemptId = UUID.randomUUID();
         GradingAssignment finalized = startedWork(attemptId, examiner1);
-        finalized.finalizeGrading(Instant.now());
+        finalized.finalizeGrading(com.pte.TestClocks.fixed().instant());
         stubReassign(attemptId, finalized, List.of());
         assertThatThrownBy(() -> service.reassign(sessionId, attemptId, new ReassignExaminerRequest(examiner2), host))
                 .hasMessageContaining("can no longer be reassigned");
@@ -373,13 +373,13 @@ class ExaminerAssignmentServiceTest {
 
     private GradingAssignment startedWork(UUID attemptId, UUID examinerId) {
         GradingAssignment work = assignment(attemptId, examinerId);
-        work.start(Instant.now());
+        work.start(com.pte.TestClocks.fixed().instant());
         return work;
     }
 
     private ExaminerEvaluation draft(UUID attemptId, UUID examinerId, int score) {
         return ExaminerEvaluation.draft(tenantId, sessionId, attemptId, UUID.randomUUID(), examinerId, 1L, score,
-                null, ExaminerDecisionKind.MANUAL, "rv", null, Instant.now());
+                null, ExaminerDecisionKind.MANUAL, "rv", null, com.pte.TestClocks.fixed().instant());
     }
 
     private void stubRosterPool(List<AttemptSummaryView> attempts) {
@@ -391,7 +391,7 @@ class ExaminerAssignmentServiceTest {
     }
 
     private GradingAssignment assignment(UUID attemptId, UUID examinerId) {
-        return new GradingAssignment(tenantId, sessionId, attemptId, examinerId, 1, host.userId(), Instant.now());
+        return new GradingAssignment(tenantId, sessionId, attemptId, examinerId, 1, host.userId(), com.pte.TestClocks.fixed().instant());
     }
 
     private AttemptGradingCandidateView candidate(UUID attemptId, boolean excluded) {

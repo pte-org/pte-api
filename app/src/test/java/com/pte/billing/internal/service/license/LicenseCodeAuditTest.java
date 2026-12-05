@@ -92,7 +92,7 @@ class LicenseCodeAuditTest {
     }
 
     private LicenseCode issuedCode() {
-        LicenseCode code = LicenseCode.issue(RAW_CODE, UUID.randomUUID(), UUID.randomUUID(), Instant.now(), null);
+        LicenseCode code = LicenseCode.issue(RAW_CODE, UUID.randomUUID(), UUID.randomUUID(), com.pte.TestClocks.fixed().instant(), null);
         code.setPublicId(UUID.randomUUID());
         return code;
     }
@@ -129,7 +129,7 @@ class LicenseCodeAuditTest {
         Subscription subscription = new Subscription();
         subscription.setPublicId(UUID.randomUUID());
         SubscriptionActivationResponse activation = SubscriptionActivationResponse.fromSubscription(tenantId,
-                code.getPlanId(), "PTE-EXAM-2026-ABC123", Instant.now(), Instant.now().plusSeconds(3600), 25,
+                code.getPlanId(), "PTE-EXAM-2026-ABC123", com.pte.TestClocks.fixed().instant(), com.pte.TestClocks.fixed().instant().plusSeconds(3600), 25,
                 "ACTIVE", ActivationSource.LICENSE_CODE.name(), subscription.getPublicId());
         when(licenseCodeRepository.markRedeemed(eq(code.getCode()), eq(tenantId), any(),
                 eq(LicenseCodeStatus.ISSUED), eq(LicenseCodeStatus.REDEEMED))).thenAnswer(call -> {
@@ -157,7 +157,7 @@ class LicenseCodeAuditTest {
     @Test
     void aCodeThatCannotBeRedeemedWritesNoAuditRow() {
         LicenseCode code = issuedCode();
-        code.markRedeemed(UUID.randomUUID(), Instant.now());
+        code.markRedeemed(UUID.randomUUID(), com.pte.TestClocks.fixed().instant());
         when(licenseCodeRepository.markRedeemed(any(), any(), any(), any(), any())).thenReturn(0);
         when(licenseCodeRepository.findByCode(code.getCode())).thenReturn(Optional.of(code));
 
@@ -208,7 +208,7 @@ class LicenseCodeAuditTest {
         Subscription subscription = new Subscription();
         subscription.setPublicId(subscriptionId);
         LicenseCode code = issuedCode();
-        code.markRedeemed(tenantId, Instant.now());
+        code.markRedeemed(tenantId, com.pte.TestClocks.fixed().instant());
         code.linkSubscription(subscriptionId);
         subscription.setTenantId(tenantId);
         subscription.setPlanId(code.getPlanId());
@@ -258,7 +258,7 @@ class LicenseCodeAuditTest {
         CurrentUser admin = platformAdmin();
 
         assertThatThrownBy(() -> service.revoke(UUID.randomUUID(), new ConfirmLicenseRevokeRequest(
-                " ", "digest", Instant.now(), "ISSUED", UUID.randomUUID(), null, null, false, true, true), admin))
+                " ", "digest", com.pte.TestClocks.fixed().instant(), "ISSUED", UUID.randomUUID(), null, null, false, true, true), admin))
                 .isInstanceOf(LicenseCodeException.class);
 
         verifyNoAuditRow();

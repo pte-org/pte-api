@@ -247,7 +247,7 @@ class ScoringReviewAiDetailTest {
     private AiEvaluation answer(UUID answerTenantId) {
         AiEvaluation answer = EvaluationFixtures.ai(answerTenantId, UUID.randomUUID(), "DESCRIBE_IMAGE",
                 ScoringMethod.AI_SPEECH);
-        answer.markScored(70, java.time.Instant.now());
+        answer.markScored(70, com.pte.TestClocks.fixed().instant());
         return answer;
     }
 }

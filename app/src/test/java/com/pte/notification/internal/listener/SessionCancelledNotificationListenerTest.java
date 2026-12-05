@@ -62,7 +62,7 @@ class SessionCancelledNotificationListenerTest {
         when(identityService.findActiveStaffInTenant(secondId, tenantId)).thenReturn(Optional.of(second));
 
         new SessionCancelledNotificationListener(sessionService, scoringService, identityService, dispatchService, com.pte.TestClocks.fixed())
-                .onSessionCancelled(new SessionCancelledEvent(sessionId, tenantId, "Exam A", Instant.now()));
+                .onSessionCancelled(new SessionCancelledEvent(sessionId, tenantId, "Exam A", com.pte.TestClocks.fixed().instant()));
 
         ArgumentCaptor<NotificationType> types = ArgumentCaptor.forClass(NotificationType.class);
         verify(dispatchService, times(2)).dispatch(types.capture(), any(), any(), any(), any(), any(),

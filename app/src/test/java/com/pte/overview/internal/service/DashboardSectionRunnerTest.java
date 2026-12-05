@@ -23,16 +23,21 @@ class DashboardSectionRunnerTest {
     private final DashboardSectionRunner runner = new DashboardSectionRunner();
     private final Logger runnerLogger = (Logger) LoggerFactory.getLogger(DashboardSectionRunner.class);
     private ListAppender<ILoggingEvent> appender;
+    private ch.qos.logback.classic.Level previousLevel;
 
     @BeforeEach
     void captureLogs() {
         appender = new ListAppender<>();
         appender.start();
         runnerLogger.addAppender(appender);
+        // A Spring test that ran earlier in this JVM may have set the root level to ERROR; pin the level read here.
+        previousLevel = runnerLogger.getLevel();
+        runnerLogger.setLevel(ch.qos.logback.classic.Level.WARN);
     }
 
     @AfterEach
     void releaseLogs() {
+        runnerLogger.setLevel(previousLevel);
         runnerLogger.detachAppender(appender);
         MDC.clear();
     }
