@@ -46,7 +46,8 @@ public final class QuestionTypeMapper {
                         ? runtimeProfile == null ? null : runtimeProfile.contractVersion()
                         : definition.getRuntimeProfileVersion(),
                 readiness(definition, runtimeProfile), editability(definition), definition.getLifecycleStatus(),
-                definition.isRequiresReferenceAnswer(), definition.getInstruction(), definition.getUpdatedAt());
+                definition.isRequiresReferenceAnswer(), definition.getInstruction(), definition.getUpdatedAt(),
+                definition.getAuthorUserPublicId());
     }
 
     public static QuestionTypeResponse toResponse(QuestionType definition,
@@ -71,7 +72,7 @@ public final class QuestionTypeMapper {
                 new TaskTypeEditabilityResponse(false, !locked, true,
                         locked ? "This task type is used by a published template, so its runtime contract is locked." : null),
                 response.lifecycleStatus(), response.requiresReferenceAnswer(), response.instruction(),
-                response.updatedAt());
+                response.updatedAt(), response.authorUserPublicId());
     }
 
     private static TaskTypeReadinessResponse readiness(QuestionType definition,
