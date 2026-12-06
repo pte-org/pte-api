@@ -8,6 +8,7 @@ import com.pte.itembank.dto.response.SupportedQuestionTypeResponse;
 import com.pte.shared.web.ApiResponse;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
+import com.pte.shared.security.SecurityPolicy;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +30,11 @@ import java.util.UUID;
 @PreAuthorize("hasAnyRole('PLATFORM_ADMIN','ACADEMIC_MANAGER','ACADEMIC_STAFF','PLATFORM_AUTHOR')")
 public class QuestionTypeController {
 
+    /** The task type lifecycle state that is still private to its author. */
+    private static final String TASK_TYPE_DRAFT = "DRAFT";
+    /** The task type lifecycle state in use. */
+    private static final String TASK_TYPE_ACTIVE = "ACTIVE";
+
     private final QuestionTypeService service;
 
     public QuestionTypeController(QuestionTypeService service) {
@@ -38,7 +44,14 @@ public class QuestionTypeController {
     @GetMapping
     public ApiResponse<List<QuestionTypeResponse>> list(
             @RequestParam(defaultValue = "false") boolean activeOnly) {
-        return ApiResponse.success(service.list(activeOnly));
+        // The active-only list feeds pickers (composing a question for any task type in use), so it stays whole.
+        if (activeOnly) {
+            return ApiResponse.success(service.list(true));
+        }
+        CurrentUser caller = currentUser();
+        return ApiResponse.success(service.list(false).stream()
+                .filter(type -> isVisibleTo(caller, type.lifecycleStatus(), type.authorUserPublicId()))
+                .toList());
     }
 
     @GetMapping("/supported")
@@ -73,4 +86,16 @@ public class QuestionTypeController {
         return CurrentUserContext.required();
     }
 
+
+    /**
+     * A draft is private to its author; past it, an item is for its author and reviewers (ownerless ones for all). The
+     * one in use is shared by everyone who writes questions for it, so it stays visible to all.
+     */
+    private static boolean isVisibleTo(CurrentUser caller, String status, UUID authorUserPublicId) {
+        if (TASK_TYPE_ACTIVE.equals(status)) {
+            return true;
+        }
+        return TASK_TYPE_DRAFT.equals(status) ? SecurityPolicy.canSeeAcademicDraft(caller, authorUserPublicId)
+                : SecurityPolicy.canSeeAcademicSubmitted(caller, authorUserPublicId);
+    }
 }

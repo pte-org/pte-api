@@ -1,5 +1,6 @@
 package com.pte.assessment.internal.controller;
 
+import com.pte.assessment.domain.enums.ExamDefinitionStatus;
 import com.pte.assessment.dto.request.CreateExamDefinitionRequest;
 import com.pte.assessment.dto.request.RejectExamDefinitionRequest;
 import com.pte.assessment.dto.request.ReplaceExamDefinitionItemsRequest;
@@ -14,6 +15,7 @@ import com.pte.identity.IdentityService;
 import com.pte.identity.domain.User;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
+import com.pte.shared.security.SecurityPolicy;
 import com.pte.shared.web.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +61,10 @@ public class ExamDefinitionController {
     @GetMapping
     @PreAuthorize("hasAnyRole('PLATFORM_ADMIN','ACADEMIC_MANAGER','ACADEMIC_STAFF','PLATFORM_AUTHOR')")
     public ApiResponse<List<ExamDefinitionResponse>> list() {
-        return ApiResponse.success(adminService.listAll());
+        CurrentUser caller = currentUser();
+        return ApiResponse.success(adminService.listAll().stream()
+                .filter(template -> isVisibleTo(caller, template.status(), template.authorUserPublicId()))
+                .toList());
     }
 
     @PostMapping
@@ -147,5 +152,17 @@ public class ExamDefinitionController {
 
     private CurrentUser currentUser() {
         return CurrentUserContext.required();
+    }
+
+    /**
+     * A draft is private to its author; past it, an item is for its author and reviewers (ownerless ones for all). The
+     * one in use is shared by everyone who writes questions for it, so it stays visible to all.
+     */
+    private static boolean isVisibleTo(CurrentUser caller, String status, UUID authorUserPublicId) {
+        if (ExamDefinitionStatus.ACTIVE.name().equals(status)) {
+            return true;
+        }
+        return ExamDefinitionStatus.DRAFT.name().equals(status) ? SecurityPolicy.canSeeAcademicDraft(caller, authorUserPublicId)
+                : SecurityPolicy.canSeeAcademicSubmitted(caller, authorUserPublicId);
     }
 }
