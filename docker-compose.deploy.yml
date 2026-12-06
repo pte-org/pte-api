@@ -53,6 +53,8 @@ services:
       <<: *jvm-env
       # Hosted stack never runs the local-schema profile (Hibernate-owned schema + known-password dev seed).
       SPRING_PROFILES_ACTIVE: ""
+      # docker-compose.services.yml turns Swagger on for local/dev; the hosted stack must not list its endpoints.
+      SWAGGER_ENABLED: "false"
       # Same-origin routing in the Nginx config means the browser never sends a
       # cross-origin request; this stays set as the fallback for any client
       # that is not served from these two hosts (the Flutter app, curl, Postman).
