@@ -1,0 +1,300 @@
+# Hand-written texts for the API docs (Swagger UI). Read by ApiDocsCustomizer at startup.
+#
+# Key: "METHOD /full/path" exactly as shown in Swagger UI (path variable names included).
+# Value: summary (one line) and description (Markdown). The "Access" line and the error responses are added
+# automatically, so do not repeat roles or status codes here.
+# An entry whose key matches no endpoint is reported in the log at startup ("unused API docs entries"), so a
+# renamed path is noticed. Endpoints without an entry still show an automatic summary.
+
+# ---------------------------------------------------------------- Identity: authentication
+"POST /api/v1/auth/login":
+  summary: Sign in
+  description: |
+    Signs in with `username` and `password` and returns an access token and a refresh token. The username
+    identifies the account and therefore its organization (`{tenant.code}.{random}` for staff and students), so no
+    organization is sent. After several wrong passwords for one account from one address, sign-in is refused until the
+    lock window ends.
+"POST /api/v1/auth/refresh":
+  summary: Renew the access token
+  description: Exchanges a valid refresh token for a new access token (and refresh token).
+"POST /api/v1/auth/logout":
+  summary: Sign out
+  description: Signs the user out.
+"GET /api/v1/auth/me":
+  summary: Current user
+  description: Returns the signed-in user's account details.
+"PATCH /api/v1/auth/me/profile":
+  summary: Update my profile
+  description: Changes the signed-in user's own profile.
+"POST /api/v1/auth/change-password":
+  summary: Change my password
+  description: |
+    Changes the signed-in user's password. An account flagged as "password change required" (for example a new
+    account with a temporary password) can call only this endpoint and logout until the password is changed.
+"POST /api/v1/auth/password-reset/request":
+  summary: Request a password-reset e-mail
+  description: |
+    Starts a password reset for a username and e-mail address. It always answers the same way and sends the e-mail
+    afterwards, so neither the response nor its timing reveals whether the account exists. Requests are throttled per
+    e-mail and per client address; extra requests are ignored quietly.
+"POST /api/v1/auth/password-reset/validate":
+  summary: Check a reset link
+  description: Read-only check of a reset token, so the reset page can warn about a used or expired link before anything is typed.
+"POST /api/v1/auth/password-reset/confirm":
+  summary: Set a new password from a reset link
+  description: Sets the new password using the reset token from the e-mail. The token can be used once and expires.
+
+# ---------------------------------------------------------------- Session: planning and lifecycle
+"POST /api/v1/sessions/drafts":
+  summary: Create a draft exam session
+  description: |
+    Starts a session as a **DRAFT** with its name, subscription and settings. The exam is not built yet: it is frozen
+    later by `generate` (DRAFT to READY), and students are enrolled only when the session is published.
+"POST /api/v1/sessions":
+  summary: Create an exam session
+  description: |
+    Creates the exam snapshot and the session in one step after validating the subscription. The body gives the
+    name, the subscription, 1 to 4 skills the exam is generated from, the opening and closing time, the exam mode and
+    the capacity.
+"GET /api/v1/sessions":
+  summary: List my exam sessions
+  description: Lists the sessions of the host's tenant with their status and schedule.
+"GET /api/v1/sessions/{publicId}":
+  summary: Get an exam session
+  description: Returns one session with its status, schedule, policy, audience and the frozen exam version once generated.
+"PATCH /api/v1/sessions/{publicId}":
+  summary: Edit a draft session
+  description: Changes the settings of a session that is still a **DRAFT**. Once the exam is generated the session is no longer editable here.
+"DELETE /api/v1/sessions/{publicId}":
+  summary: Delete a draft session
+  description: Deletes a session that is still a draft or ready. A published session cannot be deleted; cancel it instead.
+"PATCH /api/v1/sessions/{publicId}/schedule":
+  summary: Change the schedule
+  description: Changes the opening and closing time of the session. Sessions open and close automatically at these times.
+"PATCH /api/v1/sessions/{publicId}/policy":
+  summary: Change the exam policy
+  description: Partially overrides the exam policy (attempt rules, answer integrity and so on). Rejected once the session is past pre-open, whatever the number of attempts.
+"PATCH /api/v1/sessions/{publicId}/subscription":
+  summary: Charge the session to another subscription
+  description: Moves the session to another subscription of the tenant, subject to that subscription's entitlements.
+"GET /api/v1/sessions/{publicId}/audience-sources":
+  summary: List audience sources
+  description: Lists the audience sources of the session, which decide who may sit it.
+"POST /api/v1/sessions/{publicId}/audience-sources":
+  summary: Add an audience source
+  description: Adds one source to the session audience.
+"POST /api/v1/sessions/{publicId}/audience-sources/bulk":
+  summary: Add several audience sources
+  description: Adds many audience sources in one request.
+"DELETE /api/v1/sessions/{publicId}/audience-sources/{sourcePublicId}":
+  summary: Remove an audience source
+  description: Removes one source from the session audience.
+"POST /api/v1/sessions/{publicId}/audience-preview":
+  summary: Preview the audience
+  description: Shows who would be enrolled with the current audience sources, without changing anything.
+"POST /api/v1/sessions/{publicId}/preflight":
+  summary: Check the session before publishing
+  description: |
+    Read-only readiness check for a draft or ready session. It returns whether the session is ready and the
+    problems found, so the host can fix them before `generate` and `publish`.
+"POST /api/v1/sessions/{publicId}/generate":
+  summary: Build the exam (DRAFT to READY)
+  description: |
+    Builds the session's single frozen exam from its definition, once, and moves the session from **DRAFT** to
+    **READY**. Send an `idempotencyKey` query parameter; calling again on a READY session replays the existing result.
+"GET /api/v1/sessions/{publicId}/generation":
+  summary: Generation result
+  description: Returns the state of the exam generation for the session.
+"GET /api/v1/sessions/{publicId}/exam-preview":
+  summary: Preview the exam
+  description: Shows the exam the session will deliver, as a student would see its tasks.
+"PATCH /api/v1/sessions/{publicId}/status":
+  summary: Change the session status
+  description: |
+    Runs one lifecycle action, given as `action` with an optional `reason`:
+
+    | action | from | to |
+    |---|---|---|
+    | `PUBLISH` | READY | SCHEDULED (the audience is enrolled; refused if the readiness check fails) |
+    | `OPEN` | SCHEDULED | OPEN (also done automatically at the start time) |
+    | `CLOSE` | OPEN | CLOSED (also automatic at the end time; attempts still running are submitted) |
+    | `CANCEL` | READY or SCHEDULED | CANCELLED |
+
+    Session statuses: DRAFT, READY, SCHEDULED, OPEN, CLOSED, CANCELLED.
+
+# ---------------------------------------------------------------- Session: enrollments
+"GET /api/v1/sessions/{sessionPublicId}/enrollments":
+  summary: List enrollments
+  description: Lists the students enrolled in the session.
+"POST /api/v1/sessions/{sessionPublicId}/enrollments":
+  summary: Enroll a student
+  description: Enrolls one student in the session.
+"POST /api/v1/sessions/{sessionPublicId}/enrollments/bulk":
+  summary: Enroll several students
+  description: Enrolls many students in one request and returns the result for the batch.
+"DELETE /api/v1/sessions/{sessionPublicId}/enrollments/{enrollmentPublicId}":
+  summary: Remove an enrollment
+  description: Removes one student from the session.
+
+# ---------------------------------------------------------------- Attempt: a student takes the exam
+"POST /api/v1/attempts/preflight":
+  summary: Check before starting an attempt
+  description: Checks whether the student can start an attempt on the session, without creating it.
+"POST /api/v1/attempts":
+  summary: Start an attempt
+  description: |
+    Starts the student's attempt on a session (`sessionPublicId`) and returns the first task. `deviceCheckConfirmed`
+    is the client's own statement that the device check was done, not something the server verified. The attempt
+    follows the session's answer-integrity level, STANDARD or STRICT, which decides which answer endpoints apply.
+"GET /api/v1/attempts/{publicId}/tasks":
+  summary: Get all tasks of the attempt
+  description: Returns every task in order, so the client can prefetch the whole exam when it starts or resumes.
+"GET /api/v1/attempts/{publicId}/next-task":
+  summary: Get the current or next task
+  description: Returns the task the attempt pointer is on.
+"POST /api/v1/attempts/{publicId}/navigate":
+  summary: Go to another task
+  description: Moves the attempt pointer to another task (Previous or Next) and returns it.
+"POST /api/v1/attempts/{publicId}/answers/save":
+  summary: Save a draft answer (STANDARD)
+  description: Saves an answer without moving the attempt pointer; used before an explicit Previous or Next.
+"POST /api/v1/attempts/{publicId}/answers/encrypted/save":
+  summary: Save a draft answer (STRICT)
+  description: STRICT counterpart of the draft save; the answer is sent encrypted.
+"POST /api/v1/attempts/{publicId}/answers":
+  summary: Submit an answer (STANDARD)
+  description: Saves the answer and moves on to the next task. STANDARD attempts only; the server rejects it for a STRICT attempt.
+"POST /api/v1/attempts/{publicId}/answers/encrypted":
+  summary: Submit an answer (STRICT)
+  description: Saves the encrypted answer and moves on. STRICT attempts only; the server rejects it for a STANDARD attempt.
+"POST /api/v1/attempts/{publicId}/submit":
+  summary: Submit the attempt
+  description: |
+    Finishes the attempt. Objective answers (options, fill in the blanks, reorder and so on) are scored
+    automatically right after the submit; speaking and writing answers wait for AI scoring or examiners, which the
+    host starts after the session is closed.
+"GET /api/v1/attempts/{publicId}/items/{itemPublicId}/audio":
+  summary: Get a signed link to play an item's audio
+  description: Returns a short-lived link to the item's audio. Send a client-generated `X-Play-Request-Id` (a UUID per play tap) so retries are idempotent.
+"POST /api/v1/attempts/{publicId}/heartbeat":
+  summary: Heartbeat
+  description: Keep-alive the exam client sends while the attempt runs, so the server knows the student is still connected.
+
+# ---------------------------------------------------------------- Scoring: host
+"POST /api/v1/sessions/{sessionPublicId}/score":
+  summary: Start scoring of a closed session
+  description: |
+    Starts AI scoring of the closed session. It first makes sure every submitted answer has a score record, then
+    sends speaking and writing answers to the AI and reports progress. Objective answers are normally already scored
+    when the student submitted, so this also acts as a fallback for any that are still pending. Rejected if the
+    scores are already published.
+"GET /api/v1/scoring/sessions/{sessionPublicId}/attempts":
+  summary: Submissions list
+  description: One row per student attempt, with how far its answers have got through scoring.
+"GET /api/v1/scoring/sessions/{sessionPublicId}/review":
+  summary: Score review of the session
+  description: Returns the host's review of the session's scoring.
+"GET /api/v1/scoring/sessions/{sessionPublicId}/grading-cohort/preview":
+  summary: Preview the grading cohort
+  description: Shows which submitted attempts would be required for grading and which would be left out, with a fingerprint to confirm when finalizing.
+"POST /api/v1/scoring/sessions/{sessionPublicId}/grading-cohort/finalize":
+  summary: Freeze the grading cohort
+  description: Freezes the list of attempts that must be graded (attempts never submitted are excluded with a reason). After this, grading is complete only when every required item has its score.
+"GET /api/v1/answers":
+  summary: List answers for review
+  description: Lists answers of the host's tenant with filters for session, attempt, status and a search text, paged.
+"GET /api/v1/answers/{answerPublicId}":
+  summary: Get an answer in full
+  description: Returns the decoded answer with its scores and, for audio answers, a short-lived playback link. Another tenant's answer gives 404.
+"POST /api/v1/answers/{answerPublicId}/teacher-score":
+  summary: Record a teacher score
+  description: Records the host's own score for an answer. It is kept as independent data to compare with the AI score; it does not replace or approve it.
+
+# ---------------------------------------------------------------- Scoring: examiners
+"GET /api/v1/sessions/{sessionPublicId}/examiner-assignments":
+  summary: Examiner assignment overview
+  description: Shows what each examiner has been given so far in the session.
+"GET /api/v1/sessions/{sessionPublicId}/examiner-assignments/roster":
+  summary: Assignment table
+  description: The editable table of every eligible submitted attempt, or the committed attempt-to-examiner mapping once the host has locked it.
+"POST /api/v1/sessions/{sessionPublicId}/examiner-assignments/commit":
+  summary: Commit examiner assignments
+  description: |
+    Saves the host's final attempt-to-examiner table in one request; it must cover every eligible submitted
+    attempt. This creates the grading assignments and freezes the session for manual marking. Afterwards the table
+    changes only one attempt at a time through `reassign`.
+"POST /api/v1/sessions/{sessionPublicId}/examiner-assignments/attempts/{attemptPublicId}/reassign":
+  summary: Hand an attempt to another examiner
+  description: Gives an attempt that is not finalized to another examiner. The drafts saved so far go with it, flagged until the new examiner saves them again; the work restarts as not started and any open issue is closed.
+"GET /api/v1/examiner/work/overview":
+  summary: Examiner workspace overview
+  description: Counts and shortcuts for the signed-in examiner's home screen.
+"GET /api/v1/examiner/work":
+  summary: My grading queue
+  description: The examiner's attempts to grade, with filters (status, session, search, dates, sort) and paging.
+"GET /api/v1/examiner/work/sessions":
+  summary: My sessions
+  description: Sessions that have attempts assigned to the signed-in examiner.
+"GET /api/v1/examiner/work/history":
+  summary: My grading history
+  description: What the examiner has already graded, with filters and paging.
+"GET /api/v1/examiner/work/reports":
+  summary: My grading report
+  description: Summary of the examiner's grading over a period, by task type and status.
+"GET /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}":
+  summary: Open an assigned attempt
+  description: Returns the attempt as the examiner works on it, with the scores and drafts so far.
+"GET /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/guidelines":
+  summary: Grading guidelines
+  description: The rubric and guidelines the examiner follows for this attempt.
+"GET /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/history":
+  summary: History of this attempt
+  description: History of the examiner's work on this attempt, paged.
+"GET /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/issues":
+  summary: List issues
+  description: Issues the examiner reported on this attempt and their state.
+"POST /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/issues":
+  summary: Report a grading issue
+  description: Reports a problem with the attempt (for example unreadable audio) so the host can resolve it.
+"POST /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/start":
+  summary: Start grading an attempt
+  description: Marks the examiner's work on the attempt as started.
+"PUT /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/answers/{answerPublicId}/draft":
+  summary: Save a draft score
+  description: Saves the examiner's draft score for one answer. Drafts do not count until the work is finalized.
+"POST /api/v1/examiner/work/answers/{answerPublicId}/score":
+  summary: Submit a score
+  description: Submits the examiner's score for one answer directly.
+"POST /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/finalize":
+  summary: Finalize the attempt
+  description: Promotes the examiner's drafts to submitted scores and selects them as the scores of record for the attempt.
+"GET /api/v1/examiner/work/{sessionPublicId}/{attemptPublicId}/commands/{requestPublicId}":
+  summary: Look up a command result
+  description: Returns the outcome of an earlier examiner command by its request id.
+
+# ---------------------------------------------------------------- Reporting
+"POST /api/v1/reporting/sessions/{sessionPublicId}/preflight":
+  summary: Check before publishing scores
+  description: Read-only check that the closed session's scores are complete and ready to publish.
+"POST /api/v1/reporting/sessions/{sessionPublicId}/publish":
+  summary: Publish the scores
+  description: Validates, snapshots and publishes the scores of the whole submitted cohort in one step.
+"GET /api/v1/reporting/sessions/{sessionPublicId}/publication":
+  summary: Publication status
+  description: Shows whether and when the session's scores were published.
+
+# ---------------------------------------------------------------- Overview: dashboards
+"GET /api/v1/dashboard/host":
+  summary: Host dashboard
+  description: |
+    One call returns every section of the host's tenant dashboard: learners, quota, academics, staff, exams,
+    attempts, grading, subscription, billing, support and recent activity. Each section has its own `status`
+    (OK or ERROR), so one failing section does not break the page. `windowDays` may be 7, 30 (default) or 90; any
+    other value gives 400.
+"GET /api/v1/dashboard/admin":
+  summary: Platform dashboard
+  description: |
+    One call returns the platform dashboard sections: tenants, learners, recent tenants, applications, licenses,
+    subscriptions, plans, support, revenue and question bank. A section the caller's role may not see comes back
+    with status `FORBIDDEN` and no data (the call itself is still 200); a failing section comes back as `ERROR`.
+    Only platform staff may call it; a caller with a tenant gets 403. `windowDays` may be 7, 30 (default) or 90.
