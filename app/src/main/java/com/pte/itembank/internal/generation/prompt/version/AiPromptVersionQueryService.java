@@ -1,5 +1,12 @@
 package com.pte.itembank.internal.generation.prompt.version;
 
+import com.pte.itembank.internal.generation.prompt.version.dto.PromptProposalStatus;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import com.pte.itembank.internal.generation.constant.PromptVersionConstants;
 import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.domain.AiPromptStatus;
@@ -44,6 +51,27 @@ public class AiPromptVersionQueryService {
                 all.stream().filter(version -> ACCEPTED.contains(version.getStatus())).map(mapper::toSummary)
                         .toList(),
                 PromptLocks.lockedSectionIds(kind, promptKey));
+    }
+
+    /**
+     * The open proposal of every prompt that has one, so the prompt list can say which wait for approval. It uses the
+     * same rule as {@link #workspace}: the newest unaccepted version newer than the one in use.
+     */
+    @Transactional(readOnly = true)
+    public List<PromptProposalStatus> openProposals() {
+        Set<AiPromptStatus> wanted = EnumSet.copyOf(PromptProposals.OPEN);
+        wanted.add(AiPromptStatus.ACTIVE);
+        Map<String, List<AiPromptVersion>> byPrompt = versions.findByStatusInOrderByVersionNoDesc(wanted).stream()
+                .collect(Collectors.groupingBy(version -> version.getKind() + ":" + version.getPromptKey(),
+                        LinkedHashMap::new, Collectors.toList()));
+        List<PromptProposalStatus> statuses = new ArrayList<>();
+        byPrompt.values().forEach(all -> all.stream()
+                .filter(version -> version.getStatus() == AiPromptStatus.ACTIVE).findFirst()
+                .flatMap(live -> PromptProposals.openProposal(all, live))
+                .ifPresent(open -> statuses.add(new PromptProposalStatus(PromptCategories.categoryOf(open.getKind()),
+                        open.getPromptKey(), open.getStatus().name(), open.getVersionNo(),
+                        open.getAuthorUserPublicId()))));
+        return statuses;
     }
 
     @Transactional(readOnly = true)

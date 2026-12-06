@@ -13,6 +13,8 @@ import com.pte.shared.security.CurrentUserContext;
 import com.pte.shared.web.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.pte.itembank.internal.generation.prompt.version.dto.PromptProposalStatus;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,6 +55,12 @@ public class AiPromptVersionController {
     public ApiResponse<PromptVersionResponse> saveProposal(@PathVariable String category, @PathVariable String key,
                                                            @Valid @RequestBody PromptProposalRequest request) {
         return ApiResponse.success(commands.saveProposal(category, key, request, CurrentUserContext.required()));
+    }
+
+    /** Which prompts have a change in progress, and at what step: the prompt list shows it as a status. */
+    @GetMapping("/prompt-proposals")
+    public ApiResponse<List<PromptProposalStatus>> proposals() {
+        return ApiResponse.success(queries.openProposals());
     }
 
     @GetMapping("/prompt-versions/{publicId}")

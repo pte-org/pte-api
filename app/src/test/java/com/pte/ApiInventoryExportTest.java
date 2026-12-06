@@ -91,13 +91,8 @@ class ApiInventoryExportTest {
                     assertThat(endpoint.get("authorization"))
                             .isEqualTo("hasAnyRole('PLATFORM_ADMIN','ACADEMIC_MANAGER','ACADEMIC_STAFF','PLATFORM_AUTHOR')");
                 });
-        // Score explanation (rubric transparency phase 6): Host and Examiner only, never a vendor role.
-        assertThat(endpoints).filteredOn(endpoint -> "/api/v1/reports/attempts/{attemptPublicId}/score-explanation"
-                        .equals(endpoint.get("path")))
-                .singleElement().satisfies(endpoint -> {
-                    assertThat(endpoint.get("method")).isEqualTo("GET");
-                    assertThat(endpoint.get("authorization")).isEqualTo("hasAnyRole('HOST_ADMIN','EXAMINER')");
-                });
+        // The attempt score explanation page was removed; its endpoint must not come back unnoticed.
+        assertThat(endpoints).noneMatch(endpoint -> String.valueOf(endpoint.get("path")).endsWith("/score-explanation"));
 
         String out = System.getProperty(OUTPUT_PROPERTY);
         if (out != null && !out.isBlank()) {

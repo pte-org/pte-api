@@ -62,6 +62,24 @@ public interface QuestionRepository extends JpaRepository<Question, Long>, Quest
 
     long countByDeletedFalseAndStatus(QuestionStatus status);
 
+    /** Live drafts one author may take forward, oldest first: their own, plus ownerless legacy ones if asked. */
+    @Query("""
+            SELECT q.publicId FROM Question q
+             WHERE q.deleted = false AND q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+               AND (q.authorUserPublicId = :author OR :ownerless = true AND q.authorUserPublicId IS NULL)
+             ORDER BY q.createdAt, q.id
+            """)
+    List<UUID> findDraftPublicIdsOf(@Param("author") UUID author, @Param("ownerless") boolean ownerless,
+            Pageable pageable);
+
+    /** How many drafts {@link #findDraftPublicIdsOf} could return without its page limit. */
+    @Query("""
+            SELECT COUNT(q) FROM Question q
+             WHERE q.deleted = false AND q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+               AND (q.authorUserPublicId = :author OR :ownerless = true AND q.authorUserPublicId IS NULL)
+            """)
+    long countDraftsOf(@Param("author") UUID author, @Param("ownerless") boolean ownerless);
+
     /** The same page without a CEFR filter. */
     default Page<UUID> findPagePublicIds(String taskTypeKey, String section, QuestionStatus status,
             QuestionPool pool, String query, UUID publicIdQuery, Pageable pageable) {

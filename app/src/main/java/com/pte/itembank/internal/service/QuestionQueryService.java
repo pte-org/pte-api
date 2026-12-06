@@ -15,6 +15,8 @@ import com.pte.itembank.internal.exception.QuestionValidationException;
 import com.pte.itembank.internal.mapper.QuestionMapper;
 import com.pte.itembank.internal.repository.QuestionRepository;
 import com.pte.shared.security.CurrentUser;
+import com.pte.shared.security.SecurityPolicy;
+import com.pte.shared.security.SecurityRoles;
 import com.pte.shared.web.PageMeta;
 import com.pte.shared.web.PagedResult;
 import org.springframework.data.domain.Page;
@@ -124,14 +126,14 @@ public class QuestionQueryService {
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
 
         String sectionName = requestedSection == null ? null : requestedSection.name();
-        Page<UUID> questionPage = aiGenerated == null
-                ? (requestedCefr == null
-                    ? questionRepository.findPagePublicIds(requestedTaskTypeKey, sectionName, requestedStatus,
-                            requestedPool, normalizedQuery, publicIdQuery, pageable)
-                    : questionRepository.findPagePublicIdsByCefr(requestedTaskTypeKey, sectionName, requestedStatus,
-                            requestedPool, normalizedQuery, publicIdQuery, requestedCefr, pageable))
-                : questionRepository.findPagePublicIdsByAiGenerated(requestedTaskTypeKey, sectionName, requestedStatus,
-                        requestedPool, normalizedQuery, publicIdQuery, requestedCefr, aiGenerated, pageable);
+        // A draft is private to its author, the admin included; past the draft, a question is for its author and
+        // reviewers.
+        UUID draftOwner = caller == null ? null : caller.userId();
+        boolean ownerlessDrafts = caller != null && caller.hasRole(SecurityRoles.ACADEMIC_STAFF);
+        UUID submittedOwner = caller == null || SecurityPolicy.isAcademicReviewer(caller) ? null : caller.userId();
+        Page<UUID> questionPage = questionRepository.findPagePublicIdsByAiGenerated(requestedTaskTypeKey, sectionName,
+                requestedStatus, requestedPool, normalizedQuery, publicIdQuery, requestedCefr, aiGenerated, draftOwner,
+                ownerlessDrafts, submittedOwner, pageable);
 
         List<UUID> publicIds = questionPage.getContent();
         Map<UUID, Question> questionsByPublicId = publicIds.isEmpty()

@@ -27,7 +27,6 @@ public final class ReportingConstants {
     public static final String SCORE_SOURCE_AI = "AI";
     public static final String SCORE_SOURCE_OBJECTIVE = "OBJECTIVE";
     public static final String OVERALL = "OVERALL";
-    public static final String SCORE_EXPLANATION_PATH = "/attempts/{attemptPublicId}/score-explanation";
     public static final String SCORE_SIMULATION_PATH = "/score-simulations";
     /** A simulation names a template that is not a platform template (a Host's own one is never shown to vendors). */
     public static final String SIMULATION_TEMPLATE_NOT_FOUND = "SIMULATION_TEMPLATE_NOT_FOUND";

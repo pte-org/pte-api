@@ -107,7 +107,6 @@ final class ApiDocsTags {
             // Reporting
             Map.entry("ReportController", e("Reporting", "Attempt reports", "Result report of an attempt.")),
             Map.entry("ReportPublishController", e("Reporting", "Score publishing", "Publish the scores of a session to its students.")),
-            Map.entry("ScoreExplanationController", e("Reporting", "Score explanation", "How an attempt's score was put together.")),
             Map.entry("ScoreSimulationController", e("Reporting", "Score simulation", "Simulate scores for what-if checks.")),
 
             // Enrollment (programs and classes)
