@@ -33,7 +33,9 @@ public record QuestionTypeResponse(
         boolean requiresReferenceAnswer,
         String instruction,
         /** When the task type last changed; tracking screens show how long it has been in its stage. */
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Who drafted the task type; null for legacy catalog rows. Boards hide steps the caller may not take. */
+        UUID authorUserPublicId) {
 
     /** Shape of a response that does not say when the task type last changed. */
     public QuestionTypeResponse(UUID publicId, String code, String displayName, String shortName,
@@ -50,7 +52,7 @@ public record QuestionTypeResponse(
                 requiresCorrectAnswer, requiresWordCount, requiresSingleCorrectOption,
                 usesOptionOrderAsCorrectPosition, runtime, taskTypeCode, taskTypeKey, screenKey,
                 contractVersion, readiness, editability, lifecycleStatus, requiresReferenceAnswer,
-                instruction, null);
+                instruction, null, null);
     }
 
     /** Compatibility constructor for callers compiled against the old DTO shape. */
