@@ -80,8 +80,10 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
     List<Object[]> countAnsweredSourceQuestionsByTaskCode(@Param("studentPublicId") UUID studentPublicId);
 
     /**
-     * Mean score (0-100) of the student's scored answers per task code and the distinct questions behind it:
-     * {@code [taskCode, average, scoredQuestionCount]} rows.
+     * Mean score (0-100) per task code over the latest scored answer of each question, and the distinct questions
+     * behind it: {@code [taskCode, average, scoredQuestionCount]} rows. Answering a question again replaces its
+     * earlier score, so the mean follows the student's current level and can reach 100; an answer with no source
+     * question has no later attempt to replace it and always counts.
      */
     @Query("""
             select item.taskCode, avg(coalesce(item.aiScore, item.objectiveScore)),
@@ -92,6 +94,18 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
                and item.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED
                and coalesce(item.aiScore, item.objectiveScore) is not null
                and item.deleted = false
+               and not exists (
+                   select 1 from PracticeResponse newer, PracticeSession newerOwner
+                    where newer.practiceSessionId = newerOwner.id
+                      and newerOwner.studentPublicId = :studentPublicId
+                      and newer.taskCode = item.taskCode
+                      and newer.sourceQuestionPublicId = item.sourceQuestionPublicId
+                      and newer.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED
+                      and coalesce(newer.aiScore, newer.objectiveScore) is not null
+                      and newer.deleted = false
+                      and (coalesce(newer.answeredAt, newer.createdAt) > coalesce(item.answeredAt, item.createdAt)
+                           or (coalesce(newer.answeredAt, newer.createdAt) = coalesce(item.answeredAt, item.createdAt)
+                               and newer.id > item.id)))
              group by item.taskCode
             """)
     List<Object[]> averageScoreByTaskCode(@Param("studentPublicId") UUID studentPublicId);
