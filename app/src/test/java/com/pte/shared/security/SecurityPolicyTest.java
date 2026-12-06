@@ -135,4 +135,36 @@ class SecurityPolicyTest {
         assertThat(SecurityPolicy.canReviewAcademic(user(null, SecurityRoles.ACADEMIC_STAFF), null)).isFalse();
         assertThat(SecurityPolicy.canPublishAcademic(user(null, SecurityRoles.PLATFORM_MANAGER), null)).isFalse();
     }
+
+    @Test
+    void aDraftIsSeenOnlyByItsAuthorAndByStaffForOwnerlessOnes() {
+        UUID authorId = UUID.randomUUID();
+        CurrentUser author = new CurrentUser(authorId, null, List.of(SecurityRoles.ACADEMIC_STAFF));
+        CurrentUser otherStaff = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.ACADEMIC_STAFF));
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+        CurrentUser admin = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.PLATFORM_ADMIN));
+
+        assertThat(SecurityPolicy.canSeeAcademicDraft(author, authorId)).isTrue();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(otherStaff, authorId)).isFalse();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(manager, authorId)).isFalse();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(admin, authorId)).isFalse();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(otherStaff, null)).isTrue();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(manager, null)).isFalse();
+        assertThat(SecurityPolicy.canSeeAcademicDraft(null, authorId)).isFalse();
+    }
+
+    @Test
+    void workPastItsDraftIsSeenByItsAuthorReviewersAndForOwnerlessItemsEveryone() {
+        UUID authorId = UUID.randomUUID();
+        CurrentUser author = new CurrentUser(authorId, null, List.of(SecurityRoles.ACADEMIC_STAFF));
+        CurrentUser otherStaff = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.ACADEMIC_STAFF));
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.ACADEMIC_MANAGER));
+        CurrentUser admin = new CurrentUser(UUID.randomUUID(), null, List.of(SecurityRoles.PLATFORM_ADMIN));
+
+        assertThat(SecurityPolicy.canSeeAcademicSubmitted(author, authorId)).isTrue();
+        assertThat(SecurityPolicy.canSeeAcademicSubmitted(otherStaff, authorId)).isFalse();
+        assertThat(SecurityPolicy.canSeeAcademicSubmitted(manager, authorId)).isTrue();
+        assertThat(SecurityPolicy.canSeeAcademicSubmitted(admin, authorId)).isTrue();
+        assertThat(SecurityPolicy.canSeeAcademicSubmitted(otherStaff, null)).isTrue();
+    }
 }

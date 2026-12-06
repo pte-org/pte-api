@@ -2,6 +2,7 @@ package com.pte.itembank;
 
 import com.pte.itembank.domain.Question;
 import com.pte.itembank.domain.QuestionOption;
+import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.domain.enums.QuestionStatus;
@@ -39,9 +40,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -143,8 +146,9 @@ class ItembankServiceTest {
         question.setTaskTypeKey("READ_ALOUD");
         question.setTaskTypeSection("SPEAKING");
         PageRequest pageable = PageRequest.of(1, 1);
-        when(questionRepository.findPagePublicIds(eq("READ_ALOUD"), eq("SPEAKING"), eq(QuestionStatus.APPROVED),
-                isNull(QuestionPool.class), eq("read"), isNull(UUID.class), any(Pageable.class)))
+        when(questionRepository.findPagePublicIdsByAiGenerated(eq("READ_ALOUD"), eq("SPEAKING"),
+                eq(QuestionStatus.APPROVED), isNull(QuestionPool.class), eq("read"), isNull(UUID.class),
+                isNull(CefrLevel.class), isNull(Boolean.class), any(), anyBoolean(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(publicId), pageable, 3));
         when(questionRepository.findWithOptionsByPublicIdIn(List.of(publicId))).thenReturn(List.of(question));
 
@@ -727,14 +731,37 @@ class ItembankServiceTest {
 
     @Test
     void listAccessiblePage_passesThePoolFilterToTheRepository() {
-        when(questionRepository.findPagePublicIds(isNull(), isNull(), isNull(), eq(QuestionPool.PRACTICE), eq(""),
-                isNull(UUID.class), any(Pageable.class)))
+        when(questionRepository.findPagePublicIdsByAiGenerated(isNull(), isNull(), isNull(), eq(QuestionPool.PRACTICE),
+                eq(""), isNull(UUID.class), isNull(CefrLevel.class), isNull(Boolean.class), any(), anyBoolean(),
+                any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         PagedResult<QuestionResponse> result = service.listAccessible(
                 platformCaller, 0, 20, null, null, null, null, "PRACTICE");
 
         assertThat(result.data()).isEmpty();
+    }
+
+    @Test
+    void listAccessiblePage_keepsDraftsToTheirAuthorAndSubmittedQuestionsToTheirAuthorAndReviewers() {
+        CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        when(questionRepository.findPagePublicIdsByAiGenerated(any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), anyBoolean(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        service.listAccessible(staff, 0, 20, null, null, null, null);
+        service.listAccessible(manager, 0, 20, null, null, null, null);
+        service.listAccessible(platformAdminCaller, 0, 20, null, null, null, null);
+
+        // Staff: own drafts (and ownerless ones); past the draft, own and ownerless questions only.
+        verify(questionRepository).findPagePublicIdsByAiGenerated(any(), any(), any(), any(), any(), any(), any(),
+                any(), eq(staff.userId()), eq(true), eq(staff.userId()), any(Pageable.class));
+        // Reviewers: own drafts only, every submitted question; the admin no longer sees others' drafts.
+        verify(questionRepository).findPagePublicIdsByAiGenerated(any(), any(), any(), any(), any(), any(), any(),
+                any(), eq(manager.userId()), eq(false), isNull(UUID.class), any(Pageable.class));
+        verify(questionRepository).findPagePublicIdsByAiGenerated(any(), any(), any(), any(), any(), any(), any(),
+                any(), eq(platformAdminCaller.userId()), eq(false), isNull(UUID.class), any(Pageable.class));
     }
 
     @Test

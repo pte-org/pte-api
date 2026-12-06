@@ -54,16 +54,36 @@ class QuestionBulkStatusServiceTest {
     }
 
     @Test
-    void everyDraftIsReadFromTheDatabaseUpToTheCapAndTheRestIsCounted() {
-        when(questions.findPublicIdsByStatus(eq(QuestionStatus.DRAFT), any(Pageable.class)))
+    void submittingAllReadsOnlyTheCallersOwnDraftsUpToTheCapAndCountsTheRest() {
+        when(questions.findDraftPublicIdsOf(eq(STAFF.userId()), eq(true), any(Pageable.class)))
                 .thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
-        // Counted after the run: the two just submitted are no longer drafts; 3 drafts were past the cap.
-        when(questions.countByDeletedFalseAndStatus(QuestionStatus.DRAFT)).thenReturn(3L);
+        // Counted after the run: the two just submitted are no longer drafts; 3 of the caller's drafts were past the cap.
+        when(questions.countDraftsOf(STAFF.userId(), true)).thenReturn(3L);
 
         BulkQuestionResult result = service.submitForApproval(new BulkQuestionRequest(null, true), STAFF);
 
         assertThat(result.done()).isEqualTo(2);
         assertThat(result.remaining()).isEqualTo(3);
+        verify(questions, never()).findPublicIdsByStatus(any(), any(Pageable.class));
+    }
+
+    @Test
+    void theAdminSubmittingAllSendsOnlyTheirOwnDrafts() {
+        CurrentUser admin = new CurrentUser(UUID.randomUUID(), null, List.of("PLATFORM_ADMIN"));
+        when(questions.findDraftPublicIdsOf(eq(admin.userId()), eq(false), any(Pageable.class))).thenReturn(List.of());
+
+        service.submitForApproval(new BulkQuestionRequest(null, true), admin);
+
+        verify(questions).findDraftPublicIdsOf(eq(admin.userId()), eq(false), any(Pageable.class));
+    }
+
+    @Test
+    void aManagerSubmittingAllLeavesOwnerlessDraftsToAcademicStaff() {
+        when(questions.findDraftPublicIdsOf(eq(MANAGER.userId()), eq(false), any(Pageable.class))).thenReturn(List.of());
+
+        service.submitForApproval(new BulkQuestionRequest(null, true), MANAGER);
+
+        verify(questions).findDraftPublicIdsOf(eq(MANAGER.userId()), eq(false), any(Pageable.class));
     }
 
     @Test

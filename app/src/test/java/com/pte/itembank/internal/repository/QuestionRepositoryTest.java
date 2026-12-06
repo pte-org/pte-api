@@ -46,6 +46,57 @@ class QuestionRepositoryTest {
     }
 
     @Test
+    void pageQuery_showsADraftOnlyToItsAuthorButEveryOtherStatusToAll() {
+        UUID me = UUID.randomUUID();
+        Question mine = persist("My draft", "READING", QuestionStatus.DRAFT);
+        mine.setAuthorUserPublicId(me);
+        questionRepository.saveAndFlush(mine);
+        Question theirs = persist("Their draft", "READING", QuestionStatus.DRAFT);
+        theirs.setAuthorUserPublicId(UUID.randomUUID());
+        questionRepository.saveAndFlush(theirs);
+        Question ownerless = persist("Legacy draft", "READING", QuestionStatus.DRAFT);
+        Question approved = persist("Shared question", "READING", QuestionStatus.APPROVED);
+        approved.setAuthorUserPublicId(UUID.randomUUID());
+        questionRepository.saveAndFlush(approved);
+
+        Page<UUID> asManager = questionRepository.findPagePublicIdsByAiGenerated(
+                null, null, null, null, "", null, null, null, me, false, null, PageRequest.of(0, 10));
+        Page<UUID> asStaff = questionRepository.findPagePublicIdsByAiGenerated(
+                null, null, null, null, "", null, null, null, me, true, null, PageRequest.of(0, 10));
+        Page<UUID> asAdmin = questionRepository.findPagePublicIdsByAiGenerated(
+                null, null, null, null, "", null, null, null, null, false, null, PageRequest.of(0, 10));
+
+        assertThat(asManager.getContent()).containsExactlyInAnyOrder(mine.getPublicId(), approved.getPublicId());
+        assertThat(asManager.getTotalElements()).isEqualTo(2);
+        assertThat(asStaff.getContent())
+                .containsExactlyInAnyOrder(mine.getPublicId(), ownerless.getPublicId(), approved.getPublicId());
+        assertThat(asAdmin.getTotalElements()).isEqualTo(4);
+    }
+
+    @Test
+    void pageQuery_showsSubmittedQuestionsOnlyToTheirAuthorUnlessTheCallerReviewsOrTheyAreOwnerless() {
+        UUID me = UUID.randomUUID();
+        Question mine = persist("My submission", "READING", QuestionStatus.PENDING_APPROVAL);
+        mine.setAuthorUserPublicId(me);
+        questionRepository.saveAndFlush(mine);
+        Question theirsPending = persist("Their submission", "READING", QuestionStatus.PENDING_APPROVAL);
+        theirsPending.setAuthorUserPublicId(UUID.randomUUID());
+        questionRepository.saveAndFlush(theirsPending);
+        Question theirsApproved = persist("Their approved", "READING", QuestionStatus.APPROVED);
+        theirsApproved.setAuthorUserPublicId(UUID.randomUUID());
+        questionRepository.saveAndFlush(theirsApproved);
+        Question legacy = persist("Legacy approved", "READING", QuestionStatus.APPROVED);
+
+        Page<UUID> asStaff = questionRepository.findPagePublicIdsByAiGenerated(
+                null, null, null, null, "", null, null, null, me, true, me, PageRequest.of(0, 10));
+        Page<UUID> asReviewer = questionRepository.findPagePublicIdsByAiGenerated(
+                null, null, null, null, "", null, null, null, me, false, null, PageRequest.of(0, 10));
+
+        assertThat(asStaff.getContent()).containsExactlyInAnyOrder(mine.getPublicId(), legacy.getPublicId());
+        assertThat(asReviewer.getTotalElements()).isEqualTo(4);
+    }
+
+    @Test
     void pageQuery_canNarrowToOneCefrLevelAndCountsOnlyThatLevel() {
         Question b2 = persist("First prompt", "READING", QuestionStatus.APPROVED);
         b2.setCefrLevel(CefrLevel.B2);
