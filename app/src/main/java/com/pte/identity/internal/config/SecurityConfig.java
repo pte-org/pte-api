@@ -56,7 +56,10 @@ public class SecurityConfig {
             // Read-only data the public application form needs before anyone can sign in.
             "/api/v1/applications/questions",
             "/api/v1/public/locations/vietnam/provinces",
-            "/api/v1/public/locations/vietnam/provinces/*/wards");
+            "/api/v1/public/locations/vietnam/provinces/*/wards",
+            // API docs (Swagger UI and the OpenAPI spec; springdoc.* in application.yml). Reading them needs no
+            // sign-in; the endpoints they list still do. Off unless SWAGGER_ENABLED=true (set only in docker-compose.services.yml), so on the server these paths 404.
+            "/api/v1/api-docs", "/api/v1/api-docs/**", "/api/v1/swagger-ui.html", "/api/v1/swagger-ui/**");
 
     @Bean
     public SecurityFilterChain jwtFilterChain(

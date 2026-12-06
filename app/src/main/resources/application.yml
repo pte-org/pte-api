@@ -228,6 +228,21 @@ scoring:
       model: ${SCORING_AI_GATEWAY_MODEL:${itembank.generation.llm.generator-model:Capstone}}
       timeout-ms: ${SCORING_AI_GATEWAY_TIMEOUT_MS:60000}
 
+# API docs (springdoc), OFF by default so production does not list its endpoints. docker-compose.services.yml
+# (local/dev) sets SWAGGER_ENABLED=true; docker-compose.deploy.yml does not.
+# Served under /api/v1 because nginx forwards only /api/v1/ and /actuator/ to this app:
+#   UI   /api/v1/swagger-ui.html
+#   spec /api/v1/api-docs
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /api/v1/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /api/v1/swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+
 management:
   endpoints:
     web:

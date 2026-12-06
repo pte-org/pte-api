@@ -95,6 +95,14 @@
 		     on the jar; if a phase before that genuinely needs one of its classes,
 		     port that one class early rather than re-adding this dependency. -->
 
+		<!-- OpenAPI spec + Swagger UI generated from the controllers. Both are disabled by default
+		     (springdoc.* in application.yml); the 3.x line is the one for Spring Boot 4. -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+		</dependency>
+
 		<!-- Spring Modulith: enforces module boundaries in ModuleStructureTest and
 		     documents them via Documenter (plan.md FR-02b). -->
 		<dependency>
