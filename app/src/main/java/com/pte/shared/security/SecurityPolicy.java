@@ -112,6 +112,38 @@ public final class SecurityPolicy {
         return authorUserPublicId == null && caller.hasRole(SecurityRoles.ACADEMIC_STAFF);
     }
 
+    /**
+     * A draft is private to its author, the platform admin included: nobody else sees it in lists until it is sent for
+     * approval. Academic staff also see ownerless legacy drafts, which they may still edit.
+     */
+    public static boolean canSeeAcademicDraft(CurrentUser caller, java.util.UUID authorUserPublicId) {
+        if (caller == null) {
+            return false;
+        }
+        if (authorUserPublicId == null) {
+            return caller.hasRole(SecurityRoles.ACADEMIC_STAFF);
+        }
+        return authorUserPublicId.equals(caller.userId());
+    }
+
+    /**
+     * Work past its draft (waiting for approval, approved, archived or retired) is seen by its author and by those who
+     * may review it: the admin and managers. Ownerless items, such as the standard catalog, stay visible to everyone.
+     */
+    public static boolean canSeeAcademicSubmitted(CurrentUser caller, java.util.UUID authorUserPublicId) {
+        if (caller == null) {
+            return false;
+        }
+        return isAcademicReviewer(caller) || authorUserPublicId == null
+                || authorUserPublicId.equals(caller.userId());
+    }
+
+    /** The platform admin or an academic manager: the roles that approve academic work. */
+    public static boolean isAcademicReviewer(CurrentUser caller) {
+        return caller != null && (caller.hasRole(SecurityRoles.PLATFORM_ADMIN)
+                || caller.hasRole(SecurityRoles.ACADEMIC_MANAGER));
+    }
+
     /** Platform roles are tenantless and tenant roles are tenant-bound. */
     public static boolean hasValidScope(CurrentUser caller) {
         if (caller == null || caller.roles().isEmpty()) {

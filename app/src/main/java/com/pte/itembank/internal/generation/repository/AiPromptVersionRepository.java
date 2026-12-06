@@ -24,6 +24,9 @@ public interface AiPromptVersionRepository extends JpaRepository<AiPromptVersion
 
     List<AiPromptVersion> findByKindAndPromptKeyOrderByVersionNoDesc(AiPromptKind kind, String promptKey);
 
+    /** Every version in the given states, newest first within a prompt; the prompt list reads its proposals from it. */
+    List<AiPromptVersion> findByStatusInOrderByVersionNoDesc(java.util.Collection<AiPromptStatus> statuses);
+
     boolean existsByKindAndPromptKey(AiPromptKind kind, String promptKey);
 
     /** Native on purpose: a discarded draft is hidden from entity queries but still owns its version number. */

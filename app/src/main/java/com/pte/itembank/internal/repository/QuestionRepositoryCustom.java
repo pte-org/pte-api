@@ -65,7 +65,10 @@ public interface QuestionRepositoryCustom {
             Pageable pageable);
 
     /**
-     * Find question page with optional aiGenerated filter.
+     * Find question page with optional aiGenerated filter. With {@code draftOwner} set, drafts are limited to that
+     * author's own (plus ownerless legacy drafts when {@code ownerlessDrafts}): a draft is private to whoever writes it.
+     * With {@code submittedOwner} set, every question past its draft (waiting, approved, archived) is limited to that
+     * author's own and ownerless ones; reviewers pass null and see them all.
      */
     @Query(value = """
             SELECT q.publicId
@@ -87,6 +90,14 @@ public interface QuestionRepositoryCustom {
               AND (:query = ''
                    OR q.promptText IS NOT NULL AND LOWER(q.promptText) LIKE CONCAT('%', :query, '%')
                    OR :publicIdQuery IS NOT NULL AND q.publicId = :publicIdQuery)
+              AND (:draftOwner IS NULL
+                   OR q.status <> com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.authorUserPublicId = :draftOwner
+                   OR :ownerlessDrafts = true AND q.authorUserPublicId IS NULL)
+              AND (:submittedOwner IS NULL
+                   OR q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.authorUserPublicId IS NULL
+                   OR q.authorUserPublicId = :submittedOwner)
             """,
             countQuery = """
             SELECT COUNT(q)
@@ -108,10 +119,20 @@ public interface QuestionRepositoryCustom {
               AND (:query = ''
                    OR q.promptText IS NOT NULL AND LOWER(q.promptText) LIKE CONCAT('%', :query, '%')
                    OR :publicIdQuery IS NOT NULL AND q.publicId = :publicIdQuery)
+              AND (:draftOwner IS NULL
+                   OR q.status <> com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.authorUserPublicId = :draftOwner
+                   OR :ownerlessDrafts = true AND q.authorUserPublicId IS NULL)
+              AND (:submittedOwner IS NULL
+                   OR q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.authorUserPublicId IS NULL
+                   OR q.authorUserPublicId = :submittedOwner)
             """)
     Page<UUID> findPagePublicIdsByAiGenerated(@Param("taskTypeKey") String taskTypeKey,
             @Param("section") String section, @Param("status") QuestionStatus status,
             @Param("pool") QuestionPool pool, @Param("query") String query,
             @Param("publicIdQuery") UUID publicIdQuery, @Param("cefrLevel") CefrLevel cefrLevel,
-            @Param("aiGenerated") Boolean aiGenerated, Pageable pageable);
+            @Param("aiGenerated") Boolean aiGenerated, @Param("draftOwner") UUID draftOwner,
+            @Param("ownerlessDrafts") boolean ownerlessDrafts, @Param("submittedOwner") UUID submittedOwner,
+            Pageable pageable);
 }
