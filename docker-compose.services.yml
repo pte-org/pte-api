@@ -29,6 +29,9 @@ services:
       AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS:-900}
       AUTH_REFRESH_TOKEN_TTL_SECONDS: ${AUTH_REFRESH_TOKEN_TTL_SECONDS:-604800}
       SPRING_PROFILES_ACTIVE: ${APP_SPRING_PROFILES:-}
+      # Local/dev only: Swagger UI at /api/v1/swagger-ui.html. docker-compose.deploy.yml does not set this,
+      # so the app default (off) applies on the server.
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
       APP_DB_URL: jdbc:postgresql://postgres:5432/pte
       APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER in the env file}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in the env file}
