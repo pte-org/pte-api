@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +52,8 @@ class PracticeResponseRepositoryMergeTest {
         PracticeResponse ai = response(second, 0, repeated, PracticeResponseStatus.ANSWERED, 10, 80);
         PracticeResponse foreign = response(otherStudent, 0, foreignQuestion,
                 PracticeResponseStatus.ANSWERED, 100, null);
+        objective.setAnsweredAt(Instant.parse("2026-11-01T10:00:00Z"));
+        ai.setAnsweredAt(Instant.parse("2026-11-02T10:00:00Z"));
         responses.saveAllAndFlush(List.of(objective, skipped, deleted, ai, foreign));
 
         assertThat(responses.findSeenSourceQuestionIds(student, List.of("READ_ALOUD")))
@@ -64,7 +67,8 @@ class PracticeResponseRepositoryMergeTest {
         });
         assertThat(responses.averageScoreByTaskCode(student)).singleElement().satisfies(row -> {
             assertThat(row[0]).isEqualTo("READ_ALOUD");
-            assertThat(((Number) row[1]).doubleValue()).isEqualTo(50.0);
+            // The question was answered twice: only its later score (80) counts, not the mean of both (50).
+            assertThat(((Number) row[1]).doubleValue()).isEqualTo(80.0);
         });
         assertThat(responses.findByPracticeSessionIdInAndDeletedFalse(List.of(first.getId(), second.getId())))
                 .extracting(PracticeResponse::getPublicId)
