@@ -51,8 +51,11 @@ class ProctorAssignmentServiceTest {
 
     @BeforeEach
     void setUp() {
+        SessionAvailabilityService availabilityService = new SessionAvailabilityService(
+                org.mockito.Mockito.mock(com.pte.session.internal.repository.ExamRegistrationRepository.class),
+                proctorRepository);
         proctorService = new ProctorAssignmentService(sessionLifecycleService, proctorRepository, tenancyService,
-                identityService);
+                identityService, availabilityService);
     }
 
     private ExamSession session(Long id, UUID publicId, UUID tenantId) {
@@ -86,6 +89,31 @@ class ProctorAssignmentServiceTest {
                 new AssignProctorRequest(proctorPublicId), caller);
 
         assertThat(response.proctorPublicId()).isEqualTo(proctorPublicId);
+    }
+
+    @Test
+    void assignProctor_refusesAProctorAlreadySupervisingAnOverlappingExam() {
+        UUID tenantId = UUID.randomUUID();
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID proctorPublicId = UUID.randomUUID();
+        UUID otherSession = UUID.randomUUID();
+        ExamSession session = session(1L, sessionPublicId, tenantId);
+        session.setOpensAt(java.time.Instant.parse("2027-01-10T02:00:00Z"));
+        session.setClosesAt(java.time.Instant.parse("2027-01-10T04:00:00Z"));
+        CurrentUser caller = hostAdmin(tenantId);
+        when(sessionLifecycleService.findOwned(sessionPublicId, caller)).thenReturn(session);
+        com.pte.session.internal.repository.BusyMemberProjection busy =
+                org.mockito.Mockito.mock(com.pte.session.internal.repository.BusyMemberProjection.class);
+        when(busy.getMemberPublicId()).thenReturn(proctorPublicId);
+        when(busy.getSessionPublicId()).thenReturn(otherSession);
+        when(busy.getSessionName()).thenReturn("Exam A");
+        when(proctorRepository.findBusyProctors(tenantId, session.getOpensAt(), session.getClosesAt(), sessionPublicId))
+                .thenReturn(List.of(busy));
+
+        assertThatThrownBy(() -> proctorService.assignProctor(sessionPublicId,
+                new AssignProctorRequest(proctorPublicId), caller))
+                .isInstanceOf(com.pte.session.internal.exception.capacity.ProctorTimeConflictException.class);
+        org.mockito.Mockito.verify(proctorRepository, org.mockito.Mockito.never()).save(any());
     }
 
     @ParameterizedTest

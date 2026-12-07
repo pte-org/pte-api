@@ -92,7 +92,9 @@ public class AudienceResolver {
                 exclude(member, AudienceDecisionReason.ALREADY_ASSIGNED, conflict);
             } else if (session.getReusePolicy() == ReusePolicy.EXCLUDE_STARTED_IN_SERIES && startedStudents.contains(student)) {
                 exclude(member, AudienceDecisionReason.ALREADY_STARTED, conflict);
-            } else if (session.getReusePolicy() == ReusePolicy.BLOCK_ON_SCHEDULE_OVERLAP) {
+            } else {
+                // Whatever the reuse policy, a student already sitting another exam at the same time is flagged here,
+                // so preflight blocks and the host sees who, instead of publish leaving them out silently.
                 ExamRegistration overlap = prior.stream().filter(enrollment -> overlaps(session, enrollment.getSession()))
                         .findFirst().orElse(null);
                 if (overlap != null) exclude(member, AudienceDecisionReason.SCHEDULE_OVERLAP, overlap);
@@ -136,7 +138,7 @@ public class AudienceResolver {
         List<AudienceMemberResponse> responses = members.stream().map(this::toMemberResponse).toList();
         return new AudiencePreviewResponse(studentIds.size(), Math.max(0, totalResolved - studentIds.size()),
                 eligibleCount, excludedCount, blockedCount, session.getCapacity(),
-                blockedCount == 0 && capacityReady, responses);
+                capacityReady, responses);
     }
 
     private ExamRegistration mergeAudienceMember(ExamRegistration existing, ExamRegistration computed) {
