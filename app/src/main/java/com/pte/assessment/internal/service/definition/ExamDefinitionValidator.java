@@ -25,6 +25,9 @@ import java.util.Set;
  */
 class ExamDefinitionValidator {
 
+    /** Added to every exam built from a default template without being listed in it. */
+    private static final Set<String> IMPLICIT_TASK_TYPES = Set.of("PERSONAL_INTRODUCTION");
+
     private final QuestionTypeService questionTypeService;
     private final TaskRuntimeProfileService runtimeProfileService;
     private final ItembankService itembankService;
@@ -136,13 +139,17 @@ class ExamDefinitionValidator {
         }
     }
 
-    /** A platform default template must hold every active catalog task type; host templates are exempt. */
+    /**
+     * A platform default template must hold every active catalog task type; host templates are exempt. Personal
+     * Introduction is left out: every exam from a default template already opens Speaking with one.
+     */
     void validateIncludesWholeCatalog(ExamDefinition template) {
         if (questionTypeService == null || template.isHostOwned()) {
             return;
         }
         Set<String> present = taskTypeKeys(template);
         List<String> missing = questionTypeService.listActiveTaskTypeKeys().stream()
+                .filter(key -> !IMPLICIT_TASK_TYPES.contains(key))
                 .filter(key -> !present.contains(key))
                 .toList();
         if (!missing.isEmpty()) {
