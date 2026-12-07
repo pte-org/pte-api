@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.job;
 
+import com.pte.itembank.internal.repository.QuestionTypeRepository;
+
 import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.dto.GenerationTaskTypeResponse;
@@ -19,14 +21,23 @@ import java.util.Optional;
 public class GenerationTaskTypeCatalog {
 
     private final List<ItemGenerator> generators;
+    /** The task type catalog; a retired type is neither offered nor accepted. Null in tests that need no catalog. */
+    private final QuestionTypeRepository questionTypes;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public GenerationTaskTypeCatalog(List<ItemGenerator> generators, QuestionTypeRepository questionTypes) {
+        this.generators = generators;
+        this.questionTypes = questionTypes;
+    }
 
     public GenerationTaskTypeCatalog(List<ItemGenerator> generators) {
-        this.generators = generators;
+        this(generators, null);
     }
 
     public List<GenerationTaskTypeResponse> supported() {
         return Arrays.stream(PteTaskType.values())
                 .filter(this::hasGenerator)
+                .filter(this::inUse)
                 .map(GenerationTaskTypeCatalog::describe)
                 .toList();
     }
@@ -39,7 +50,18 @@ public class GenerationTaskTypeCatalog {
         return Arrays.stream(PteTaskType.values())
                 .filter(type -> type.name().equals(raw.trim().toUpperCase(Locale.ROOT)))
                 .filter(this::hasGenerator)
+                .filter(this::inUse)
                 .findFirst();
+    }
+
+    /** Only a task type in use may get new questions; a retired or deleted one would be refused by the bank. */
+    private boolean inUse(PteTaskType type) {
+        if (questionTypes == null) {
+            return true;
+        }
+        return questionTypes.findByTaskTypeKeyAndDeletedFalse(type.name())
+                .map(definition -> definition.isActive() && "ACTIVE".equals(definition.getLifecycleStatus()))
+                .orElse(false);
     }
 
     private boolean hasGenerator(PteTaskType type) {
