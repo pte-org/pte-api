@@ -55,6 +55,12 @@ public class HostExamTemplateController {
         return ApiResponse.success(service.createFromDefault(request, CurrentUserContext.required()));
     }
 
+    /** Task types in use, so the editor never offers a retired one the save would then refuse. */
+    @GetMapping("/active-task-types")
+    public ApiResponse<java.util.List<String>> activeTaskTypes() {
+        return ApiResponse.success(service.activeTaskTypeKeys());
+    }
+
     @GetMapping("/{publicId}")
     public ApiResponse<ExamDefinitionResponse> get(@PathVariable UUID publicId) {
         ExamDefinitionResponse template = service.get(publicId, CurrentUserContext.required());
