@@ -90,8 +90,11 @@ public class TaskTypeController {
     public ApiResponse<QuestionTypeResponse> changeStatus(@PathVariable UUID publicId,
             @Valid @RequestBody TaskTypeStatusRequest request) {
         CurrentUser caller = currentUser();
-        if (request.action() == TaskTypeStatusAction.APPROVE) {
+        if (request.action() == TaskTypeStatusAction.APPROVE || request.action() == TaskTypeStatusAction.REACTIVATE) {
             caller.requireAnyRole(SecurityRoles.PLATFORM_ADMIN, SecurityRoles.ACADEMIC_MANAGER);
+        }
+        if (request.action() == TaskTypeStatusAction.REACTIVATE) {
+            return ApiResponse.success(service.reactivateTaskType(publicId, caller));
         }
         if (request.action() == TaskTypeStatusAction.RETIRE) {
             service.retireTaskType(publicId, caller);

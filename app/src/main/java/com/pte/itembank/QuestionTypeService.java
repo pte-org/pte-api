@@ -147,6 +147,11 @@ public class QuestionTypeService {
         governanceService.retire(publicId, caller);
     }
 
+    @Transactional
+    public QuestionTypeResponse reactivateTaskType(UUID publicId, CurrentUser caller) {
+        return governanceService.reactivate(publicId, caller);
+    }
+
     // ========== Standard task type operations ==========
 
     @Transactional(readOnly = true)

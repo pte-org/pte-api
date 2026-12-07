@@ -32,6 +32,25 @@ class AiJobBudgetTest {
     }
 
     @Test
+    void shareGivesTheWorkPartOfTheTimeLeftAndThenRestoresTheRest() {
+        Clock clock = clockReading(START, START, START, START.plusSeconds(1));
+
+        Optional<Duration> after = AiJobBudget.run(clock, Duration.ofSeconds(90), () -> {
+            Optional<Duration> inside = AiJobBudget.share(0.5, AiJobBudget::remaining);
+            assertThat(inside).contains(Duration.ofSeconds(45));
+            return AiJobBudget.remaining();
+        });
+
+        assertThat(after).contains(Duration.ofSeconds(89));
+    }
+
+    @Test
+    void shareOutsideAJobJustRunsTheWork() {
+        assertThat(AiJobBudget.share(0.5, () -> "done")).isEqualTo("done");
+        assertThat(AiJobBudget.remaining()).isEmpty();
+    }
+
+    @Test
     void remainingNeverGoesNegative() {
         Clock clock = clockReading(START, START.plusSeconds(120));
 

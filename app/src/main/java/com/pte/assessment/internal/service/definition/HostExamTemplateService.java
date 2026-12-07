@@ -111,6 +111,12 @@ public class HostExamTemplateService {
         return SkillWeightNormalizer.suggest(request.items());
     }
 
+    /** Keys of the task types in use; an empty list when the catalog is not wired (tests). */
+    @Transactional(readOnly = true)
+    public List<String> activeTaskTypeKeys() {
+        return questionTypeService == null ? List.of() : questionTypeService.listActiveTaskTypeKeys();
+    }
+
     /** New template that starts as a copy of the ACTIVE platform default and keeps the default's rubric pin. */
     @Transactional
     public ExamDefinitionResponse createFromDefault(CreateHostExamTemplateRequest request, CurrentUser caller) {
@@ -247,7 +253,19 @@ public class HostExamTemplateService {
         draft.setReadingSeconds(source.getReadingSeconds());
         draft.setListeningSeconds(source.getListeningSeconds());
         draft.setRubricVersionPublicId(rubricPinning.inheritedFrom(source.getRubricVersionPublicId()));
-        source.getItems().forEach(item -> draft.addItem(itemMapper.copyItem(item)));
+        // A task type retired since the default was published would make every save fail, so it is left out and the
+        // weight it carried is shared out among the rest of its column.
+        List<ExamDefinitionItem> kept = source.getItems().stream()
+                .filter(item -> questionTypeService == null || questionTypeService.isActive(logicalTaskKey(item)))
+                .map(itemMapper::copyItem)
+                .toList();
+        if (kept.size() < source.getItems().size()) {
+            HostTemplateWeights.rebalance(kept);
+        }
+        for (int index = 0; index < kept.size(); index++) {
+            kept.get(index).setSequence(index + 1);
+        }
+        kept.forEach(draft::addItem);
         return draft;
     }
 

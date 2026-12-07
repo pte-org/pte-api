@@ -90,6 +90,25 @@ public class TaskTypeGovernanceService {
                         : definition.getTaskTypeKey()));
     }
 
+    /**
+     * Puts a retired task type back in use. It was approved before it was retired, so it does not go through review
+     * again; the same people who may retire it may reactivate it. Its questions are still in the bank.
+     */
+    @Transactional
+    public QuestionTypeResponse reactivate(UUID publicId, CurrentUser caller) {
+        QuestionType definition = findByPublicIdOrThrow(publicId);
+        requireGovernance(caller, definition.getAuthorUserPublicId());
+        if (!"RETIRED".equals(definition.getLifecycleStatus())) {
+            throw new com.pte.itembank.internal.exception.InvalidQuestionStatusTransitionException();
+        }
+        definition.setActive(true);
+        definition.setLifecycleStatus("ACTIVE");
+        QuestionType saved = repository.save(definition);
+        audit(caller, ItembankConstants.TASK_TYPE_REACTIVATED, publicId, "Reactivated task type "
+                + (saved.getTaskTypeKey() == null ? saved.getCode() : saved.getTaskTypeKey()));
+        return QuestionTypeMapper.toResponse(saved, contractResolver.resolveDynamic(saved), isRuntimeLocked(saved));
+    }
+
     private QuestionType findByPublicIdOrThrow(UUID publicId) {
         return repository.findByPublicIdAndDeletedFalse(publicId)
                 .orElseThrow(com.pte.itembank.internal.exception.tasktype.QuestionTypeNotFoundException::new);

@@ -31,6 +31,26 @@ public final class AiJobBudget {
         }
     }
 
+    /**
+     * Runs {@code work} on a share of the time left, then gives the rest back. A model with a backup runs on half,
+     * so its retries cannot spend the whole job and leave the backup no time to answer. Outside a job it just runs.
+     */
+    public static <T> T share(double fraction, Supplier<T> work) {
+        Deadline outer = DEADLINE.get();
+        if (outer == null) {
+            return work.get();
+        }
+        Instant now = outer.clock().instant();
+        Duration left = Duration.between(now, outer.at());
+        long sharedMillis = left.isNegative() ? 0 : (long) (left.toMillis() * fraction);
+        DEADLINE.set(new Deadline(outer.clock(), now.plusMillis(sharedMillis)));
+        try {
+            return work.get();
+        } finally {
+            DEADLINE.set(outer);
+        }
+    }
+
     /** @return time left before the deadline (never negative), or empty outside a job */
     public static Optional<Duration> remaining() {
         Deadline deadline = DEADLINE.get();
