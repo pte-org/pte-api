@@ -5,7 +5,6 @@ import com.pte.session.domain.ExamRegistration;
 import com.pte.session.domain.enums.AudienceMemberStatus;
 import com.pte.session.domain.ExamSession;
 import com.pte.session.domain.enums.SessionStatus;
-import com.pte.session.dto.event.StudentEnrollmentConflictEvent;
 import com.pte.session.dto.response.SlotConflict;
 import com.pte.session.internal.dto.request.BulkEnrollRequest;
 import com.pte.session.internal.dto.request.EnrollStudentRequest;
@@ -251,9 +250,8 @@ class EnrollmentServiceTest {
         assertThat(response.enrolled()).containsExactly(eligibleStudentId);
         assertThat(response.skippedByConflict()).containsExactly(
                 new SlotConflict(conflictingStudentId, conflictingSessionPublicId, "Earlier exam"));
-        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(eventPublisher, org.mockito.Mockito.times(2)).publishEvent(eventCaptor.capture());
-        assertThat(eventCaptor.getAllValues()).anyMatch(event -> event instanceof StudentEnrollmentConflictEvent);
+        // Only the enrolled student is announced; the skipped one is reported in the response, not by email.
+        verify(eventPublisher, org.mockito.Mockito.times(1)).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
     }
 
     @Test
