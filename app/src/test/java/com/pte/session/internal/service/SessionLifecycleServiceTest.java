@@ -119,7 +119,8 @@ class SessionLifecycleServiceTest {
                         access, subscriptions),
                 new SessionSubscriptionService(sessionRepository, registrationRepository, billingService,
                         access, subscriptions),
-                new SessionStateService(sessionRepository, access, subscriptions, auditLogService, eventPublisher),
+                new SessionStateService(sessionRepository, access, subscriptions, auditLogService, eventPublisher,
+                        com.pte.TestClocks.fixed()),
                 new SessionPolicyService(sessionRepository, access, com.pte.TestClocks.fixed()),
                 new SessionScheduleService(sessionRepository, access, subscriptions, auditLogService,
                         com.pte.TestClocks.fixed()),
@@ -585,6 +586,83 @@ class SessionLifecycleServiceTest {
         service.close(session.getPublicId(), hostAdmin);
 
         verify(eventPublisher).publishEvent(new SessionClosedEvent(session.getPublicId(), tenantId));
+    }
+
+    @Test
+    void openingEarlyMovesTheStartToNowSoStudentsCanEnter() {
+        Instant now = com.pte.TestClocks.fixed().instant();
+        ExamSession session = existingSession(SessionStatus.SCHEDULED, 100);
+        Instant closesAt = session.getClosesAt();
+        stubOpen(session);
+
+        service.open(session.getPublicId(), hostAdmin);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.OPEN);
+        assertThat(session.getOpensAt()).isEqualTo(now);
+        assertThat(session.getClosesAt()).isEqualTo(closesAt);
+        verify(sessionRepository).findFirstOverlapping(subscriptionId, now, closesAt, session.getPublicId());
+    }
+
+    @Test
+    void openingEarlyIsRejectedWhenTheLongerWindowOverlapsAnotherExam() {
+        ExamSession session = existingSession(SessionStatus.SCHEDULED, 100);
+        Instant opensAt = session.getOpensAt();
+        stubOpen(session);
+        when(sessionRepository.findFirstOverlapping(subscriptionId, com.pte.TestClocks.fixed().instant(),
+                session.getClosesAt(), session.getPublicId()))
+                .thenReturn(Optional.of(existingSession(SessionStatus.OPEN, 100)));
+
+        assertThatThrownBy(() -> service.open(session.getPublicId(), hostAdmin))
+                .isInstanceOf(SessionTimeConflictException.class);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.SCHEDULED);
+        assertThat(session.getOpensAt()).isEqualTo(opensAt);
+    }
+
+    @Test
+    void openingAfterTheStartKeepsTheSchedule() {
+        ExamSession session = existingSession(SessionStatus.SCHEDULED, 100);
+        Instant opensAt = com.pte.TestClocks.fixed().instant().minusSeconds(30);
+        session.setOpensAt(opensAt);
+        stubOpen(session);
+
+        service.open(session.getPublicId(), hostAdmin);
+
+        assertThat(session.getOpensAt()).isEqualTo(opensAt);
+    }
+
+    @Test
+    void closingEarlyMovesTheEndToNow() {
+        Instant now = com.pte.TestClocks.fixed().instant();
+        ExamSession session = existingSession(SessionStatus.OPEN, 100);
+        session.setOpensAt(now.minusSeconds(600));
+        when(sessionRepository.findWithLockByPublicIdAndTenantId(session.getPublicId(), tenantId))
+                .thenReturn(Optional.of(session));
+
+        service.close(session.getPublicId(), hostAdmin);
+
+        assertThat(session.getClosesAt()).isEqualTo(now);
+    }
+
+    @Test
+    void closingBeforeTheScheduledStartKeepsTheWindowInOrder() {
+        ExamSession session = existingSession(SessionStatus.OPEN, 100);
+        Instant closesAt = session.getClosesAt();
+        when(sessionRepository.findWithLockByPublicIdAndTenantId(session.getPublicId(), tenantId))
+                .thenReturn(Optional.of(session));
+
+        service.close(session.getPublicId(), hostAdmin);
+
+        assertThat(session.getClosesAt()).isEqualTo(closesAt);
+    }
+
+    private void stubOpen(ExamSession session) {
+        when(sessionRepository.findByPublicIdAndTenantId(session.getPublicId(), tenantId))
+                .thenReturn(Optional.of(session));
+        when(sessionRepository.findWithLockByPublicIdAndTenantId(session.getPublicId(), tenantId))
+                .thenReturn(Optional.of(session));
+        when(billingService.lockSubscriptions(List.of(subscriptionId), tenantId))
+                .thenReturn(List.of(subscription(subscriptionId, 200)));
     }
 
     @Test

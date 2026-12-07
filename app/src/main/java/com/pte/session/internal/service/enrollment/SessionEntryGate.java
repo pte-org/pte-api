@@ -22,8 +22,8 @@ public final class SessionEntryGate {
     }
 
     /**
-     * The scheduled window still bounds new attempts when the host opens early
-     * or forgets to close; {@code closesAt} is exclusive.
+     * The persisted window bounds new attempts, including when the host forgets
+     * to close; {@code closesAt} is exclusive. Opening early moves {@code opensAt}.
      */
     public static void requireWithinWindow(ExamSession session, Instant now) {
         if (now.isBefore(session.getOpensAt())) {

@@ -158,6 +158,7 @@ public final class SessionConstants {
     public static final String EVENT_EXAM_GENERATION_CANCELLED = "ExamGenerationCancelled";
     public static final String EVENT_EXAM_PUBLISHED = "ExamPublished";
     public static final String EVENT_EXAM_CANCELLED = "ExamCancelled";
+    public static final String EVENT_EXAM_OPENED = "ExamOpened";
     public static final String EVENT_EXAM_CLOSED = "ExamClosed";
     public static final String EVENT_EXAM_AUTO_CLOSED = "ExamAutoClosed";
     public static final String EVENT_EXAM_AUTO_OPENED = "ExamAutoOpened";
