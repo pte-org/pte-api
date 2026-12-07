@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.scoring.domain.enums.AiFailureReason;
+import com.pte.scoring.internal.vendor.AiJobBudget;
 import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.PracticeScoringScope;
 import com.pte.shared.ai.AiBinding;
@@ -11,6 +12,10 @@ import com.pte.shared.ai.AiProviderKind;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -82,6 +87,25 @@ class BindingStructuredClientTest {
 
         assertThat(client(BACKUP).generate(REQUEST).modelVersion()).isEqualTo("combo-served");
         assertThat(outcomes).containsExactly(AiCallMonitor.Outcome.FALLBACK_USED);
+    }
+
+    @Test
+    void theMainModelCannotSpendTheTimeTheBackupNeeds() {
+        List<Duration> seen = new ArrayList<>();
+        behaviour.put("Capstone", request -> {
+            seen.add(AiJobBudget.remaining().orElseThrow());
+            throw new AiProviderException(AiFailureReason.PROVIDER_TIMEOUT, "slow");
+        });
+        behaviour.put("Backup", request -> {
+            seen.add(AiJobBudget.remaining().orElseThrow());
+            return new GeminiResponse(JsonMapper.builder().build().createObjectNode(), "combo-served");
+        });
+        Clock frozen = Clock.fixed(Instant.parse("2026-12-08T00:00:00Z"), ZoneOffset.UTC);
+
+        GeminiResponse response = AiJobBudget.run(frozen, Duration.ofSeconds(90), () -> client(BACKUP).generate(REQUEST));
+
+        assertThat(response.modelVersion()).isEqualTo("combo-served");
+        assertThat(seen).containsExactly(Duration.ofSeconds(45), Duration.ofSeconds(90));
     }
 
     @Test

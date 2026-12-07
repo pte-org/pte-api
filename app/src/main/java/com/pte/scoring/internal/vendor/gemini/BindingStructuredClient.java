@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.vendor.gemini;
 
 import com.pte.scoring.domain.enums.AiFailureReason;
+import com.pte.scoring.internal.vendor.AiJobBudget;
 import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.ProviderFailures;
 import com.pte.scoring.internal.vendor.SpeechConnectionScope;
@@ -28,6 +29,8 @@ public class BindingStructuredClient implements StructuredModelClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(BindingStructuredClient.class);
     private static final String NOT_CONFIGURED = "Scoring model is not configured";
+    /** Of the job's time left, what the main model may use when a backup waits behind it. */
+    static final double PRIMARY_SHARE = 0.5;
 
     private final AiConnections connections;
     private final AiCallMonitor monitor;
@@ -53,7 +56,10 @@ public class BindingStructuredClient implements StructuredModelClient {
         AiBinding binding = connections.resolve(feature).orElseThrow(
                 () -> new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE, NOT_CONFIGURED));
         try {
-            GeminiResponse response = client(binding.primary(), binding.revision()).generate(request);
+            StructuredModelClient primary = client(binding.primary(), binding.revision());
+            GeminiResponse response = binding.hasBackup()
+                    ? AiJobBudget.share(PRIMARY_SHARE, () -> primary.generate(request))
+                    : primary.generate(request);
             monitor.record(feature, AiCallMonitor.Outcome.OK, null);
             return response;
         } catch (AiProviderException failure) {

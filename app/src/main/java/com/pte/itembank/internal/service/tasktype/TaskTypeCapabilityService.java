@@ -47,9 +47,10 @@ public class TaskTypeCapabilityService {
             String rawKey, String rawDisplayName, UUID excludePublicId) {
         String key = normalizeKeyForApi(rawKey);
         String name = normalizeDisplayNameForApi(rawDisplayName);
-        boolean keyAvailable = key != null && repository.findByTaskTypeKey(key)
+        // A field not typed yet clashes with nothing: only a filled-in key or name is checked against the catalog.
+        boolean keyAvailable = key == null || repository.findByTaskTypeKey(key)
                 .filter(existing -> !Objects.equals(existing.getPublicId(), excludePublicId)).isEmpty();
-        boolean nameAvailable = name != null && repository.findByNormalizedDisplayName(name)
+        boolean nameAvailable = name == null || repository.findByNormalizedDisplayName(name)
                 .filter(existing -> !Objects.equals(existing.getPublicId(), excludePublicId)).isEmpty();
         return new TaskTypeAvailabilityResponse(
                 new TaskTypeAvailabilityResponse.FieldAvailability(key, keyAvailable,
@@ -60,7 +61,7 @@ public class TaskTypeCapabilityService {
 
     private String normalizeKeyForApi(String rawKey) {
         try {
-            return rawKey == null ? null : TaskTypeKeyNormalizer.normalizeKey(rawKey);
+            return rawKey == null || rawKey.isBlank() ? null : TaskTypeKeyNormalizer.normalizeKey(rawKey);
         } catch (RuntimeException ex) {
             throw new com.pte.itembank.internal.exception.tasktype.TaskTypeKeyInvalidException();
         }
@@ -68,7 +69,8 @@ public class TaskTypeCapabilityService {
 
     private String normalizeDisplayNameForApi(String rawDisplayName) {
         try {
-            return rawDisplayName == null ? null : TaskTypeKeyNormalizer.normalizeDisplayName(rawDisplayName);
+            return rawDisplayName == null || rawDisplayName.isBlank() ? null
+                    : TaskTypeKeyNormalizer.normalizeDisplayName(rawDisplayName);
         } catch (RuntimeException ex) {
             throw new com.pte.itembank.internal.exception.tasktype.TaskTypeDisplayNameInvalidException();
         }

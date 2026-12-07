@@ -50,6 +50,7 @@ public final class ItembankConstants {
     public static final String TASK_TYPE_UPDATED = "UPDATED";
     public static final String TASK_TYPE_RUNTIME_UPDATED = "RUNTIME_CONTRACT_UPDATED";
     public static final String TASK_TYPE_RETIRED = "RETIRED";
+    public static final String TASK_TYPE_REACTIVATED = "REACTIVATED";
     public static final String TASK_TYPE_SUBMITTED = "SUBMITTED_FOR_APPROVAL";
     public static final String TASK_TYPE_APPROVED = "APPROVED";
     public static final String TASK_TYPE_PUBLISHED = "PUBLISHED";
