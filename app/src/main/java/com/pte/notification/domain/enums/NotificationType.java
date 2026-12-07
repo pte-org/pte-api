@@ -5,6 +5,7 @@ public enum NotificationType {
     ATTEMPT_PUBLISHED,
     VIOLATION_DETECTED,
     SESSION_CANCELLED,
+    /** No longer sent (hosts see skipped students on screen); kept so historical log rows still load. */
     STUDENT_ENROLLMENT_CONFLICT,
     TENANT_APPLICATION_SUBMITTED,
     TENANT_APPLICATION_APPROVED,

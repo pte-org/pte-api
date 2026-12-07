@@ -62,15 +62,6 @@ public final class NotificationEmailTemplate {
                 + fields(new String[][] {{"Session", sessionLabel}, {"Cancelled at", cancelledAt}}), year);
     }
 
-    /** {@code conflicts} holds one line per skipped student: "student id -> overlapping session". */
-    public static String enrollmentConflict(String sessionLabel, List<String> conflicts, int year) {
-        String title = "Students skipped";
-        return page(NotificationConstants.STUDENT_ENROLLMENT_CONFLICT_SUBJECT, heading(title)
-                + paragraph(BODY, "These students were not added to <strong>" + escape(sessionLabel)
-                        + "</strong> because they are enrolled in another overlapping exam:")
-                + lines(conflicts), year);
-    }
-
     private static String score(Integer value) {
         return value == null ? NotificationConstants.ATTEMPT_RESULT_INSUFFICIENT_DATA : String.valueOf(value);
     }

@@ -42,7 +42,8 @@ class SessionControllerExamModeContractTest {
         context.when(CurrentUserContext::required).thenReturn(caller);
         mvc = MockMvcBuilders.standaloneSetup(new SessionController(mock(SessionLifecycleService.class),
                         orchestration, mock(ExamAudienceService.class), mock(ExamPublishService.class),
-                        mock(SessionExamPreviewService.class)))
+                        mock(SessionExamPreviewService.class),
+                        mock(com.pte.session.internal.service.staff.SessionAvailabilityService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

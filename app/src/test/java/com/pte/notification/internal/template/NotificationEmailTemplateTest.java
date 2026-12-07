@@ -51,22 +51,11 @@ class NotificationEmailTemplateTest {
     }
 
     @Test
-    void enrollmentConflict_listsEachSkippedStudent_withLongNamesWrapped() {
-        String longName = "Very long session name ".repeat(30);
-        String html = NotificationEmailTemplate.enrollmentConflict(longName, List.of("s1 -> A", "s2 -> " + HOSTILE),
-                2026);
-
-        assertThat(html).contains("Students skipped", "s1 -&gt; A<br>", "&lt;script&gt;", "overflow-wrap:anywhere")
-                .doesNotContain("<script");
-    }
-
-    @Test
     void everyCard_isSelfContained() {
         List<String> cards = List.of(
                 NotificationEmailTemplate.attemptPublished("n", 1, 2, 3, 4, 5, 2026),
                 NotificationEmailTemplate.violationFlagged("OTHER", "a", "s", "d", 2026),
-                NotificationEmailTemplate.sessionCancelled("n", "t", 2026),
-                NotificationEmailTemplate.enrollmentConflict("n", List.of("x"), 2026));
+                NotificationEmailTemplate.sessionCancelled("n", "t", 2026));
 
         assertThat(cards).allSatisfy(html -> assertThat(html)
                 .contains("max-width:520px", "src=\"cid:pte-logo\"")

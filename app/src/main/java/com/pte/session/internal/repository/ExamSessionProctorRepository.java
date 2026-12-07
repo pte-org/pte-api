@@ -181,4 +181,20 @@ public interface ExamSessionProctorRepository extends JpaRepository<ExamSessionP
             + "order by p.proctorPublicId")
     List<UUID> findAssignedProctorPublicIds(@Param("sessionPublicId") UUID sessionPublicId,
             @Param("tenantId") UUID tenantId);
+
+    /**
+     * Proctors assigned to another exam that is not over or cancelled and overlaps the window: one person cannot
+     * supervise two rooms at once.
+     */
+    @Query("select pa.proctorPublicId as memberPublicId, s.publicId as sessionPublicId, s.name as sessionName, "
+            + "s.opensAt as opensAt, s.closesAt as closesAt from ExamSessionProctor pa join pa.session s "
+            + "where pa.tenantId = :tenantId and s.tenantId = :tenantId and pa.deleted = false and s.deleted = false "
+            + "and s.status in (com.pte.session.domain.enums.SessionStatus.DRAFT, "
+            + "com.pte.session.domain.enums.SessionStatus.READY, com.pte.session.domain.enums.SessionStatus.SCHEDULED, "
+            + "com.pte.session.domain.enums.SessionStatus.OPEN) "
+            + "and s.opensAt < :closesAt and s.closesAt > :opensAt and s.publicId <> :excludeSessionPublicId "
+            + "order by s.opensAt, s.id")
+    List<BusyMemberProjection> findBusyProctors(@Param("tenantId") UUID tenantId,
+            @Param("opensAt") java.time.Instant opensAt, @Param("closesAt") java.time.Instant closesAt,
+            @Param("excludeSessionPublicId") UUID excludeSessionPublicId);
 }

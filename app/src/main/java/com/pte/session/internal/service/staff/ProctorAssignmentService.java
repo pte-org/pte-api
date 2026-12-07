@@ -31,14 +31,16 @@ public class ProctorAssignmentService {
     private final ExamSessionProctorRepository proctorRepository;
     private final TenancyService tenancyService;
     private final IdentityService identityService;
+    private final SessionAvailabilityService availabilityService;
 
     public ProctorAssignmentService(SessionLifecycleService sessionLifecycleService,
             ExamSessionProctorRepository proctorRepository, TenancyService tenancyService,
-            IdentityService identityService) {
+            IdentityService identityService, SessionAvailabilityService availabilityService) {
         this.sessionLifecycleService = sessionLifecycleService;
         this.proctorRepository = proctorRepository;
         this.tenancyService = tenancyService;
         this.identityService = identityService;
+        this.availabilityService = availabilityService;
     }
 
     @Transactional
@@ -50,6 +52,7 @@ public class ProctorAssignmentService {
             throw new ProctorAssignmentLockedException();
         }
         identityService.requireActiveProctorInTenant(request.proctorPublicId(), session.getTenantId());
+        availabilityService.requireProctorFree(session, request.proctorPublicId());
         ExamSessionProctor assignment = newAssignment(session, request);
         try {
             return toResponse(proctorRepository.save(assignment), session.getPublicId());
@@ -74,6 +77,7 @@ public class ProctorAssignmentService {
                 throw new AlreadyAssignedException();
             }
             identityService.requireActiveProctorInTenant(request.proctorPublicId(), session.getTenantId());
+            availabilityService.requireProctorFree(session, request.proctorPublicId());
             assignments.add(newAssignment(session, request));
         }
         proctorRepository.saveAll(assignments);

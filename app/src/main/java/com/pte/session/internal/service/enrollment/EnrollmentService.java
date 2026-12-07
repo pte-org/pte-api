@@ -7,7 +7,6 @@ import com.pte.session.domain.ExamSession;
 import com.pte.session.domain.enums.AudienceMemberStatus;
 import com.pte.session.domain.enums.SessionStatus;
 import com.pte.session.dto.event.StudentEnrolledEvent;
-import com.pte.session.dto.event.StudentEnrollmentConflictEvent;
 import com.pte.session.dto.response.SlotConflict;
 import com.pte.session.internal.dto.request.BulkEnrollRequest;
 import com.pte.session.internal.dto.request.EnrollStudentRequest;
@@ -158,10 +157,6 @@ public class EnrollmentService {
             throw new AlreadyEnrolledException();
         }
         saved.forEach(registration -> publishEnrolled(session, registration.getStudentPublicId()));
-        if (!skippedByConflict.isEmpty()) {
-            eventPublisher.publishEvent(new StudentEnrollmentConflictEvent(session.getPublicId(),
-                    session.getTenantId(), session.getName(), skippedByConflict));
-        }
         return new BulkEnrollResponse(saved.stream().map(ExamRegistration::getStudentPublicId).toList(),
                 List.copyOf(alreadyEnrolled), skippedByConflict);
     }
