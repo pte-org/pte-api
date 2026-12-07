@@ -1,5 +1,6 @@
 package com.pte.scoring.internal.service.ai;
 
+import com.pte.scoring.internal.vendor.AiJobBudget;
 import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.ProviderFailures;
@@ -47,7 +48,10 @@ public class PracticeSpeechRouter {
             return scoring.get();
         }
         try {
-            AiScoreResult result = on(binding.primary(), binding.revision(), scoring);
+            // With a backup behind it, the main scorer runs on half the job's time so the backup still has some.
+            AiScoreResult result = binding.hasBackup()
+                    ? AiJobBudget.share(0.5, () -> on(binding.primary(), binding.revision(), scoring))
+                    : on(binding.primary(), binding.revision(), scoring);
             monitor.record(AiFeature.PRACTICE_SCORING_AUDIO, AiCallMonitor.Outcome.OK, null);
             return result;
         } catch (AiProviderException failure) {
