@@ -35,6 +35,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.pte.session.internal.dto.response.availability.SessionAvailabilityResponse;
+import com.pte.session.internal.service.staff.SessionAvailabilityService;
+import java.time.Instant;
 import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.util.List;
@@ -58,10 +61,12 @@ public class SessionController {
     private final ExamAudienceService audienceService;
     private final ExamPublishService publishService;
     private final SessionExamPreviewService sessionExamPreviewService;
+    private final SessionAvailabilityService availabilityService;
 
     public SessionController(SessionLifecycleService sessionLifecycleService,
             ExamDraftService draftService, ExamAudienceService audienceService, ExamPublishService publishService,
-            SessionExamPreviewService sessionExamPreviewService) {
+            SessionExamPreviewService sessionExamPreviewService, SessionAvailabilityService availabilityService) {
+        this.availabilityService = availabilityService;
         this.sessionLifecycleService = sessionLifecycleService;
         this.draftService = draftService;
         this.audienceService = audienceService;
@@ -183,6 +188,17 @@ public class SessionController {
     public ApiResponse<SessionResponse> changeSubscription(@PathVariable UUID publicId,
             @Valid @RequestBody ChangeSubscriptionRequest request) {
         return ApiResponse.success(sessionLifecycleService.changeSubscription(publicId, request, currentUser()));
+    }
+
+    /**
+     * Students and proctors already taken by another exam that overlaps the window, so the host's pickers can grey
+     * them out; {@code excludeSessionPublicId} leaves out the exam being edited.
+     */
+    @GetMapping("/availability")
+    public ApiResponse<SessionAvailabilityResponse> availability(@RequestParam Instant opensAt,
+            @RequestParam Instant closesAt, @RequestParam(required = false) UUID excludeSessionPublicId) {
+        return ApiResponse.success(availabilityService.availability(currentUser().tenantId(), opensAt, closesAt,
+                excludeSessionPublicId));
     }
 
     private CurrentUser currentUser() {

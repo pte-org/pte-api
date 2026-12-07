@@ -56,7 +56,8 @@ class HostExamPreviewReadOnlyTest {
         currentUserContext = org.mockito.Mockito.mockStatic(CurrentUserContext.class);
         currentUserContext.when(CurrentUserContext::required).thenReturn(host);
         mvc = MockMvcBuilders.standaloneSetup(new SessionController(sessionLifecycleService, examDraftService,
-                        examAudienceService, examPublishService, previewService))
+                        examAudienceService, examPublishService, previewService,
+                        org.mockito.Mockito.mock(com.pte.session.internal.service.staff.SessionAvailabilityService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

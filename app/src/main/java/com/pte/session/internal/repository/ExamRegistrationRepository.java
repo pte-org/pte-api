@@ -108,4 +108,20 @@ public interface ExamRegistrationRepository extends JpaRepository<ExamRegistrati
             + "and r.status = com.pte.session.domain.enums.AudienceMemberStatus.ENROLLED")
     Optional<ExamRegistration> findActiveEnrollment(@Param("sessionPublicId") UUID sessionPublicId,
             @Param("studentPublicId") UUID studentPublicId, @Param("tenantId") UUID tenantId);
+
+    /**
+     * Students enrolled in another scheduled or open exam that overlaps the window: the same rule as
+     * {@link #findConflictingEnrollments}, for every student of the tenant, so pickers can grey them out.
+     */
+    @Query("select r.studentPublicId as memberPublicId, s.publicId as sessionPublicId, s.name as sessionName, "
+            + "s.opensAt as opensAt, s.closesAt as closesAt from ExamRegistration r join r.session s "
+            + "where r.tenantId = :tenantId and s.tenantId = :tenantId and r.deleted = false and s.deleted = false "
+            + "and r.status = com.pte.session.domain.enums.AudienceMemberStatus.ENROLLED "
+            + "and s.status in (com.pte.session.domain.enums.SessionStatus.SCHEDULED, "
+            + "com.pte.session.domain.enums.SessionStatus.OPEN) "
+            + "and s.opensAt < :closesAt and s.closesAt > :opensAt and s.publicId <> :excludeSessionPublicId "
+            + "order by s.opensAt, s.id")
+    List<BusyMemberProjection> findBusyStudents(@Param("tenantId") UUID tenantId,
+            @Param("opensAt") java.time.Instant opensAt, @Param("closesAt") java.time.Instant closesAt,
+            @Param("excludeSessionPublicId") UUID excludeSessionPublicId);
 }

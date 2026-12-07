@@ -32,7 +32,8 @@ class SessionStatusEndpointTest {
         when(lifecycle.open(id, host)).thenReturn(response);
         when(lifecycle.close(id, host)).thenReturn(response);
         SessionController controller = new SessionController(lifecycle, mock(ExamDraftService.class),
-                mock(ExamAudienceService.class), publish, mock(SessionExamPreviewService.class));
+                mock(ExamAudienceService.class), publish, mock(SessionExamPreviewService.class),
+                mock(com.pte.session.internal.service.staff.SessionAvailabilityService.class));
         try (StatusEndpointHarness harness = StatusEndpointHarness.of(controller).as(host)) {
             for (String action : new String[] {"PUBLISH", "CANCEL", "OPEN", "CLOSE"}) {
                 harness.patchStatus("/api/v1/sessions/{id}/status", "{\"action\":\"" + action + "\"}", id)

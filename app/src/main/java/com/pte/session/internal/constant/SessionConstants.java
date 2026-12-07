@@ -68,6 +68,9 @@ public final class SessionConstants {
     public static final String SESSION_CAPACITY_EXCEEDS_SUBSCRIPTION = "SESSION_CAPACITY_EXCEEDS_SUBSCRIPTION";
     public static final String SESSION_ENROLLMENTS_EXCEED_SUBSCRIPTION = "SESSION_ENROLLMENTS_EXCEED_SUBSCRIPTION";
     public static final String SESSION_TIME_CONFLICT = "SESSION_TIME_CONFLICT";
+    public static final String PROCTOR_TIME_CONFLICT = "PROCTOR_TIME_CONFLICT";
+    public static final String PROCTOR_TIME_CONFLICT_FRIENDLY =
+            "This proctor already supervises another exam during this time window.";
     public static final String SESSION_TIME_CONFLICT_FRIENDLY =
             "Some students already have another exam during this time window.";
     public static final String EXAM_AUDIENCE_CONFLICT = "EXAM_AUDIENCE_CONFLICT";
