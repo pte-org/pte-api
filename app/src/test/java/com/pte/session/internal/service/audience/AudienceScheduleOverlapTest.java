@@ -25,6 +25,27 @@ class AudienceScheduleOverlapTest {
     @ParameterizedTest
     @EnumSource(SessionStatus.class)
     void onlyScheduledAndOpenSessionsExcludeAnAudienceMember(SessionStatus status) {
+        var audience = resolveAgainstPrior(status, ReusePolicy.BLOCK_ON_SCHEDULE_OVERLAP);
+        boolean blocks = status == SessionStatus.SCHEDULED || status == SessionStatus.OPEN;
+        assertThat(audience.blockedCount()).isEqualTo(blocks ? 1 : 0);
+        assertThat(audience.members().getFirst().status())
+                .isEqualTo(blocks ? AudienceMemberStatus.EXCLUDED : AudienceMemberStatus.ELIGIBLE);
+    }
+
+    /** Whatever the reuse policy, an overlap is flagged so preflight blocks instead of publish dropping silently. */
+    @ParameterizedTest
+    @EnumSource(ReusePolicy.class)
+    void anOverlappingExamBlocksUnderEveryReusePolicy(ReusePolicy policy) {
+        var audience = resolveAgainstPrior(SessionStatus.SCHEDULED, policy);
+        assertThat(audience.blockedCount()).isEqualTo(1);
+        // One student in a ten-seat exam: the clash is the only issue, not a capacity one.
+        assertThat(audience.capacityReady()).isTrue();
+        assertThat(audience.members().getFirst().reason())
+                .isEqualTo(com.pte.session.domain.enums.AudienceDecisionReason.SCHEDULE_OVERLAP);
+    }
+
+    private static com.pte.session.internal.dto.response.audience.AudiencePreviewResponse resolveAgainstPrior(
+            SessionStatus status, ReusePolicy policy) {
         var sources = mock(ExamSessionAudienceSourceRepository.class);
         var registrations = mock(ExamRegistrationRepository.class);
         var resolver = new AudienceResolver(sources, registrations, mock(EnrollmentModuleService.class),
@@ -36,7 +57,7 @@ class AudienceScheduleOverlapTest {
         exam.setTenantId(tenant);
         exam.setPublicId(UUID.randomUUID());
         exam.setCapacity(10);
-        exam.setReusePolicy(ReusePolicy.BLOCK_ON_SCHEDULE_OVERLAP);
+        exam.setReusePolicy(policy);
         exam.setOpensAt(Instant.parse("2026-10-17T09:00:00Z"));
         exam.setClosesAt(Instant.parse("2026-10-17T11:00:00Z"));
         ExamSession prior = new ExamSession();
@@ -53,10 +74,6 @@ class AudienceScheduleOverlapTest {
         source.setSourcePublicId(student);
         when(sources.findBySessionIdOrderByCreatedAtAsc(1L)).thenReturn(List.of(source));
         when(registrations.findEnrollmentsOfStudents(tenant, List.of(student))).thenReturn(List.of(enrolled));
-        var audience = resolver.resolve(exam, false);
-        boolean blocks = status == SessionStatus.SCHEDULED || status == SessionStatus.OPEN;
-        assertThat(audience.blockedCount()).isEqualTo(blocks ? 1 : 0);
-        assertThat(audience.members().getFirst().status())
-                .isEqualTo(blocks ? AudienceMemberStatus.EXCLUDED : AudienceMemberStatus.ELIGIBLE);
+        return resolver.resolve(exam, false);
     }
 }
