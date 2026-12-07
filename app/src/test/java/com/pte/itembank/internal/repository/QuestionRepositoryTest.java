@@ -74,7 +74,7 @@ class QuestionRepositoryTest {
     }
 
     @Test
-    void pageQuery_showsSubmittedQuestionsOnlyToTheirAuthorUnlessTheCallerReviewsOrTheyAreOwnerless() {
+    void pageQuery_showsPendingQuestionsOnlyToTheirAuthorOrReviewersButApprovedOnesToAll() {
         UUID me = UUID.randomUUID();
         Question mine = persist("My submission", "READING", QuestionStatus.PENDING_APPROVAL);
         mine.setAuthorUserPublicId(me);
@@ -92,7 +92,8 @@ class QuestionRepositoryTest {
         Page<UUID> asReviewer = questionRepository.findPagePublicIdsByAiGenerated(
                 null, null, null, null, "", null, null, null, me, false, null, PageRequest.of(0, 10));
 
-        assertThat(asStaff.getContent()).containsExactlyInAnyOrder(mine.getPublicId(), legacy.getPublicId());
+        assertThat(asStaff.getContent()).containsExactlyInAnyOrder(mine.getPublicId(), theirsApproved.getPublicId(),
+                legacy.getPublicId());
         assertThat(asReviewer.getTotalElements()).isEqualTo(4);
     }
 

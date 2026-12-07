@@ -67,8 +67,8 @@ public interface QuestionRepositoryCustom {
     /**
      * Find question page with optional aiGenerated filter. With {@code draftOwner} set, drafts are limited to that
      * author's own (plus ownerless legacy drafts when {@code ownerlessDrafts}): a draft is private to whoever writes it.
-     * With {@code submittedOwner} set, every question past its draft (waiting, approved, archived) is limited to that
-     * author's own and ownerless ones; reviewers pass null and see them all.
+     * With {@code submittedOwner} set, questions waiting for approval or archived are limited to that author's own and
+     * ownerless ones; approved questions are the shared bank and stay visible to all. Reviewers pass null.
      */
     @Query(value = """
             SELECT q.publicId
@@ -96,6 +96,7 @@ public interface QuestionRepositoryCustom {
                    OR :ownerlessDrafts = true AND q.authorUserPublicId IS NULL)
               AND (:submittedOwner IS NULL
                    OR q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.status = com.pte.itembank.domain.enums.QuestionStatus.APPROVED
                    OR q.authorUserPublicId IS NULL
                    OR q.authorUserPublicId = :submittedOwner)
             """,
@@ -125,6 +126,7 @@ public interface QuestionRepositoryCustom {
                    OR :ownerlessDrafts = true AND q.authorUserPublicId IS NULL)
               AND (:submittedOwner IS NULL
                    OR q.status = com.pte.itembank.domain.enums.QuestionStatus.DRAFT
+                   OR q.status = com.pte.itembank.domain.enums.QuestionStatus.APPROVED
                    OR q.authorUserPublicId IS NULL
                    OR q.authorUserPublicId = :submittedOwner)
             """)
