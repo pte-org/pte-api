@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -34,13 +35,15 @@ public class SessionStateService {
     private final AuditLogService auditLogService;
     private final TenancyService tenancyService;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     public SessionStateService(ExamSessionRepository sessionRepository,
             SessionAccess access,
             SessionSubscriptionRules subscriptions,
             AuditLogService auditLogService,
-            ApplicationEventPublisher eventPublisher) {
-        this(sessionRepository, access, subscriptions, auditLogService, null, eventPublisher);
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
+        this(sessionRepository, access, subscriptions, auditLogService, null, eventPublisher, clock);
     }
 
     @Autowired
@@ -49,13 +52,15 @@ public class SessionStateService {
             SessionSubscriptionRules subscriptions,
             AuditLogService auditLogService,
             TenancyService tenancyService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
         this.sessionRepository = sessionRepository;
         this.access = access;
         this.subscriptions = subscriptions;
         this.auditLogService = auditLogService;
         this.tenancyService = tenancyService;
         this.eventPublisher = eventPublisher;
+        this.clock = clock;
     }
 
     @Transactional
@@ -76,10 +81,22 @@ public class SessionStateService {
         if (!java.util.Objects.equals(subscriptionId, session.getSubscriptionId())) {
             throw new SessionSubscriptionConflictException();
         }
+        Instant now = clock.instant();
+        Instant scheduledOpensAt = session.getOpensAt();
+        // Students are admitted by the persisted window, so opening early has to move its start to now.
+        boolean early = now.isBefore(scheduledOpensAt);
+        Instant opensAt = early ? now : scheduledOpensAt;
         // Opening is the one step that consumes the lane, so it must have started (a granted lane may start later).
-        subscriptions.validateSubscriptionWindowAndCapacity(subscription, session.getOpensAt(), session.getClosesAt(),
+        subscriptions.validateSubscriptionWindowAndCapacity(subscription, opensAt, session.getClosesAt(),
                 session.getCapacity(), false, true);
+        if (early) {
+            subscriptions.rejectOverlap(subscriptionId, opensAt, session.getClosesAt(), session.getPublicId());
+            session.setOpensAt(opensAt);
+        }
         session.open();
+        String summary = "%s (%s -> %s)".formatted(session.getName(), SessionStatus.SCHEDULED, SessionStatus.OPEN);
+        recordExamAudit(caller, session, SessionConstants.EVENT_EXAM_OPENED,
+                early ? summary + ", scheduled start " + scheduledOpensAt : summary);
         return SessionMapper.toResponse(session);
     }
 
@@ -89,7 +106,15 @@ public class SessionStateService {
         if (session.getStatus() != SessionStatus.OPEN) {
             throw new SessionNotOpenToCloseException();
         }
-        return closeOpenSession(session, caller, SessionConstants.EVENT_EXAM_CLOSED);
+        Instant now = clock.instant();
+        Instant scheduledClosesAt = session.getClosesAt();
+        // The window must stay in order, so an exam that has not reached its start keeps its schedule.
+        boolean early = session.getOpensAt().isBefore(now) && now.isBefore(scheduledClosesAt);
+        if (early) {
+            session.setClosesAt(now);
+        }
+        return closeOpenSession(session, caller, SessionConstants.EVENT_EXAM_CLOSED,
+                early ? ", scheduled end " + scheduledClosesAt : "");
     }
 
     /**
@@ -105,7 +130,7 @@ public class SessionStateService {
         }
         CurrentUser systemCaller = new CurrentUser(SessionConstants.SYSTEM_ACTOR_USER_ID,
                 session.getTenantId(), List.of("SYSTEM"));
-        return Optional.of(closeOpenSession(session, systemCaller, SessionConstants.EVENT_EXAM_AUTO_CLOSED));
+        return Optional.of(closeOpenSession(session, systemCaller, SessionConstants.EVENT_EXAM_AUTO_CLOSED, ""));
     }
 
     /**
@@ -139,10 +164,11 @@ public class SessionStateService {
         return Optional.of(SessionMapper.toResponse(session));
     }
 
-    private SessionResponse closeOpenSession(ExamSession session, CurrentUser caller, String auditEvent) {
+    private SessionResponse closeOpenSession(ExamSession session, CurrentUser caller, String auditEvent,
+            String auditNote) {
         session.close();
         recordExamAudit(caller, session, auditEvent,
-                "%s (%s -> %s)".formatted(session.getName(), SessionStatus.OPEN, SessionStatus.CLOSED));
+                "%s (%s -> %s)%s".formatted(session.getName(), SessionStatus.OPEN, SessionStatus.CLOSED, auditNote));
         publishClosed(session);
         return SessionMapper.toResponse(session);
     }
