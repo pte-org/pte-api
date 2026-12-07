@@ -73,6 +73,15 @@ class ExamDefinitionValidatorTest {
     }
 
     @Test
+    void aDefaultTemplateNeedNotListPersonalIntroductionWhichEveryExamAddsItself() {
+        when(questionTypeService.listActiveTaskTypeKeys()).thenReturn(List.of("PERSONAL_INTRODUCTION", "READ_ALOUD"));
+
+        assertThatCode(() -> new ExamDefinitionValidator(questionTypeService, null, null)
+                .validateIncludesWholeCatalog(template(false, "READ_ALOUD")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void aHostTemplateMayOmitCatalogTaskTypes() {
         assertThatCode(() -> new ExamDefinitionValidator(questionTypeService, null, null)
                 .validateIncludesWholeCatalog(template(true, "READ_ALOUD")))
