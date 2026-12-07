@@ -49,10 +49,6 @@ import java.util.UUID;
 @Service
 public class HostExamTemplateService {
 
-    private static final String CODE_PREFIX = "HOST_";
-    /** Matches the limit on {@code CreateHostExamTemplateRequest.name}. */
-    private static final int MAX_NAME_LENGTH = 255;
-
     private final ExamDefinitionRepository repository;
     private final HostTemplateLabeler labeler;
     private final ExamDefinitionService examDefinitionService;
@@ -139,19 +135,11 @@ public class HostExamTemplateService {
     public ExamDefinitionResponse cloneToDraft(UUID publicId, CurrentUser caller) {
         ExamDefinition source = findOwned(publicId, caller);
         ExamDefinition draft = newDraft(source.getTenantId(), source, source.getBaseDefinitionPublicId(),
-                copyName(source.getName()), caller);
+                HostTemplateNaming.copyName(source.getName()), caller);
         ExamDefinition saved = save(draft);
         audit.record(caller, ExamDefinitionConstants.AUDIT_CLONED, saved, "Cloned from template '" + source.getName()
                 + "' version " + source.getVersion());
         return ExamDefinitionMapper.toResponse(saved);
-    }
-
-    private static String copyName(String sourceName) {
-        String suffix = " (copy)";
-        String base = sourceName.length() + suffix.length() > MAX_NAME_LENGTH
-                ? sourceName.substring(0, MAX_NAME_LENGTH - suffix.length())
-                : sourceName;
-        return base + suffix;
     }
 
     /** Replaces a DRAFT's name and items; every task type must exist in the template's base default. */
@@ -241,7 +229,7 @@ public class HostExamTemplateService {
     private ExamDefinition newDraft(UUID tenantId, ExamDefinition source, UUID basePublicId, String name,
             CurrentUser caller) {
         ExamDefinition draft = new ExamDefinition();
-        draft.setCode(generateCode(tenantId));
+        draft.setCode(HostTemplateNaming.newCode(tenantId));
         draft.setVersion(1);
         draft.setName(name);
         draft.setStatus(ExamDefinitionStatus.DRAFT);
@@ -255,17 +243,10 @@ public class HostExamTemplateService {
         draft.setRubricVersionPublicId(rubricPinning.inheritedFrom(source.getRubricVersionPublicId()));
         // A task type retired since the default was published would make every save fail, so it is left out and the
         // weight it carried is shared out among the rest of its column.
-        List<ExamDefinitionItem> kept = source.getItems().stream()
-                .filter(item -> questionTypeService == null || questionTypeService.isActive(logicalTaskKey(item)))
-                .map(itemMapper::copyItem)
-                .toList();
-        if (kept.size() < source.getItems().size()) {
-            HostTemplateWeights.rebalance(kept);
-        }
-        for (int index = 0; index < kept.size(); index++) {
-            kept.get(index).setSequence(index + 1);
-        }
-        kept.forEach(draft::addItem);
+        HostTemplateWeights.keepActive(source.getItems(),
+                        item -> questionTypeService == null || questionTypeService.isActive(logicalTaskKey(item)),
+                        itemMapper::copyItem)
+                .forEach(draft::addItem);
         return draft;
     }
 
@@ -295,12 +276,6 @@ public class HostExamTemplateService {
         if (template.getStatus() != ExamDefinitionStatus.DRAFT) {
             throw new ExamDefinitionNotDraftException();
         }
-    }
-
-    private String generateCode(UUID tenantId) {
-        String tenant = tenantId.toString().replace("-", "").substring(0, 8);
-        String random = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
-        return CODE_PREFIX + tenant + "_" + random;
     }
 
     private ExamDefinition save(ExamDefinition template) {

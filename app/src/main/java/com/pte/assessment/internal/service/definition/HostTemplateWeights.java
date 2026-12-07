@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * Shares out the weight of task types left out of a host's copy of the default: every skill column that still has
@@ -17,6 +19,22 @@ final class HostTemplateWeights {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private HostTemplateWeights() {
+    }
+
+    /**
+     * Copies the items whose task type is still in use, shares out the weight of those left out, and numbers the
+     * copies from 1.
+     */
+    static List<ExamDefinitionItem> keepActive(List<ExamDefinitionItem> items, Predicate<ExamDefinitionItem> active,
+            UnaryOperator<ExamDefinitionItem> copy) {
+        List<ExamDefinitionItem> kept = items.stream().filter(active).map(copy).toList();
+        if (kept.size() < items.size()) {
+            rebalance(kept);
+        }
+        for (int index = 0; index < kept.size(); index++) {
+            kept.get(index).setSequence(index + 1);
+        }
+        return kept;
     }
 
     static void rebalance(List<ExamDefinitionItem> items) {
