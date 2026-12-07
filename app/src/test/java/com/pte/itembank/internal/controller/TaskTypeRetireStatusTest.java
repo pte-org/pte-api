@@ -29,4 +29,30 @@ class TaskTypeRetireStatusTest {
         }
         verify(service).retireTaskType(id, author);
     }
+
+    @Test
+    void aReviewerCanReactivateARetiredTaskType() throws Exception {
+        UUID id = UUID.randomUUID();
+        CurrentUser manager = StatusEndpointHarness.user("ACADEMIC_MANAGER");
+        QuestionTypeService service = mock(QuestionTypeService.class);
+        TaskTypeController controller = new TaskTypeController(service, new TaskTypeRolloutProperties());
+        try (StatusEndpointHarness harness = StatusEndpointHarness.of(controller).as(manager)) {
+            harness.patchStatus("/api/v1/task-types/{id}/status", "{\"action\":\"REACTIVATE\"}", id)
+                    .andExpect(status().isOk());
+        }
+        verify(service).reactivateTaskType(id, manager);
+    }
+
+    @Test
+    void academicStaffCannotReactivateATaskType() throws Exception {
+        UUID id = UUID.randomUUID();
+        QuestionTypeService service = mock(QuestionTypeService.class);
+        TaskTypeController controller = new TaskTypeController(service, new TaskTypeRolloutProperties());
+        try (StatusEndpointHarness harness = StatusEndpointHarness.of(controller)
+                .as(StatusEndpointHarness.user("ACADEMIC_STAFF"))) {
+            harness.patchStatus("/api/v1/task-types/{id}/status", "{\"action\":\"REACTIVATE\"}", id)
+                    .andExpect(status().isForbidden());
+        }
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
 }
