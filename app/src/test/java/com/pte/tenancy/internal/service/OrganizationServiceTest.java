@@ -68,6 +68,17 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void get_withStudentCountProvider_returnsCurrentStudentCount() {
+        UUID organizationPublicId = UUID.randomUUID();
+        when(organizationRepository.findByPublicId(organizationPublicId))
+                .thenReturn(Optional.of(activeOrganization(organizationPublicId)));
+        OrganizationService counting = new OrganizationService(organizationRepository, auditLogService,
+                vietnamLocationService, tenantId -> tenantId.equals(organizationPublicId) ? 7L : 0L);
+
+        assertThat(counting.get(organizationPublicId, caller).studentCount()).isEqualTo(7L);
+    }
+
+    @Test
     void list_hostCaller_scopesToCallersOwnOrganization() {
         UUID tenantPublicId = UUID.randomUUID();
         Organization organization = activeOrganization(tenantPublicId);

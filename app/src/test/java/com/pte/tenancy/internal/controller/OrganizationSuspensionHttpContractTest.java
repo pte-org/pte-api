@@ -60,7 +60,7 @@ class TenantSuspensionHttpContractTest {
         SuspendTenantRequest request = new SuspendTenantRequest(7, "impact-digest");
         when(lifecycleService.suspendWithConfirmation(tenantId, request, actor)).thenReturn(new OrganizationResponse(
                 tenantId, "TENANT", "Tenant", "SCHOOL", "TAX", "SUSPENDED", suspendedUntil,
-                "starter", 100, null, null, null, null, null, null, null, "MAIN"));
+                "starter", 100, null, null, null, null, null, null, null, "MAIN", null, null));
 
         mvc.perform(patch("/api/v1/organizations/{publicId}/status", tenantId)
                         .contentType(APPLICATION_JSON)

@@ -5,6 +5,7 @@ import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.SecurityRoles;
 import com.pte.shared.web.PageMeta;
 import com.pte.shared.web.PagedResult;
+import com.pte.tenancy.StudentCountProvider;
 import com.pte.tenancy.domain.Organization;
 import com.pte.tenancy.domain.enums.OrganizationStatus;
 import com.pte.tenancy.internal.constant.TenancyConstants;
@@ -38,6 +39,7 @@ public class OrganizationService {
     private final OrganizationRepository organizationRepository;
     private final AuditLogService auditLogService;
     private final VietnamLocationService vietnamLocationService;
+    private final StudentCountProvider studentCountProvider;
 
     public OrganizationService(OrganizationRepository organizationRepository) {
         this(organizationRepository, null, null);
@@ -47,12 +49,18 @@ public class OrganizationService {
         this(organizationRepository, auditLogService, null);
     }
 
-    @Autowired
     public OrganizationService(OrganizationRepository organizationRepository, AuditLogService auditLogService,
             VietnamLocationService vietnamLocationService) {
+        this(organizationRepository, auditLogService, vietnamLocationService, null);
+    }
+
+    @Autowired
+    public OrganizationService(OrganizationRepository organizationRepository, AuditLogService auditLogService,
+            VietnamLocationService vietnamLocationService, StudentCountProvider studentCountProvider) {
         this.organizationRepository = organizationRepository;
         this.auditLogService = auditLogService;
         this.vietnamLocationService = vietnamLocationService;
+        this.studentCountProvider = studentCountProvider;
     }
 
     /** Platform callers (no organization in the token) get every approved organization; others get their own. */
@@ -85,7 +93,11 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public OrganizationResponse get(UUID organizationPublicId, CurrentUser caller) {
-        return OrganizationMapper.toResponse(loadVisibleTo(organizationPublicId, caller));
+        OrganizationResponse response = OrganizationMapper.toResponse(loadVisibleTo(organizationPublicId, caller));
+        if (studentCountProvider == null) {
+            return response;
+        }
+        return response.withStudentCount(studentCountProvider.countStudents(response.publicId()));
     }
 
     @Transactional(readOnly = true)
