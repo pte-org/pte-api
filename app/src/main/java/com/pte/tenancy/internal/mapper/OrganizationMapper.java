@@ -27,6 +27,8 @@ public final class OrganizationMapper {
                 organization.getProvinceName(),
                 organization.getWardCode(),
                 organization.getWardName(),
-                organization.getFacilityType().name());
+                organization.getFacilityType().name(),
+                organization.getContactEmail(),
+                null);
     }
 }
