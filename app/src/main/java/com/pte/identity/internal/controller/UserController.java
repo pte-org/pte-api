@@ -9,7 +9,9 @@ import com.pte.identity.internal.dto.response.BulkCreateUsersResponse;
 import com.pte.identity.internal.dto.response.GeneratedCredentialsResponse;
 import com.pte.identity.internal.dto.response.UserDirectoryEntryResponse;
 import com.pte.identity.internal.dto.response.UserResponse;
+import com.pte.identity.internal.dto.request.profile.SetStudentPhotoRequest;
 import com.pte.identity.internal.service.ExamStaffQueryService;
+import com.pte.identity.internal.service.StudentPhotoService;
 import com.pte.identity.internal.service.UserService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
@@ -17,7 +19,9 @@ import com.pte.shared.web.ApiResponse;
 import com.pte.shared.web.PagedResult;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.pte.identity.internal.dto.request.user.UserStatusRequest;
 import com.pte.identity.internal.exception.UnsupportedUserStatusActionException;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,10 +47,13 @@ public class UserController {
 
     private final UserService userService;
     private final ExamStaffQueryService examStaffQueryService;
+    private final StudentPhotoService studentPhotoService;
 
-    public UserController(UserService userService, ExamStaffQueryService examStaffQueryService) {
+    public UserController(UserService userService, ExamStaffQueryService examStaffQueryService,
+            StudentPhotoService studentPhotoService) {
         this.userService = userService;
         this.examStaffQueryService = examStaffQueryService;
+        this.studentPhotoService = studentPhotoService;
     }
 
     @PostMapping
@@ -75,6 +82,20 @@ public class UserController {
     public ApiResponse<UserResponse> updateStudentProfile(@PathVariable UUID publicId,
             @Valid @RequestBody UpdateStudentProfileRequest request) {
         return ApiResponse.success(userService.updateStudentProfile(publicId, request, currentUser()));
+    }
+
+    /** Host only: binds an uploaded student photo (see {@code assetKind=STUDENT_PHOTO} upload) to a student. */
+    @PutMapping("/{publicId}/photo")
+    @PreAuthorize("hasRole('HOST_ADMIN')")
+    public ApiResponse<UserResponse> setStudentPhoto(@PathVariable UUID publicId,
+            @Valid @RequestBody SetStudentPhotoRequest request) {
+        return ApiResponse.success(studentPhotoService.setPhoto(publicId, request.mediaPublicId(), currentUser()));
+    }
+
+    @DeleteMapping("/{publicId}/photo")
+    @PreAuthorize("hasRole('HOST_ADMIN')")
+    public ApiResponse<UserResponse> removeStudentPhoto(@PathVariable UUID publicId) {
+        return ApiResponse.success(studentPhotoService.removePhoto(publicId, currentUser()));
     }
 
     @GetMapping

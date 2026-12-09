@@ -4,6 +4,8 @@ import com.pte.enrollment.internal.dto.response.StudentRosterRowResponse;
 import com.pte.enrollment.internal.exception.InvalidStudentRosterQueryException;
 import com.pte.enrollment.internal.repository.StudentRosterRepository;
 import com.pte.enrollment.internal.repository.StudentRosterRow;
+import com.pte.media.MediaService;
+import com.pte.media.dto.response.StudentPhotoUrls;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.web.PageMeta;
 import com.pte.shared.web.PagedResult;
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Tenant-scoped search, filtering, deterministic sorting, and pagination. */
@@ -25,22 +29,17 @@ public class StudentRosterQueryService {
 
     private final StudentRosterRepository rosterRepository;
 
-    public StudentRosterQueryService(StudentRosterRepository rosterRepository) {
+    private final MediaService mediaService;
+
+    public StudentRosterQueryService(StudentRosterRepository rosterRepository, MediaService mediaService) {
         this.rosterRepository = rosterRepository;
+        this.mediaService = mediaService;
     }
 
     @Transactional(readOnly = true)
     public PagedResult<StudentRosterRowResponse> search(int requestedPage, int requestedSize, String search,
-            UUID programPublicId, UUID classPublicId, String assignmentStatus, String sort, String direction,
-            CurrentUser caller) {
-        return search(requestedPage, requestedSize, search, programPublicId, classPublicId, null,
-                assignmentStatus, sort, direction, caller);
-    }
-
-    @Transactional(readOnly = true)
-    public PagedResult<StudentRosterRowResponse> search(int requestedPage, int requestedSize, String search,
-            UUID programPublicId, UUID classPublicId, String status, String assignmentStatus, String sort,
-            String direction, CurrentUser caller) {
+            UUID programPublicId, UUID classPublicId, String status, String assignmentStatus, String photoStatus,
+            String sort, String direction, CurrentUser caller) {
         UUID tenantId = caller.tenantId();
         if (tenantId == null) {
             return emptyPage(normalizePage(requestedPage), normalizeSize(requestedSize));
@@ -51,22 +50,28 @@ public class StudentRosterQueryService {
         String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
         String normalizedStatus = parse(status, "ALL", "ALL", "ACTIVE", "SUSPENDED");
         String normalizedAssignmentStatus = parse(assignmentStatus, "ALL", "ALL", "ASSIGNED", "UNASSIGNED");
+        String normalizedPhotoStatus = parse(photoStatus, "ALL", "ALL", "HAS", "MISSING");
         String normalizedSort = parse(sort, "CREATED_AT", "CREATED_AT", "FULL_NAME", "STUDENT_CODE");
         String normalizedDirection = parse(direction, "DESC", "ASC", "DESC");
 
         Page<StudentRosterRow> result = rosterRepository.findPageForTenant(
                 tenantId, normalizedSearch, programPublicId, classPublicId, normalizedStatus,
-                normalizedAssignmentStatus, normalizedSort, normalizedDirection, PageRequest.of(page, size));
-        return new PagedResult<>(result.map(StudentRosterQueryService::toResponse).getContent(),
+                normalizedAssignmentStatus, normalizedPhotoStatus, normalizedSort, normalizedDirection,
+                PageRequest.of(page, size));
+        Map<UUID, StudentPhotoUrls> photos = mediaService.studentPhotoUrls(result.getContent().stream()
+                .map(row -> toUuid(row.getPhotoMediaPublicId())).filter(Objects::nonNull).toList(), tenantId);
+        return new PagedResult<>(result.map(row -> toResponse(row, photos)).getContent(),
                 new PageMeta(result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages(),
                         result.isFirst(), result.isLast(), result.hasNext(), result.hasPrevious()));
     }
 
-    private static StudentRosterRowResponse toResponse(StudentRosterRow row) {
+    private static StudentRosterRowResponse toResponse(StudentRosterRow row, Map<UUID, StudentPhotoUrls> photos) {
+        UUID photoId = toUuid(row.getPhotoMediaPublicId());
+        StudentPhotoUrls photo = photoId == null ? null : photos.get(photoId);
         return new StudentRosterRowResponse(toUuid(row.getStudentPublicId()), row.getEmail(), row.getFullName(),
                 row.getStudentCode(), row.getPhone(), row.getStatus(), row.getCreatedAt(), toUuid(row.getProgramPublicId()),
                 row.getProgramName(), toUuid(row.getClassPublicId()), row.getClassName(), row.getUsername(),
-                row.getMustChangePassword());
+                row.getMustChangePassword(), photoId != null, photo == null ? null : photo.thumbnailUrl());
     }
 
     private static UUID toUuid(String value) {

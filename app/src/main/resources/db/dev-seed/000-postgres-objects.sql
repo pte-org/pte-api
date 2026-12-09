@@ -44,7 +44,8 @@ CREATE OR REPLACE VIEW public.identity_student_directory AS
     u.organization_id AS tenant_id,
     u.deleted,
     u.username,
-    u.must_change_password
+    u.must_change_password,
+    u.photo_media_public_id
    FROM (public.users u
      JOIN public.user_roles ur ON ((ur.user_id = u.id) AND ((ur.role)::text = 'STUDENT'::text)))
   WHERE (u.organization_id IS NOT NULL)

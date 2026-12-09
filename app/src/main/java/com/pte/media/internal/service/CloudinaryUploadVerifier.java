@@ -14,6 +14,8 @@ import com.pte.shared.security.SecurityRoles;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /** Verifies Cloudinary's signed completion and checks that an uploaded asset may be used where it is referenced. */
@@ -54,6 +56,9 @@ class CloudinaryUploadVerifier {
         if (request.bytes() == null || request.bytes() <= 0 || request.bytes() > media.getSizeBytes()) {
             throw new MediaNotFoundException();
         }
+        if (MediaAccessGuard.isStudentPhoto(media) && !isStudentPhotoFormat(request.format())) {
+            throw new UnsupportedContentTypeException();
+        }
         if (MediaAccessGuard.isPracticeResponseAudio(media)
                 && (request.durationSeconds() == null
                         || request.durationSeconds() <= 0
@@ -68,6 +73,10 @@ class CloudinaryUploadVerifier {
         media.setSizeBytes(request.bytes());
         media.setDurationSeconds(request.durationSeconds());
         media.markUploaded();
+    }
+
+    private static boolean isStudentPhotoFormat(String format) {
+        return format != null && Set.of("jpg", "jpeg", "png").contains(format.toLowerCase(Locale.ROOT));
     }
 
     void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {

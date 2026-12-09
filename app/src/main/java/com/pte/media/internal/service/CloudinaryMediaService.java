@@ -6,6 +6,7 @@ import com.pte.media.internal.dto.request.CloudinaryUploadRequest;
 import com.pte.media.internal.dto.response.CloudinaryUploadResponse;
 import com.pte.media.internal.dto.response.MediaPreviewResponse;
 import com.pte.media.dto.response.PresignedDownloadResponse;
+import com.pte.media.dto.response.StudentPhotoUrls;
 import com.pte.media.internal.exception.MediaNotFoundException;
 import com.pte.media.internal.repository.MediaAssetRepository;
 import com.pte.shared.practice.PracticeMediaBindingPort;
@@ -39,6 +40,7 @@ public class CloudinaryMediaService implements PracticeResponseMediaValidator {
     private final CloudinaryUploadVerifier uploadVerifier;
     private final CloudinaryMediaReader mediaReader;
     private final CloudinaryGeneratedUploader generatedUploader;
+    private final CloudinaryStudentPhotos studentPhotos;
 
     CloudinaryMediaService(MediaAssetRepository repository, String cloudName, String apiKey, String apiSecret,
             String rootFolder, PracticeMediaBindingPort practiceMediaBindingService,
@@ -66,6 +68,8 @@ public class CloudinaryMediaService implements PracticeResponseMediaValidator {
         this.mediaReader = new CloudinaryMediaReader(repository, signer, signatureTtlSeconds);
         this.generatedUploader = new CloudinaryGeneratedUploader(repository, signer, folders, clock,
                 restClientBuilder);
+        this.studentPhotos = new CloudinaryStudentPhotos(repository,
+                new CloudinaryAssetDestroyer(signer, restClientBuilder, clock));
     }
 
     @Transactional
@@ -124,6 +128,24 @@ public class CloudinaryMediaService implements PracticeResponseMediaValidator {
             UUID itemPublicId, CurrentUser owner, long ttlSeconds) {
         return mediaReader.presignOwnedPracticeResponseAudio(mediaPublicId, sessionPublicId, itemPublicId,
                 owner, ttlSeconds);
+    }
+
+    /** Throws unless the upload is a finished student photo of the given organization. */
+    @Transactional(readOnly = true)
+    public void validateStudentPhoto(UUID mediaPublicId, UUID tenantId) {
+        studentPhotos.validate(mediaPublicId, tenantId);
+    }
+
+    /** Thumbnail and enlarged links of each given student photo, from one repository query. */
+    @Transactional(readOnly = true)
+    public Map<UUID, StudentPhotoUrls> studentPhotoUrls(Collection<UUID> mediaPublicIds, UUID tenantId) {
+        return studentPhotos.urls(mediaPublicIds, tenantId);
+    }
+
+    /** Removes a student photo at Cloudinary and in the database; an unknown id is ignored. */
+    @Transactional
+    public void deleteStudentPhoto(UUID mediaPublicId, UUID tenantId) {
+        studentPhotos.delete(mediaPublicId, tenantId);
     }
 
     /** Server-side upload of AI-generated media (audio or image) for questions. */
