@@ -37,6 +37,34 @@ record ExamDefinitionAuditState(
             BigDecimal writingWeight,
             BigDecimal readingWeight,
             BigDecimal listeningWeight) {
+
+        boolean sameContentAs(ItemState o) {
+            return sequence == o.sequence && minCount == o.minCount && maxCount == o.maxCount
+                    && prepSeconds == o.prepSeconds && responseSeconds == o.responseSeconds
+                    && java.util.Objects.equals(section, o.section)
+                    && java.util.Objects.equals(taskTypeKey, o.taskTypeKey)
+                    && java.util.Objects.equals(scoringMethod, o.scoringMethod)
+                    && sameNumber(overallWeight, o.overallWeight) && sameNumber(speakingWeight, o.speakingWeight)
+                    && sameNumber(writingWeight, o.writingWeight) && sameNumber(readingWeight, o.readingWeight)
+                    && sameNumber(listeningWeight, o.listeningWeight);
+        }
+
+        private static boolean sameNumber(BigDecimal a, BigDecimal b) {
+            return a == null || b == null ? a == b : a.compareTo(b) == 0;
+        }
+    }
+
+    /** Value equality that ignores BigDecimal scale ("100" vs "100.00"), which a re-save of the same form changes. */
+    boolean sameContentAs(ExamDefinitionAuditState other) {
+        return other != null
+                && java.util.Objects.equals(name, other.name)
+                && java.util.Objects.equals(templatePolicy, other.templatePolicy)
+                && java.util.Objects.equals(rubricVersionPublicId, other.rubricVersionPublicId)
+                && java.util.Objects.equals(timeFrame, other.timeFrame)
+                && java.util.Objects.equals(cefrTargets, other.cefrTargets)
+                && items.size() == other.items.size()
+                && java.util.stream.IntStream.range(0, items.size())
+                        .allMatch(i -> items.get(i).sameContentAs(other.items.get(i)));
     }
 
     static ExamDefinitionAuditState of(ExamDefinition template) {

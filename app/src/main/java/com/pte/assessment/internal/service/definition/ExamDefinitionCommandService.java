@@ -151,6 +151,8 @@ class ExamDefinitionCommandService {
         requireDraft(template);
         requireDraftModification(caller, template);
         ExamDefinitionAuditState before = ExamDefinitionAuditState.of(template);
+        Integer readingSecondsBefore = template.getReadingSeconds();
+        Integer listeningSecondsBefore = template.getListeningSeconds();
         try {
             template.setName(request.name());
             if (request.templatePolicy() != null) {
@@ -163,9 +165,15 @@ class ExamDefinitionCommandService {
                 ExamDefinitionActivationValidator.validateSkillWeightTotals(template);
             }
             validator.validateCatalog(template, false);
-            // An edit invalidates the review, so the template must be approved again.
-            template.setApprovedAt(null);
-            template.setApprovedBy(null);
+            // An edit invalidates the review, so the template must be approved again. A save that changes nothing
+            // (the editor saves before activating) must keep the approval, or activation could never succeed.
+            boolean changed = !before.sameContentAs(ExamDefinitionAuditState.of(template))
+                    || !java.util.Objects.equals(readingSecondsBefore, template.getReadingSeconds())
+                    || !java.util.Objects.equals(listeningSecondsBefore, template.getListeningSeconds());
+            if (changed) {
+                template.setApprovedAt(null);
+                template.setApprovedBy(null);
+            }
             ExamDefinition saved = repository.save(template);
             auditState(caller, ExamDefinitionConstants.AUDIT_UPDATED, saved,
                     "Updated draft version " + saved.getVersion(), before);

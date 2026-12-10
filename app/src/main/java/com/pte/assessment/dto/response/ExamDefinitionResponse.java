@@ -32,7 +32,21 @@ public record ExamDefinitionResponse(
         List<CefrTargetResponse> cefrTargets,
         UUID rubricVersionPublicId,
         Integer readingSeconds,
-        Integer listeningSeconds) {
+        Integer listeningSeconds,
+        Instant approvedAt) {
+
+    /** Constructor for callers that do not carry the approval mark (set once an admin approved a DRAFT). */
+    public ExamDefinitionResponse(UUID publicId, String code, int version, String name, String status,
+            String rejectionReason, List<ExamDefinitionItemResponse> items, String templatePolicy, UUID tenantId,
+            UUID baseDefinitionPublicId, Instant createdAt, Instant updatedAt, UUID authorUserPublicId,
+            String authorName, ExamTimeFrameResponse timeFrame, Boolean pearsonStandard,
+            List<String> standardDeviations, List<CefrTargetResponse> cefrTargets, UUID rubricVersionPublicId,
+            Integer readingSeconds, Integer listeningSeconds) {
+        this(publicId, code, version, name, status, rejectionReason, items, templatePolicy, tenantId,
+                baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId, authorName, timeFrame,
+                pearsonStandard, standardDeviations, cefrTargets, rubricVersionPublicId, readingSeconds,
+                listeningSeconds, null);
+    }
 
     /** Constructor for callers that do not carry the Reading and Listening part times. */
     public ExamDefinitionResponse(UUID publicId, String code, int version, String name, String status,
@@ -78,7 +92,7 @@ public record ExamDefinitionResponse(
         return new ExamDefinitionResponse(publicId, code, version, name, status, rejectionReason, items,
                 templatePolicy, tenantId, baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId,
                 resolvedName, timeFrame, pearsonStandard, standardDeviations, cefrTargets, rubricVersionPublicId,
-                readingSeconds, listeningSeconds);
+                readingSeconds, listeningSeconds, approvedAt);
     }
 
     /** Adds whether a host template still follows the platform template it was cloned from, and why not. */
@@ -86,7 +100,7 @@ public record ExamDefinitionResponse(
         return new ExamDefinitionResponse(publicId, code, version, name, status, rejectionReason, items,
                 templatePolicy, tenantId, baseDefinitionPublicId, createdAt, updatedAt, authorUserPublicId,
                 authorName, timeFrame, standard, deviations, cefrTargets, rubricVersionPublicId, readingSeconds,
-                listeningSeconds);
+                listeningSeconds, approvedAt);
     }
 
     /** Source-compatible constructor for existing trusted module callers. */
