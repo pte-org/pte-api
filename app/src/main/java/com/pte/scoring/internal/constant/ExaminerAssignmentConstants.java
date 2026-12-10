@@ -12,7 +12,6 @@ public final class ExaminerAssignmentConstants {
             "Examiner assignments cannot be confirmed for AI_ONLY grading cohorts.";
     public static final String EXAMINERS_MUST_BE_ACTIVE_AND_TENANT_SCOPED =
             "Every selected Examiner must be active and belong to this tenant.";
-    public static final String NOT_ASSIGNED_YET = "Examiners are not assigned for this exam yet.";
     public static final String ATTEMPT_NOT_ASSIGNED = "This attempt has no Examiner assignment.";
     public static final String SAME_EXAMINER = "The attempt is already assigned to this Examiner.";
     public static final String GRADING_ALREADY_FINALIZED =
