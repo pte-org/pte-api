@@ -69,6 +69,8 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_TASK_TYPE = "taskType";
     public static final String DETAIL_WITH_HINTS = "withHints";
     public static final String DETAIL_WITH_FIX = "withFix";
+    /** The criteria the reviewer answers, comma-separated, so the live view can list them before it answers. */
+    public static final String DETAIL_CHECKLIST = "checklist";
     public static final String DETAIL_CRITERIA = "criteria";
     public static final String DETAIL_CRITERIA_FAILED = "criteriaFailed";
     /** Characters of a content hash shown; the full hash says nothing more to a person. */

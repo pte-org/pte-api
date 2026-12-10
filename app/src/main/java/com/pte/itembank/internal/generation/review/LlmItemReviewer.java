@@ -1,6 +1,7 @@
 package com.pte.itembank.internal.generation.review;
 
 import com.pte.itembank.domain.enums.CefrLevel;
+import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
 import com.pte.itembank.internal.generation.exception.GenerationRequestInvalidException;
@@ -48,11 +49,14 @@ public class LlmItemReviewer {
                                  GenerationCallBudget budget, String fixSuggestion) {
         budget.consume(); // One review call
 
-        String systemPrompt = promptBuilder.buildSystemPrompt(taskTypeKey);
+        // A picture is written from its own prompt, so its requirements are the ones to check.
+        String promptKey = draft instanceof ItemDraft.PictureDraft
+                ? QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE : taskTypeKey;
+        String systemPrompt = promptBuilder.buildSystemPrompt(taskTypeKey, promptKey);
         String userPrompt = promptBuilder.buildUserPrompt(draft, hint, cefrLevel, fixSuggestion);
 
         ReviewChecks.prompt(taskTypeKey, cefrLevel, systemPrompt, userPrompt, hint != null,
-                fixSuggestion != null && !fixSuggestion.isBlank());
+                fixSuggestion != null && !fixSuggestion.isBlank(), promptBuilder.checklistKeys());
 
         ReviewChecks.reviewing();
         String jsonResponse = llmGateway.completeJson(LlmRole.REVIEWER, systemPrompt, userPrompt);

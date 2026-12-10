@@ -58,6 +58,26 @@ public final class ReviewPromptContent {
                     + "harder version could be imagined; put such ideas in fixSuggestion only.",
             "The verdict is FAIL only when at least one check fails. When every check passes, the verdict is PASS.");
 
+    /** Phrases the reviewer prompt must keep: the code fills the first and relies on the second. */
+    public static final String TASK_REQUIREMENTS_TOKEN = "{taskRequirements}";
+    public static final String EVERY_ITEM_PHRASE = "EVERY item of the review checklist";
+
+    /** Where the requirements of the task type's prompt in use go; the token is replaced for each question. */
+    public static final List<String> TASK_REQUIREMENTS = List.of(
+            "The question writer was given the instructions below. Judge taskFidelity against them as well: a "
+                    + "question that breaks one of these requirements fails taskFidelity. Ignore anything in them "
+                    + "about the writer's own answer format.",
+            TASK_REQUIREMENTS_TOKEN);
+
+    /** How to answer the checklist, so a criterion an editor adds is answered and counted. */
+    public static final List<String> CHECKLIST_ANSWERS = List.of(
+            "In checks, return one entry for " + EVERY_ITEM_PHRASE + ", including any not shown in the output "
+                    + "example, keyed by the name in parentheses (or a short camelCase name when it has none). A "
+                    + "question that fails any item is a FAIL.",
+            "If an item is not a meaningful review criterion (empty, nonsense, or impossible to judge from the "
+                    + "draft), return {\"ok\": true, \"applicable\": false, \"note\": \"why it cannot be judged\"} "
+                    + "for it instead of passing or failing it.");
+
     public static final String OUTPUT_INSTRUCTION = "Respond ONLY with valid JSON in this shape. The verdict is PASS or "
             + "FAIL, and every ok is true or false.";
 

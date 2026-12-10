@@ -12,8 +12,21 @@ public record ReviewVerdict(
     Map<String, CheckResult> checks,
     String fixSuggestion) {
 
-    /** One check; {@code estimated} is the CEFR level the reviewer judged (only set on {@code cefrFit}). */
-    public record CheckResult(boolean ok, String note, String estimated) {
+    /**
+     * One check; {@code estimated} is the CEFR level the reviewer judged (only set on {@code cefrFit}). A check that is
+     * not {@code applicable} is a checklist line the reviewer could not judge (empty or meaningless): it neither
+     * passes nor fails the question.
+     */
+    public record CheckResult(boolean ok, String note, String estimated, Boolean applicable) {
+
+        /** A result stored before checks could be not applicable has no value: it was judged. */
+        public CheckResult {
+            applicable = applicable == null ? Boolean.TRUE : applicable;
+        }
+
+        public CheckResult(boolean ok, String note, String estimated) {
+            this(ok, note, estimated, true);
+        }
 
         public CheckResult(boolean ok, String note) {
             this(ok, note, null);

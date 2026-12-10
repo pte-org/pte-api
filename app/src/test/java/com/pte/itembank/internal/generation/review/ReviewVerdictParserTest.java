@@ -33,6 +33,71 @@ class ReviewVerdictParserTest {
     }
 
     @Test
+    void parse_ACriterionAddedToTheChecklistThatFails_MakesTheVerdictFAIL() {
+        String json = """
+                {
+                  "verdict": "PASS",
+                  "checks": {
+                    "taskFidelity": {"ok": true}, "cefrFit": {"ok": true, "estimated": "B2"},
+                    "answerKey": {"ok": true}, "scorability": {"ok": true}, "clarity": {"ok": true},
+                    "safety": {"ok": true}, "noCollision": {"ok": false, "note": "Uses a collision"}
+                  }
+                }
+                """;
+
+        ReviewVerdict verdict = parser.parse(json, CefrLevel.B2);
+
+        assertFalse(verdict.isPassed());
+        assertFalse(verdict.checks().get("noCollision").ok());
+    }
+
+    @Test
+    void parse_ACriterionAddedToTheChecklistThatPasses_KeepsPASSAndIsReported() {
+        String json = """
+                {
+                  "verdict": "PASS",
+                  "checks": {
+                    "taskFidelity": {"ok": true}, "cefrFit": {"ok": true, "estimated": "B2"},
+                    "answerKey": {"ok": true}, "scorability": {"ok": true}, "clarity": {"ok": true},
+                    "safety": {"ok": true}, "noCollision": {"ok": true}
+                  }
+                }
+                """;
+
+        ReviewVerdict verdict = parser.parse(json, CefrLevel.B2);
+
+        assertTrue(verdict.isPassed());
+        assertEquals(7, verdict.checks().size());
+    }
+
+    @Test
+    void parse_ACriterionTheReviewerCannotJudge_IsNotApplicableAndDoesNotDecide() {
+        String json = """
+                {
+                  "verdict": "PASS",
+                  "checks": {
+                    "taskFidelity": {"ok": true}, "cefrFit": {"ok": true, "estimated": "B2"},
+                    "answerKey": {"ok": true}, "scorability": {"ok": true}, "clarity": {"ok": true},
+                    "safety": {"ok": true}, "hihi": {"ok": false, "applicable": false, "note": "Not a criterion"}
+                  }
+                }
+                """;
+
+        ReviewVerdict verdict = parser.parse(json, CefrLevel.B2);
+
+        assertTrue(verdict.isPassed());
+        assertFalse(verdict.checks().get("hihi").applicable());
+    }
+
+    @Test
+    void aCheckStoredBeforeChecksCouldBeNotApplicableStillReadsAsJudged() throws Exception {
+        ReviewVerdict.CheckResult stored = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readValue("{\"ok\": true, \"note\": \"Clear\"}", ReviewVerdict.CheckResult.class);
+
+        assertTrue(stored.applicable());
+    }
+
+    @Test
     void parse_PASSWithOneFailedCheck_CoerceToFAIL() {
         String json = """
                 {

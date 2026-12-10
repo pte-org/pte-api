@@ -7,7 +7,9 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -15,6 +17,8 @@ import java.util.Map;
  * - If verdict is PASS but any check has ok=false, coerce to FAIL.
  * - If estimated CEFR differs 2+ bands from target, FAIL.
  * - If any required check is missing, FAIL.
+ * Every check in the reply counts, not only the six built-in ones: a criterion an editor adds to the reviewer
+ * prompt's checklist fails the question when the reviewer marks it not ok.
  */
 @Component
 public class ReviewVerdictParser {
@@ -34,7 +38,9 @@ public class ReviewVerdictParser {
             String fixSuggestion = root.path("fixSuggestion").asText("");
 
             // Fail-closed: if any check is missing or ok=false, make it FAIL
-            if (checks.size() < 6 || checks.values().stream().anyMatch(check -> !check.ok())) {
+            boolean missingRequired = ReviewPromptContent.CHECKS.stream()
+                    .anyMatch(check -> !root.path("checks").has(check.key()));
+            if (missingRequired || checks.values().stream().anyMatch(check -> !check.ok())) {
                 verdict = "FAIL";
             } else if (root.has("verdict")) {
                 // Every check passed: a FAIL then only asks for a harder item, which stays a note in fixSuggestion.
@@ -56,14 +62,18 @@ public class ReviewVerdictParser {
     }
 
     private Map<String, ReviewVerdict.CheckResult> parseChecks(JsonNode checksNode) {
-        Map<String, ReviewVerdict.CheckResult> checks = new HashMap<>();
-
-        for (String checkName : new String[]{"taskFidelity", "cefrFit", "answerKey", "scorability", "clarity", "safety"}) {
+        Map<String, ReviewVerdict.CheckResult> checks = new LinkedHashMap<>();
+        Set<String> names = new LinkedHashSet<>();
+        ReviewPromptContent.CHECKS.forEach(check -> names.add(check.key()));
+        checksNode.propertyNames().forEach(names::add);
+        for (String checkName : names) {
             JsonNode checkNode = checksNode.path(checkName);
-            boolean ok = checkNode.path("ok").asBoolean(false);
+            // A line the reviewer cannot judge is reported as not applicable and does not decide the verdict.
+            boolean applicable = checkNode.path("applicable").asBoolean(true);
+            boolean ok = !applicable || checkNode.path("ok").asBoolean(false);
             String note = checkNode.path("note").asText("");
             String estimated = checkNode.path("estimated").asText(null);
-            checks.put(checkName, new ReviewVerdict.CheckResult(ok, note, estimated));
+            checks.put(checkName, new ReviewVerdict.CheckResult(ok, note, estimated, applicable));
         }
 
         return checks;
