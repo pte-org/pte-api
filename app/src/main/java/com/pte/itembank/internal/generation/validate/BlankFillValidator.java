@@ -36,7 +36,7 @@ public class BlankFillValidator {
         // Check slot count
         int slotCount = draft.slots().size();
         if (slotCount < MIN_SLOTS_DROPDOWN || slotCount > MAX_SLOTS_DROPDOWN) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "SLOT_COUNT_INVALID",
                     "Dropdown must have 4-6 blanks."));
         }
@@ -52,7 +52,7 @@ public class BlankFillValidator {
             }
 
             if (slot.distractors() == null || slot.distractors().size() < MIN_DISTRACTORS) {
-                issues.add(new ValidationIssue(
+                issues.add(ValidationIssue.advice(
                         "INSUFFICIENT_DISTRACTORS",
                         "Blank " + (i + 1) + " must have at least 3 distractors."));
             }
@@ -84,7 +84,7 @@ public class BlankFillValidator {
         // Check slot count
         int slotCount = draft.slots().size();
         if (slotCount < MIN_SLOTS_DRAGDROP || slotCount > MAX_SLOTS_DRAGDROP) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "SLOT_COUNT_INVALID",
                     "Drag-drop must have 3-5 blanks."));
         }
@@ -107,7 +107,7 @@ public class BlankFillValidator {
 
         if (totalExtraWords < MIN_EXTRA_WORDS * slotCount ||
             totalExtraWords > MAX_EXTRA_WORDS * slotCount) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "WORD_BANK_IMBALANCE",
                     "Word bank should have 2-3 extra words per blank."));
         }

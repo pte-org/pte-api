@@ -40,7 +40,7 @@ public class HiwValidator implements DraftRuleValidator {
         // Validate changed indexes
         int[] changedIndexes = hiwDraft.changedIndexes();
         if (changedIndexes == null || changedIndexes.length < 4 || changedIndexes.length > 7) {
-            issues.add(new ValidationIssue("changedIndexes",
+            issues.add(ValidationIssue.advice("changedIndexes",
                     "Must change between 4 and 7 words"));
         }
 
@@ -63,14 +63,14 @@ public class HiwValidator implements DraftRuleValidator {
                 // Check spelling difference (at least 2 characters different)
                 int differences = countCharDifferences(originalWord, changedWord);
                 if (differences < 2) {
-                    issues.add(new ValidationIssue("changedIndexes",
+                    issues.add(ValidationIssue.advice("changedIndexes",
                             "Word at index " + idx + " must differ by at least 2 characters"));
                 }
 
                 // Check first 2 characters must be different (to avoid homophones/near homophones)
                 if (originalWord.length() >= 2 && changedWord.length() >= 2) {
                     if (originalWord.substring(0, 2).equalsIgnoreCase(changedWord.substring(0, 2))) {
-                        issues.add(new ValidationIssue("changedIndexes",
+                        issues.add(ValidationIssue.advice("changedIndexes",
                                 "Word at index " + idx + " must have different first two characters"));
                     }
                 }

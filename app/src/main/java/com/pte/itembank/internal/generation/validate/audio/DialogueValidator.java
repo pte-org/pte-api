@@ -46,7 +46,7 @@ public class DialogueValidator {
         }
         LengthRules sgdRules = LengthRules.forTask("SUMMARIZE_GROUP_DISCUSSION");
         if (!sgdRules.contains(totalWords)) {
-            issues.add(new ValidationIssue("length",
+            issues.add(ValidationIssue.advice("length",
                     String.format("SGD total dialogue should be %d–%d words; found %d.",
                             sgdRules.minWords(), sgdRules.maxWords(), totalWords)));
         }
@@ -77,7 +77,7 @@ public class DialogueValidator {
         int situationWords = AudioCommonValidator.wordCount(draft.situation());
         LengthRules rtsRules = LengthRules.forTask("RESPOND_TO_A_SITUATION_situation");
         if (!rtsRules.contains(situationWords)) {
-            issues.add(new ValidationIssue("situation",
+            issues.add(ValidationIssue.advice("situation",
                     String.format("RTS situation should be %d–%d words; found %d.",
                             rtsRules.minWords(), rtsRules.maxWords(), situationWords)));
         }
