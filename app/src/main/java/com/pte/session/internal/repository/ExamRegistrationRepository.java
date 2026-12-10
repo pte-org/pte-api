@@ -88,13 +88,6 @@ public interface ExamRegistrationRepository extends JpaRepository<ExamRegistrati
     List<ExamRegistration> findEnrollmentsOfStudents(@Param("tenantId") UUID tenantId,
             @Param("studentPublicIds") List<UUID> studentPublicIds);
 
-    @Query("select count(r) from ExamRegistration r "
-            + "where r.session.publicId = :sessionPublicId and r.tenantId = :tenantId "
-            + "and r.deleted = false and r.session.deleted = false "
-            + "and r.status = com.pte.session.domain.enums.AudienceMemberStatus.ENROLLED")
-    long countEnrolledBySessionPublicId(@Param("sessionPublicId") UUID sessionPublicId,
-            @Param("tenantId") UUID tenantId);
-
     @Query("select case when count(r) > 0 then true else false end from ExamRegistration r "
             + "where r.session.publicId = :sessionPublicId and r.studentPublicId = :studentPublicId "
             + "and r.tenantId = :tenantId and r.deleted = false and r.session.deleted = false "
