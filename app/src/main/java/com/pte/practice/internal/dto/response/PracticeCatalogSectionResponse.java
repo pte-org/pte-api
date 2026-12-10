@@ -22,7 +22,4 @@ public record PracticeCatalogSectionResponse(
         this(code, displayName, taskTypes, 0, 0);
     }
 
-    public PracticeCatalogSectionResponse withQuestionCounts(long practiceCount, long answeredCount) {
-        return new PracticeCatalogSectionResponse(code, displayName, taskTypes, practiceCount, answeredCount);
-    }
 }
