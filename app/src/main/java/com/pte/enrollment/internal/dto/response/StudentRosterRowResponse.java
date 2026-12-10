@@ -19,5 +19,6 @@ public record StudentRosterRowResponse(
         String username,
         boolean mustChangePassword,
         boolean hasPhoto,
-        String photoThumbnailUrl) {
+        String photoThumbnailUrl,
+        String photoUrl) {
 }

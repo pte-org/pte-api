@@ -71,7 +71,8 @@ public class StudentRosterQueryService {
         return new StudentRosterRowResponse(toUuid(row.getStudentPublicId()), row.getEmail(), row.getFullName(),
                 row.getStudentCode(), row.getPhone(), row.getStatus(), row.getCreatedAt(), toUuid(row.getProgramPublicId()),
                 row.getProgramName(), toUuid(row.getClassPublicId()), row.getClassName(), row.getUsername(),
-                row.getMustChangePassword(), photoId != null, photo == null ? null : photo.thumbnailUrl());
+                row.getMustChangePassword(), photoId != null, photo == null ? null : photo.thumbnailUrl(),
+                photo == null ? null : photo.url());
     }
 
     private static UUID toUuid(String value) {

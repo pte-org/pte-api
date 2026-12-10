@@ -62,6 +62,8 @@ class StudentRosterQueryServicePhotoTest {
         assertThat(result.data()).extracting(StudentRosterRowResponse::hasPhoto).containsExactly(true, true, false);
         assertThat(result.data()).extracting(StudentRosterRowResponse::photoThumbnailUrl)
                 .containsExactly("https://cdn/a-thumb", "https://cdn/b-thumb", null);
+        assertThat(result.data()).extracting(StudentRosterRowResponse::photoUrl)
+                .containsExactly("https://cdn/a", "https://cdn/b", null);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<UUID>> ids = ArgumentCaptor.forClass(Collection.class);

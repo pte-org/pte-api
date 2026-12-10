@@ -41,3 +41,8 @@ Deviations / notes:
 - Plain `<img>` (with the repo's existing eslint-disable) because Cloudinary URLs are not in `next.config` `remotePatterns`.
 - Not covered by automated tests: the file-chooser client checks in `StudentPhotoCell`, the lightbox open-on-click, and the real Cloudinary upload. These need the manual check below (and `V79` applied).
 - `V79` is still unapplied locally; no browser run done.
+
+### UI revision (2026-12-10, user request)
+- Students table shows only the round avatar (pencil badge); upload/replace/remove moved into a full-screen dark viewer (`StudentPhotoViewer`, large circular photo). The "No photo" badge was removed.
+- The attendance roster uses the same viewer, read-only.
+- `StudentRosterRowResponse`/`StudentRosterRow` gained `photoUrl` so the viewer is not upscaling the 96px thumbnail.
