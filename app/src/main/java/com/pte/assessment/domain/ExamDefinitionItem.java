@@ -1,7 +1,6 @@
 package com.pte.assessment.domain;
 
 import com.pte.itembank.TaskRuntimeProfileDescriptor;
-import com.pte.itembank.TaskRuntimeContractDescriptor;
 import com.pte.assessment.domain.enums.ScoringMethod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
