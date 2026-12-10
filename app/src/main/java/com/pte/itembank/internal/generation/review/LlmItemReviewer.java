@@ -22,12 +22,14 @@ public class LlmItemReviewer {
     private final LlmGateway llmGateway;
     private final ReviewPromptBuilder promptBuilder;
     private final ReviewVerdictParser verdictParser;
+    private final PromptTraceSource traces;
 
     public LlmItemReviewer(LlmGateway llmGateway, ReviewPromptBuilder promptBuilder,
-                          ReviewVerdictParser verdictParser) {
+                          ReviewVerdictParser verdictParser, PromptTraceSource traces) {
         this.llmGateway = llmGateway;
         this.promptBuilder = promptBuilder;
         this.verdictParser = verdictParser;
+        this.traces = traces;
     }
 
     /**
@@ -53,10 +55,13 @@ public class LlmItemReviewer {
         String promptKey = draft instanceof ItemDraft.PictureDraft
                 ? QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE : taskTypeKey;
         String systemPrompt = promptBuilder.buildSystemPrompt(taskTypeKey, promptKey);
-        String userPrompt = promptBuilder.buildUserPrompt(draft, hint, cefrLevel, fixSuggestion);
+        // Lines just added to the prompts are judged in the same call, as advisory evidence that the change took effect.
+        PromptTrace trace = traces.trace(promptKey);
+        String userPrompt = promptBuilder.buildUserPrompt(draft, hint, cefrLevel, fixSuggestion)
+                + PromptTraceReview.block(trace);
 
         ReviewChecks.prompt(taskTypeKey, cefrLevel, systemPrompt, userPrompt, hint != null,
-                fixSuggestion != null && !fixSuggestion.isBlank(), promptBuilder.checklistKeys());
+                fixSuggestion != null && !fixSuggestion.isBlank(), promptBuilder.checklistKeys(), trace);
 
         ReviewChecks.reviewing();
         String jsonResponse = llmGateway.completeJson(LlmRole.REVIEWER, systemPrompt, userPrompt);
@@ -69,6 +74,6 @@ public class LlmItemReviewer {
             throw unreadable;
         }
         ReviewChecks.verdict(verdict);
-        return verdict;
+        return verdict.withTrace(PromptTraceReview.assess(trace, jsonResponse, verdict));
     }
 }

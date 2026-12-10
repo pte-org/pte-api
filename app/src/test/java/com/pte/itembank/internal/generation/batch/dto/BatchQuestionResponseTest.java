@@ -66,8 +66,8 @@ class BatchQuestionResponseTest {
         GenerationMetaResponse meta = mock(GenerationMetaResponse.class);
         when(meta.topic()).thenReturn("Museums");
         when(meta.review()).thenReturn(new GenerationMetaResponse.ReviewVerdictResponse("PASS", Map.of(
-                "format", new GenerationMetaResponse.CheckResultResponse(true, "", null),
-                "cefr", new GenerationMetaResponse.CheckResultResponse(false, "too easy", null)), ""));
+                "format", new GenerationMetaResponse.CheckResultResponse(true, "", null, true),
+                "cefr", new GenerationMetaResponse.CheckResultResponse(false, "too easy", null, true)), "", null));
         when(question.generationMeta()).thenReturn(meta);
 
         BatchQuestionResponse slot = BatchQuestionResponse.of(job(), item(ItemStage.SAVED, QUESTION), question);

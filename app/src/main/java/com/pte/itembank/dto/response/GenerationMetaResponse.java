@@ -40,12 +40,28 @@ public record GenerationMetaResponse(
     public record ReviewVerdictResponse(
         String verdict,
         Map<String, CheckResultResponse> checks,
-        String fixSuggestion) {
+        String fixSuggestion,
+        /** Advisory, AI-assessed: the prompt lines added before this question was made; null for older questions. */
+        PromptTraceResponse trace) {
+    }
+
+    /** The prompt versions a question was made with, the lines added since the version before, and the removed ones. */
+    public record PromptTraceResponse(
+        Map<String, Integer> versions,
+        List<TracedLineResponse> added,
+        List<String> removed,
+        int notTraced) {
+    }
+
+    /** {@code verdict} is met, notMet, notApplicable or notReported. */
+    public record TracedLineResponse(String id, String source, String text, String verdict, String note) {
     }
 
     public record CheckResultResponse(
         boolean ok,
         String note,
-        String estimated) {
+        String estimated,
+        /** False for a criterion the reviewer could not judge. */
+        boolean applicable) {
     }
 }

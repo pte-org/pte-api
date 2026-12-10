@@ -10,7 +10,17 @@ import java.util.Map;
 public record ReviewVerdict(
     String verdict, // "PASS" or "FAIL"
     Map<String, CheckResult> checks,
-    String fixSuggestion) {
+    String fixSuggestion,
+    /** Advisory: the prompt lines added since the previous version and the reviewer's view of each; may be null. */
+    PromptTrace trace) {
+
+    public ReviewVerdict(String verdict, Map<String, CheckResult> checks, String fixSuggestion) {
+        this(verdict, checks, fixSuggestion, null);
+    }
+
+    public ReviewVerdict withTrace(PromptTrace newTrace) {
+        return new ReviewVerdict(verdict, checks, fixSuggestion, newTrace);
+    }
 
     /**
      * One check; {@code estimated} is the CEFR level the reviewer judged (only set on {@code cefrFit}). A check that is

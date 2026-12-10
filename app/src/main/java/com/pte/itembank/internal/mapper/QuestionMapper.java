@@ -71,6 +71,16 @@ public final class QuestionMapper {
                 question.getAnswerHintEn());
     }
 
+    private static GenerationMetaResponse.PromptTraceResponse traceResponse(
+            com.pte.itembank.internal.generation.review.PromptTrace trace) {
+        if (trace == null) {
+            return null;
+        }
+        return new GenerationMetaResponse.PromptTraceResponse(trace.versions(), trace.added().stream()
+                .map(line -> new GenerationMetaResponse.TracedLineResponse(line.id(), line.source(), line.text(),
+                        line.verdict(), line.note())).toList(), trace.removed(), trace.notTraced());
+    }
+
     private static GenerationMetaResponse parseGenerationMeta(String generationMetaJson, JsonMapper jsonMapper) {
         if (generationMetaJson == null || jsonMapper == null) {
             return null;
@@ -85,12 +95,13 @@ public final class QuestionMapper {
                             .collect(java.util.stream.Collectors.toMap(
                                     Map.Entry::getKey,
                                     e -> new GenerationMetaResponse.CheckResultResponse(e.getValue().ok(), e.getValue().note(),
-                                            e.getValue().estimated())));
+                                            e.getValue().estimated(), !Boolean.FALSE.equals(e.getValue().applicable()))));
                 }
                 reviewResponse = new GenerationMetaResponse.ReviewVerdictResponse(
                         dto.review().verdict(),
                         checksResponse,
-                        dto.review().fixSuggestion());
+                        dto.review().fixSuggestion(),
+                        traceResponse(dto.review().trace()));
             }
             return new GenerationMetaResponse(
                     dto.schema(),

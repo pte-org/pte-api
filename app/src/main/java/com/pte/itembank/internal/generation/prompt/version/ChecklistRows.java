@@ -115,6 +115,12 @@ public final class ChecklistRows {
         return section(request.content()).map(sent -> rows(request.content())).orElseGet(() -> rows(stored));
     }
 
+    /** The key a stored criterion is answered under, found from its row id; the row id itself when unknown. */
+    static String keyOf(PromptContent stored, String rowId) {
+        return lines(stored).stream().map(ChecklistRows::parse).flatMap(Optional::stream).map(Line::key)
+                .filter(key -> rowId(key).equals(rowId)).findFirst().orElse(rowId);
+    }
+
     /** An opaque, stable handle for a stored criterion that does not reveal its key. */
     static String rowId(String key) {
         try {
