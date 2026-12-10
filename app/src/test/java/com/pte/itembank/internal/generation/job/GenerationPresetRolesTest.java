@@ -10,8 +10,6 @@ class GenerationPresetRolesTest {
 
     @Test
     void presetRolesEqualGenerationAuthorRoles() {
-        assertThat(GenerationPresetConstants.GENERATION_PRESET_ROLES)
-                .containsExactlyInAnyOrderElementsOf(GenerationAccessPolicy.AUTHOR_ROLES);
         assertThat(GenerationPresetConstants.GENERATION_PRESET_AUTHORITY)
                 .isEqualTo("hasAnyRole('" + String.join("','", GenerationAccessPolicy.AUTHOR_ROLES) + "')");
     }

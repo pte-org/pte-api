@@ -2,7 +2,6 @@ package com.pte.itembank.internal.generation.draft;
 
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
-import com.pte.itembank.dto.request.CreateQuestionRequest;
 import com.pte.itembank.internal.generation.draft.audio.AudioDraftMapper;
 import com.pte.itembank.internal.generation.draft.audio.DialogueDraftMapper;
 import com.pte.itembank.internal.generation.draft.audio.HiwDraftMapper;
