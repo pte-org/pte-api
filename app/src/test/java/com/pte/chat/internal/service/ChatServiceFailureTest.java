@@ -3,7 +3,6 @@ package com.pte.chat.internal.service;
 import com.pte.chat.internal.client.ChatAiException;
 import com.pte.chat.internal.client.ChatAiFailureReason;
 import com.pte.chat.internal.client.ChatAiUsage;
-import com.pte.chat.internal.constant.ChatConstants;
 import com.pte.chat.internal.exception.ChatBusyException;
 import com.pte.chat.internal.exception.ChatQuotaExceededException;
 import com.pte.chat.internal.exception.ChatRequestInFlightException;
