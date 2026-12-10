@@ -27,8 +27,6 @@ public class AttemptMonitoringQueryService {
     private static final int DEFAULT_SIZE = 25;
     private static final int MAX_SIZE = 100;
 
-    private static final int ROSTER_BATCH_SIZE = 500;
-
     private final ExamAttemptRepository examAttemptRepository;
 
     public AttemptMonitoringQueryService(
