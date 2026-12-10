@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
 @Component
 class PromptVersionMapper {
 
+    private static final String CRITERIA_HEADING = "Review criteria";
+
     private final PromptContentCodec codec;
     private final PromptUserNames names;
 
@@ -31,15 +33,16 @@ class PromptVersionMapper {
         PromptContent content = PromptSections.expertView(version.getKind(), version.getPromptKey(),
                 codec.read(version.getContent()));
         boolean titled = version.getKind() == AiPromptKind.GENERATOR || version.getKind() == AiPromptKind.SHARED;
-        String assembled = titled ? PromptTextAssembler.assemble(content)
-                : PromptTextAssembler.assembleWithoutTitle(content);
+        List<PromptChecklistRow> checklist = checklist(version);
+        String assembled = (titled ? PromptTextAssembler.assemble(content)
+                : PromptTextAssembler.assembleWithoutTitle(content)) + criteriaText(checklist);
         return new PromptVersionResponse(version.getPublicId(), PromptCategories.categoryOf(version.getKind()),
                 version.getPromptKey(), version.getVersionNo(), version.getStatus().name(), content, assembled,
                 PromptTextAssembler.placeholdersOf(assembled), names.nameOf(version.getAuthorUserPublicId()),
                 version.getAuthorUserPublicId(), names.nameOf(version.getApproverUserPublicId()),
                 version.getRejectionReason(), version.getCreatedAt(), version.getSubmittedAt(),
                 version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(), testInfo(version),
-                usage(version.getKind(), version.getPromptKey(), content), checklist(version));
+                usage(version.getKind(), version.getPromptKey(), content), checklist);
     }
 
     PromptVersionSummary toSummary(AiPromptVersion version) {
@@ -47,6 +50,16 @@ class PromptVersionMapper {
                 names.nameOf(version.getAuthorUserPublicId()), names.nameOf(version.getApproverUserPublicId()),
                 version.getCreatedAt(), version.getSubmittedAt(), version.getActivatedAt(),
                 version.hasPassingTest());
+    }
+
+    /** The criteria as the Changes and History tabs compare them: one "name: question" line each, without keys. */
+    private static String criteriaText(List<PromptChecklistRow> rows) {
+        if (rows.isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder("\n\n## ").append(CRITERIA_HEADING).append('\n');
+        rows.forEach(row -> text.append("- ").append(row.name()).append(": ").append(row.question()).append('\n'));
+        return text.toString().stripTrailing();
     }
 
     private List<PromptChecklistRow> checklist(AiPromptVersion version) {
