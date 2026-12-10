@@ -1,7 +1,6 @@
 package com.pte.itembank.internal.generation.review;
 
 import com.pte.itembank.domain.enums.CefrLevel;
-import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.exception.GenerationRequestInvalidException;
 import org.junit.jupiter.api.Test;
 
