@@ -67,12 +67,6 @@ public class RefreshTokenService {
                 .ifPresent(token -> token.setRevoked(true));
     }
 
-    /** Revokes the refresh tokens bound to one organization when its membership is suspended or removed. */
-    @Transactional
-    public void revokeForMembership(Long userId, UUID organizationId) {
-        refreshTokenRepository.revokeAllActiveByUserIdAndOrganizationId(userId, organizationId);
-    }
-
     /**
      * Signs every other device out after the user changed their own password. The session presenting
      * {@code keepRawToken} survives only when that token is the user's own and still active; any other value

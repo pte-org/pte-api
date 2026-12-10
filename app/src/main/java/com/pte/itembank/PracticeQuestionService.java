@@ -101,17 +101,6 @@ public class PracticeQuestionService {
                 QuestionStatus.APPROVED, QuestionPool.PRACTICE, normalizedKey);
     }
 
-    /**
-     * Returns restricted evaluation material for a question already pinned to a
-     * practice session. Controllers must never expose its answer-key fields.
-     */
-    @Transactional(readOnly = true)
-    public Optional<PracticeQuestionEvaluationContent> findPublishedQuestionForEvaluation(UUID publicId) {
-        return questionRepository.findWithOptionsByPublicId(publicId)
-                .filter(this::isPracticeReady)
-                .map(this::toEvaluation);
-    }
-
     private boolean isPracticeReady(Question question) {
         return !question.isDeleted()
                 && question.getStatus() == QuestionStatus.APPROVED
