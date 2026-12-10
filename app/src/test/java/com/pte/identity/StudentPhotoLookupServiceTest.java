@@ -75,6 +75,34 @@ class StudentPhotoLookupServiceTest {
     }
 
     @Test
+    void oneStudentsPhotoIsReturnedEvenWhenSuspendedOrWhenItsFileIsGone() {
+        UUID a = UUID.randomUUID();
+        UUID photo = UUID.randomUUID();
+        // A suspended account: not active, so it is absent from the batch lookup but still shown on its own page.
+        User suspended = account(a, Role.STUDENT, photo);
+        when(users.findActiveByUsersAndOrganization(List.of(a), tenantId)).thenReturn(List.of(suspended));
+        when(media.studentPhotoUrls(any(), any()))
+                .thenReturn(Map.of(photo, new StudentPhotoUrls("thumb", "full")))
+                .thenReturn(Map.of());
+
+        assertThat(service.findForStudent(tenantId, a))
+                .isEqualTo(new StudentPhotoLookupService.StudentPhoto(true, "thumb", "full"));
+        assertThat(service.findForStudent(tenantId, a))
+                .isEqualTo(new StudentPhotoLookupService.StudentPhoto(true, null, null));
+    }
+
+    @Test
+    void oneAccountThatIsNotAStudentOfTheTenantHasNoPhoto() {
+        UUID a = UUID.randomUUID();
+        when(users.findActiveByUsersAndOrganization(List.of(a), tenantId))
+                .thenReturn(List.of(account(a, Role.EXAMINER, UUID.randomUUID())));
+
+        assertThat(service.findForStudent(tenantId, a).hasPhoto()).isFalse();
+        assertThat(service.findForStudent(null, a).hasPhoto()).isFalse();
+        verify(media, never()).studentPhotoUrls(any(), any());
+    }
+
+    @Test
     void emptyInputOrNoPhotoNeverCallsMedia() {
         UUID a = UUID.randomUUID();
         when(users.findActiveByUsersAndOrganization(List.of(a), tenantId))

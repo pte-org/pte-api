@@ -16,9 +16,14 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Reference-photo links of students, for screens that show a student next to other data (the proctor roster). */
+/** Reference-photo links of students, for screens that show a student next to other data. */
 @Service
 public class StudentPhotoLookupService {
+
+    /** {@code hasPhoto} stays true when the stored file can no longer be resolved, so it can still be replaced. */
+    public record StudentPhoto(boolean hasPhoto, String thumbnailUrl, String url) {
+        private static final StudentPhoto NONE = new StudentPhoto(false, null, null);
+    }
 
     private final UserRepository users;
     private final MediaService mediaService;
@@ -26,6 +31,27 @@ public class StudentPhotoLookupService {
     public StudentPhotoLookupService(UserRepository users, MediaService mediaService) {
         this.users = users;
         this.mediaService = mediaService;
+    }
+
+    /** The photo of one student of the tenant, suspended ones included, for the host's own student page. */
+    @Transactional(readOnly = true)
+    public StudentPhoto findForStudent(UUID tenantId, UUID studentPublicId) {
+        if (tenantId == null || studentPublicId == null) {
+            return StudentPhoto.NONE;
+        }
+        UUID mediaId = users.findActiveByUsersAndOrganization(List.of(studentPublicId), tenantId).stream()
+                .filter(user -> user.hasRole(Role.STUDENT))
+                .map(User::getPhotoMediaPublicId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        if (mediaId == null) {
+            return StudentPhoto.NONE;
+        }
+        StudentPhotoUrls urls = mediaService.studentPhotoUrls(List.of(mediaId), tenantId).get(mediaId);
+        return urls == null
+                ? new StudentPhoto(true, null, null)
+                : new StudentPhoto(true, urls.thumbnailUrl(), urls.url());
     }
 
     /**
