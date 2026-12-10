@@ -54,8 +54,10 @@ class PromptSplitSaveTest {
             assertThat(response.assembledText()).as("%s %s", version.getKind(), version.getPromptKey())
                     .doesNotContainPattern("\\{[a-zA-Z]+}");
             assertThat(response.placeholders()).isEmpty();
-            assertThat(response.sectionUsage()).containsOnlyKeys(response.content().sections().stream()
-                    .map(PromptContent.Section::id).toList());
+            response.content().sections().forEach(section ->
+                    assertThat(response.sectionUsage()).containsKey(section.id()));
+            assertThat(response.content().sections()).extracting(PromptContent.Section::id)
+                    .doesNotContain(version.getKind() == AiPromptKind.REVIEWER ? ChecklistRows.SECTION_ID : "-");
         }
     }
 
@@ -97,6 +99,30 @@ class PromptSplitSaveTest {
                 withExtraRequirement(view.content(), "Second."), null, view.versionNo()), author))
                 .isInstanceOfSatisfying(AiPromptException.class, failure ->
                         assertThat(failure.getCode()).isEqualTo(PromptVersionConstants.CONCURRENT_CHANGE));
+    }
+
+    @Test
+    void aReviewerSaveWithoutRowsKeepsTheChecklistAndRowsAddACriterion() {
+        AiPromptVersion live = kit.live(AiPromptKind.REVIEWER, "REVIEWER");
+        PromptVersionResponse view = kit.mapper.toResponse(live);
+        List<com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRow> rows =
+                new ArrayList<>(view.checklist());
+        rows.add(new com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRow(null, "Ocean topic",
+                "Is it about the ocean?", false));
+        PromptContent withIntro = new PromptContent(view.content().title(), List.of(Block.text("", "Be strict.")),
+                view.content().sections());
+
+        CurrentUser author = staff();
+        PromptVersionResponse saved = kit.commands.saveProposal("REVIEW", "REVIEWER",
+                new PromptProposalRequest(withIntro, null, view.versionNo()), author);
+        assertThat(saved.checklist()).hasSize(view.checklist().size());
+
+        PromptVersionResponse withRow = kit.commands.saveProposal("REVIEW", "REVIEWER",
+                new PromptProposalRequest(withIntro, saved.lockVersion(), view.versionNo(), rows), author);
+        assertThat(withRow.checklist()).extracting(
+                com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRow::name).contains("Ocean topic");
+        assertThat(PromptVersionTestKit.CODEC.read(kit.byId(withRow.publicId()).orElseThrow().getContent()).toString())
+                .contains("Ocean topic (oceanTopic): Is it about the ocean?");
     }
 
     @Test

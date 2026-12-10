@@ -17,5 +17,7 @@ public record PromptVersionResponse(UUID publicId, String category, String key, 
                                     String rejectionReason, Instant createdAt, Instant submittedAt,
                                     Instant decidedAt, Instant activatedAt, long lockVersion, PromptTestInfo test,
                                     /** For a split prompt: the pipeline step that reads each section, by id. */
-                                    Map<String, String> sectionUsage) {
+                                    Map<String, String> sectionUsage,
+                                    /** The reviewer's criteria as name/question rows (empty for other prompts). */
+                                    List<PromptChecklistRow> checklist) {
 }

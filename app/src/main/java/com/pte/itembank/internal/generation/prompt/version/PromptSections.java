@@ -79,8 +79,11 @@ public final class PromptSections {
         if (!split(kind, promptKey)) {
             return content;
         }
+        // The reviewer checklist is exchanged as name/question rows (ChecklistRows), never as its keyed lines.
         return new PromptContent(content.title(), content.intro(), content.sections().stream()
-                .filter(section -> isExpert(kind, promptKey, section)).toList());
+                .filter(section -> isExpert(kind, promptKey, section))
+                .filter(section -> kind != AiPromptKind.REVIEWER || !ChecklistRows.SECTION_ID.equals(section.id()))
+                .toList());
     }
 
     /** The pipeline step that reads this prompt's expert sections. */

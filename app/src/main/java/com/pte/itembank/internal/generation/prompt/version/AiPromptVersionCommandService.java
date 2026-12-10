@@ -67,8 +67,11 @@ public class AiPromptVersionCommandService {
             requireCurrentBase(open, live, request);
         }
         // The editor saw only the expert sections: put them back into the stored prompt before any check.
-        PromptContent requested = PromptSectionMerge.merge(kind, promptKey,
-                codec.read((open != null ? open : live).getContent()), request.content());
+        PromptContent base = codec.read((open != null ? open : live).getContent());
+        PromptContent edited = kind == AiPromptKind.REVIEWER && PromptSections.split(kind, promptKey)
+                ? ChecklistRows.applyRows(request.content(), base, ChecklistRows.requested(request, base))
+                : request.content();
+        PromptContent requested = PromptSectionMerge.merge(kind, promptKey, base, edited);
         PromptContent clean = validator.validated(kind, promptKey, requested);
         List<String> locked = PromptLocks.problems(kind, promptKey, codec.read(live.getContent()), clean);
         if (!locked.isEmpty()) {

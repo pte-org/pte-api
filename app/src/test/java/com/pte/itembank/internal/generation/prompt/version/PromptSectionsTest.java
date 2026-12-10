@@ -55,6 +55,9 @@ class PromptSectionsTest {
         for (AiPromptVersion version : PromptTestRegistry.seededVersions()) {
             PromptContent stored = PromptTestRegistry.codec().read(version.getContent());
             PromptContent view = PromptSections.expertView(version.getKind(), version.getPromptKey(), stored);
+            if (version.getKind() == AiPromptKind.REVIEWER) {
+                view = ChecklistRows.applyRows(view, stored, ChecklistRows.rows(stored));
+            }
 
             assertThat(PromptSectionMerge.merge(version.getKind(), version.getPromptKey(), stored, view))
                     .as("%s %s", version.getKind(), version.getPromptKey()).isEqualTo(stored);

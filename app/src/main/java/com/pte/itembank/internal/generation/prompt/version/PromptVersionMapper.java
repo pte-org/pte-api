@@ -8,7 +8,9 @@ import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptTestInfo;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionResponse;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionSummary;
+import com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRow;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -37,7 +39,7 @@ class PromptVersionMapper {
                 version.getAuthorUserPublicId(), names.nameOf(version.getApproverUserPublicId()),
                 version.getRejectionReason(), version.getCreatedAt(), version.getSubmittedAt(),
                 version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(), testInfo(version),
-                usage(version.getKind(), version.getPromptKey(), content));
+                usage(version.getKind(), version.getPromptKey(), content), checklist(version));
     }
 
     PromptVersionSummary toSummary(AiPromptVersion version) {
@@ -47,11 +49,19 @@ class PromptVersionMapper {
                 version.hasPassingTest());
     }
 
+    private List<PromptChecklistRow> checklist(AiPromptVersion version) {
+        return version.getKind() == AiPromptKind.REVIEWER && PromptSections.split(version.getKind(), version.getPromptKey())
+                ? ChecklistRows.rows(codec.read(version.getContent())) : List.of();
+    }
+
     private static Map<String, String> usage(AiPromptKind kind, String promptKey, PromptContent content) {
         if (!PromptSections.split(kind, promptKey)) {
             return Map.of();
         }
         Map<String, String> usage = new LinkedHashMap<>();
+        if (kind == AiPromptKind.REVIEWER) {
+            usage.put(ChecklistRows.SECTION_ID, PromptSections.USAGE_REVIEW);
+        }
         content.sections().forEach(section -> usage.put(section.id(), PromptSections.usage(kind, section.id())));
         return usage;
     }
