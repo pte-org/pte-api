@@ -26,9 +26,7 @@ public final class MediaConstants {
 
     public static final String AUDIO_MPEG = "audio/mpeg";
     public static final String AUDIO_WAV = "audio/wav";
-    public static final String AUDIO_WEBM = "audio/webm";
     public static final String IMAGE_PNG = "image/png";
-    public static final String IMAGE_JPEG = "image/jpeg";
 
     /** A practice recording younger than this is left alone: its answer may still be on the way. */
     public static final Duration ORPHAN_AUDIO_GRACE = Duration.ofHours(24);

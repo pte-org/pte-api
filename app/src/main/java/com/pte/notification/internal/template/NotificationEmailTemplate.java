@@ -2,14 +2,12 @@ package com.pte.notification.internal.template;
 
 import com.pte.notification.internal.constant.NotificationConstants;
 
-import java.util.List;
 
 import static com.pte.notification.internal.template.EmailLayout.BODY;
 import static com.pte.notification.internal.template.EmailLayout.MUTED;
 import static com.pte.notification.internal.template.EmailLayout.escape;
 import static com.pte.notification.internal.template.EmailLayout.fields;
 import static com.pte.notification.internal.template.EmailLayout.heading;
-import static com.pte.notification.internal.template.EmailLayout.lines;
 import static com.pte.notification.internal.template.EmailLayout.page;
 import static com.pte.notification.internal.template.EmailLayout.paragraph;
 import static com.pte.notification.internal.template.EmailLayout.scores;
