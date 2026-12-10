@@ -3,7 +3,6 @@ package com.pte.scoring.internal.service.examiner.trait;
 import com.pte.attempt.AttemptService;
 import com.pte.scoring.domain.AiEvaluation;
 import com.pte.scoring.domain.GradingAssignment;
-import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.exception.examiner.StaleReviewVersionException;
 import com.pte.scoring.internal.service.examiner.ExaminerReviewVersionService;
 import com.pte.scoring.internal.service.grading.SessionGradingGateway;
