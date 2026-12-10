@@ -5,7 +5,6 @@ import com.pte.billing.internal.dto.response.ApplicationAnswerResponse;
 import com.pte.billing.internal.dto.response.TenantApplicationResponse;
 import com.pte.tenancy.domain.Organization;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 

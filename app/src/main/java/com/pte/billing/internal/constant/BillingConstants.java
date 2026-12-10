@@ -41,7 +41,6 @@ public final class BillingConstants {
     public static final String AUDIT_TENANT_DIRECT_ONBOARD = "TENANT_DIRECT_ONBOARD";
     public static final String AUDIT_APPLICATION_APPROVED_SUMMARY = "Approved tenant application";
     public static final String AUDIT_APPLICATION_REJECTED_SUMMARY = "Rejected tenant application";
-    public static final String AUDIT_TENANT_LIFECYCLE = "TENANT_LIFECYCLE";
     public static final String AUDIT_PLAN_TRANSITION = "PLAN_TRANSITION";
     public static final String PLAN_CREATED_SUMMARY = "Created plan draft";
     public static final String PLAN_UPDATED_SUMMARY = "Updated plan";
@@ -163,7 +162,6 @@ public final class BillingConstants {
     public static final String PAYOS_PAYMENT_SUCCESS_CODE = "00";
     public static final String PAYOS_CURRENCY = "VND";
     public static final String PAYOS_EXPIRATION_CANCELLATION_REASON = "Payment link expired";
-    public static final int DEFAULT_LICENSE_CODE_REDEEM_RATE_PER_SECOND = 5;
     public static final int MAX_STUDENT_COUNT = 2_000;
 
     public static final String FREE_STUDENT_LIMIT_SETTING_KEY = "free_student_limit";
@@ -187,7 +185,6 @@ public final class BillingConstants {
     public static final String AI_CHAT_ENABLED_SETTING_KEY = "ai_chat_enabled";
     public static final String PRACTICE_SCORING_RATE_LIMIT_SETTING_KEY = "practice_scoring_rate_limit_per_minute";
     public static final String CHAT_DAILY_LIMIT_SETTING_KEY = "chat_daily_limit";
-    public static final String AI_PICTURE_GENERATION_ENABLED_SETTING_KEY = "ai_picture_generation_enabled";
     public static final String PRACTICE_SCORING_MAX_RETRIES_SETTING_KEY = "practice_scoring_max_retries";
     /** Deployment flags that must also be on: provider keys and models are configured there, not in settings. */
     public static final String QUESTION_GENERATION_ENV_FLAG = "itembank.generation.enabled";
@@ -253,7 +250,6 @@ public final class BillingConstants {
     public static final String SETTING_KEY_MAX = "Setting key must be at most 100 characters";
     public static final String SETTING_VALUE_REQUIRED = "Setting value is required";
     public static final String SETTING_VALUE_MAX = "Setting value must be at most 255 characters";
-    public static final String SETTING_DESCRIPTION_MAX = "Setting description must be at most 255 characters";
     public static final String PASSWORD_REQUIRED = "Password is required";
 
     public static final String PROVINCE_REQUIRED = "Province or city is required";
