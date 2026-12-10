@@ -16,7 +16,6 @@ public final class SharedConstants {
     public static final String UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE";
     public static final String AUDIT_AUTHORIZATION_DENIED = "AUTHORIZATION_DENIED";
     public static final String NO_AUTHENTICATED_PRINCIPAL = "No authenticated principal";
-    public static final String NO_AUTHENTICATED_STOMP_PRINCIPAL = "No authenticated STOMP principal";
 
     private SharedConstants() {
     }
