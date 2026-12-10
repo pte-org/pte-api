@@ -62,14 +62,20 @@ public class AiPromptVersionCommandService {
         List<AiPromptVersion> all = versions.findByKindAndPromptKeyOrderByVersionNoDesc(kind, promptKey);
         AiPromptVersion live = all.stream().filter(version -> version.getStatus() == AiPromptStatus.ACTIVE).findFirst()
                 .orElseThrow(GenerationPromptNotFoundException::new);
-        PromptContent clean = validator.validated(kind, promptKey, request.content());
+        AiPromptVersion open = PromptProposals.openProposal(all, live).orElse(null);
+        if (PromptSections.split(kind, promptKey)) {
+            requireCurrentBase(open, live, request);
+        }
+        // The editor saw only the expert sections: put them back into the stored prompt before any check.
+        PromptContent requested = PromptSectionMerge.merge(kind, promptKey,
+                codec.read((open != null ? open : live).getContent()), request.content());
+        PromptContent clean = validator.validated(kind, promptKey, requested);
         List<String> locked = PromptLocks.problems(kind, promptKey, codec.read(live.getContent()), clean);
         if (!locked.isEmpty()) {
             throw new AiPromptException(HttpStatus.BAD_REQUEST, PromptVersionConstants.CONTENT_INVALID,
                     String.join(" ", locked));
         }
         String hash = codec.hash(clean);
-        AiPromptVersion open = PromptProposals.openProposal(all, live).orElse(null);
         if (open == null) {
             if (hash.equals(live.getContentHash())) {
                 throw new AiPromptException(HttpStatus.BAD_REQUEST, PromptVersionConstants.NO_CHANGE,
@@ -86,6 +92,19 @@ public class AiPromptVersionCommandService {
         }
         open.replaceContent(codec.write(clean), hash, caller.userId());
         return mapper.toResponse(saveOrConflict(open));
+    }
+
+    /**
+     * A split prompt is merged into what is stored, so a save must say which state it was made on: the lock of the
+     * open proposal, or the version in use it started from.
+     */
+    private static void requireCurrentBase(AiPromptVersion open, AiPromptVersion live, PromptProposalRequest request) {
+        boolean current = open != null
+                ? request.expectedLockVersion() != null
+                : request.baseVersionNo() != null && request.baseVersionNo() == live.getVersionNo();
+        if (!current) {
+            throw conflict(PromptVersionConstants.CONCURRENT_CHANGE, PromptVersionConstants.BASE_CHANGED_MESSAGE);
+        }
     }
 
     /** One step of the approval flow; each action checks who may take it and which status it needs. */

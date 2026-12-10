@@ -8,6 +8,8 @@ import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptTestInfo;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionResponse;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionSummary;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /** Turns a stored version into what the API returns. */
@@ -23,7 +25,9 @@ class PromptVersionMapper {
     }
 
     PromptVersionResponse toResponse(AiPromptVersion version) {
-        PromptContent content = codec.read(version.getContent());
+        // A split prompt shows only what an editor may change; the system sections never leave the server.
+        PromptContent content = PromptSections.expertView(version.getKind(), version.getPromptKey(),
+                codec.read(version.getContent()));
         boolean titled = version.getKind() == AiPromptKind.GENERATOR || version.getKind() == AiPromptKind.SHARED;
         String assembled = titled ? PromptTextAssembler.assemble(content)
                 : PromptTextAssembler.assembleWithoutTitle(content);
@@ -32,7 +36,8 @@ class PromptVersionMapper {
                 PromptTextAssembler.placeholdersOf(assembled), names.nameOf(version.getAuthorUserPublicId()),
                 version.getAuthorUserPublicId(), names.nameOf(version.getApproverUserPublicId()),
                 version.getRejectionReason(), version.getCreatedAt(), version.getSubmittedAt(),
-                version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(), testInfo(version));
+                version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(), testInfo(version),
+                usage(version.getKind(), version.getPromptKey(), content));
     }
 
     PromptVersionSummary toSummary(AiPromptVersion version) {
@@ -40,6 +45,15 @@ class PromptVersionMapper {
                 names.nameOf(version.getAuthorUserPublicId()), names.nameOf(version.getApproverUserPublicId()),
                 version.getCreatedAt(), version.getSubmittedAt(), version.getActivatedAt(),
                 version.hasPassingTest());
+    }
+
+    private static Map<String, String> usage(AiPromptKind kind, String promptKey, PromptContent content) {
+        if (!PromptSections.split(kind, promptKey)) {
+            return Map.of();
+        }
+        Map<String, String> usage = new LinkedHashMap<>();
+        content.sections().forEach(section -> usage.put(section.id(), PromptSections.usage(kind, section.id())));
+        return usage;
     }
 
     private PromptTestInfo testInfo(AiPromptVersion version) {

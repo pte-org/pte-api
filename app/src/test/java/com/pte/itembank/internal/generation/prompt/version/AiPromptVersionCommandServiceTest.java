@@ -71,7 +71,7 @@ class AiPromptVersionCommandServiceTest {
         PromptVersionResponse live = kit.mapper.toResponse(kit.live(AiPromptKind.GENERATOR, KEY));
 
         assertThatThrownBy(() -> kit.commands.saveProposal(CATEGORY, KEY,
-                new PromptProposalRequest(live.content(), null), staff())).isInstanceOfSatisfying(
+                new PromptProposalRequest(live.content(), null, live.versionNo()), staff())).isInstanceOfSatisfying(
                 AiPromptException.class, failure ->
                         assertThat(failure.getCode()).isEqualTo(PromptVersionConstants.NO_CHANGE));
     }
@@ -84,7 +84,8 @@ class AiPromptVersionCommandServiceTest {
         assertThat(row(proposal).hasPassingTest()).isTrue();
 
         PromptVersionResponse saved = kit.commands.saveProposal(CATEGORY, KEY,
-                new PromptProposalRequest(kit.changed(AiPromptKind.GENERATOR, KEY, "Changed again."), null), author);
+                new PromptProposalRequest(kit.changed(AiPromptKind.GENERATOR, KEY, "Changed again."),
+                        row(proposal).getLockVersion()), author);
 
         assertThat(saved.test().current()).isFalse();
         assertThat(row(saved).hasPassingTest()).isFalse();

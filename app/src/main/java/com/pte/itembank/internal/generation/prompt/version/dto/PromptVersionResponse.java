@@ -4,6 +4,7 @@ import com.pte.itembank.internal.generation.prompt.PromptContent;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -14,5 +15,7 @@ public record PromptVersionResponse(UUID publicId, String category, String key, 
                                     PromptContent content, String assembledText, List<String> placeholders,
                                     String authorName, UUID authorUserPublicId, String approverName,
                                     String rejectionReason, Instant createdAt, Instant submittedAt,
-                                    Instant decidedAt, Instant activatedAt, long lockVersion, PromptTestInfo test) {
+                                    Instant decidedAt, Instant activatedAt, long lockVersion, PromptTestInfo test,
+                                    /** For a split prompt: the pipeline step that reads each section, by id. */
+                                    Map<String, String> sectionUsage) {
 }
