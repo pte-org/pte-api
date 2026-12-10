@@ -223,7 +223,4 @@ public class ExamAttempt extends BaseEntity {
         domainEvents.clear();
     }
 
-    public boolean isInProgress() {
-        return status == AttemptStatus.IN_PROGRESS;
-    }
 }
