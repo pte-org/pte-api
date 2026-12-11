@@ -1,17 +1,12 @@
 package com.pte.chat.internal.constant;
 
 import java.time.ZoneId;
-import java.util.UUID;
 
 /** Names and fixed values shared across the chat module. */
 public final class ChatConstants {
 
     public static final String PROPERTY_PREFIX = "chat.ai";
     public static final String PROPERTY_ENABLED = PROPERTY_PREFIX + ".enabled";
-
-    /** Quota days roll over at 00:00 in this zone; the server picks the day, never the client. */
-    /** Replaces student and session ids when the retention job anonymises a row; no real id is all zeros. */
-    public static final UUID NIL_UUID = new UUID(0L, 0L);
 
     /** What an email address or phone number in a question is replaced with before it is stored or sent. */
     public static final String MASK_EMAIL = "[email]";

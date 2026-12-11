@@ -1,10 +1,7 @@
 package com.pte.itembank.internal.generation;
 
 import com.pte.itembank.domain.Question;
-import com.pte.itembank.domain.enums.CefrLevel;
-import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.domain.enums.QuestionPool;
-import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.dto.SubmitGenerationJobRequest;
 import com.pte.itembank.internal.generation.job.QuestionGenerationJobService;
 import com.pte.itembank.internal.repository.QuestionRepository;
@@ -19,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**

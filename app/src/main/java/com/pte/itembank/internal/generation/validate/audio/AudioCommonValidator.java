@@ -1,6 +1,5 @@
 package com.pte.itembank.internal.generation.validate.audio;
 
-import com.pte.itembank.internal.generation.validate.DraftRuleValidator;
 import com.pte.itembank.internal.generation.validate.ValidationIssue;
 
 import java.util.ArrayList;

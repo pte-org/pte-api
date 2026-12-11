@@ -76,10 +76,6 @@ public final class TaskTypeCodeCompatibility {
         }
     }
 
-    public static boolean isLegacyAlias(String rawCode) {
-        return LEGACY_TO_CANONICAL.containsKey(normalize(rawCode));
-    }
-
     private static String normalize(String rawCode) {
         if (rawCode == null || rawCode.isBlank()) {
             throw new InvalidQuestionTypeException();

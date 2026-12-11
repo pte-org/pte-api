@@ -139,8 +139,6 @@ public final class SessionConstants {
             "Choose an active exam template before saving the draft.";
     public static final String EXAM_GENERATION_KEY_REQUIRED =
             "A generation request key is required. Please try again.";
-    public static final String EXAM_OFFICIAL_UNIQUE_FORM_REQUIRED =
-            "Official and mock exams must use a separate form for each student.";
     public static final String EXAM_SERIES_REQUIRED =
             "Add an exam series before applying a student reuse policy.";
     public static final String PREFLIGHT_TEMPLATE_POOL_INSUFFICIENT = "TEMPLATE_POOL_INSUFFICIENT";
@@ -157,7 +155,6 @@ public final class SessionConstants {
     public static final String EVENT_EXAM_AUDIENCE_SOURCE_ADDED = "ExamAudienceSourceAdded";
     public static final String EVENT_EXAM_AUDIENCE_SOURCE_REMOVED = "ExamAudienceSourceRemoved";
     public static final String EVENT_EXAM_GENERATED = "ExamGenerated";
-    public static final String EVENT_EXAM_GENERATION_CANCELLED = "ExamGenerationCancelled";
     public static final String EVENT_EXAM_PUBLISHED = "ExamPublished";
     public static final String EVENT_EXAM_CANCELLED = "ExamCancelled";
     public static final String EVENT_EXAM_OPENED = "ExamOpened";
@@ -232,7 +229,6 @@ public final class SessionConstants {
             "Enrollment count %d exceeds subscription cap %d";
     public static final String SESSION_TIME_CONFLICT_DETAIL =
             "Session time conflicts with existing session %s";
-    public static final String BILLING_SERVICE_REQUIRED = "BillingService is required for session creation";
     public static final String PUBLISHED_EXAM_OPTIONS_READ_FAILED = "Published exam options could not be read";
 
     private SessionConstants() {

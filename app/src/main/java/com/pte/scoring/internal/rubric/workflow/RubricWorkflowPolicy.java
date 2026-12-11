@@ -1,7 +1,6 @@
 package com.pte.scoring.internal.rubric.workflow;
 
 import com.pte.scoring.domain.ScoringRubricVersion;
-import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.shared.security.CurrentUser;

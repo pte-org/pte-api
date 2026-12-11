@@ -2,7 +2,6 @@ package com.pte.itembank.internal.repository;
 
 import com.pte.itembank.domain.QuestionType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
@@ -30,12 +29,6 @@ public interface QuestionTypeRepository extends JpaRepository<QuestionType, Long
     /** Includes retired/soft-deleted rows: exams already published with such a type still render it. */
     List<QuestionType> findAllByTaskTypeKeyIn(Collection<String> taskTypeKeys);
 
-    boolean existsByTaskTypeKey(String taskTypeKey);
-
-    boolean existsByNormalizedDisplayName(String normalizedDisplayName);
-
     Optional<QuestionType> findByPublicIdAndDeletedFalse(UUID publicId);
 
-    @Query("SELECT COALESCE(MAX(q.displayOrder), 0) FROM QuestionType q WHERE q.deleted = false")
-    int findMaxDisplayOrder();
 }

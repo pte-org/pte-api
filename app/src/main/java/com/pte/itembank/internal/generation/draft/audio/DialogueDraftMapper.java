@@ -6,7 +6,6 @@ import com.pte.itembank.dto.request.CreateQuestionRequest;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
 import org.springframework.stereotype.Component;
 
-import java.util.stream.Collectors;
 
 /**
  * Maps dialogue-based ItemDraft types to CreateQuestionRequest.

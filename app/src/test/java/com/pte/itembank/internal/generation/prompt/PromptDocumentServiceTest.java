@@ -5,7 +5,6 @@ import com.pte.itembank.PromptDocument;
 import com.pte.itembank.ScoringPromptSource;
 import com.pte.itembank.internal.generation.dto.PromptCatalogResponse;
 import com.pte.itembank.internal.generation.exception.GenerationPromptNotFoundException;
-import com.pte.itembank.internal.generation.review.ReviewPromptBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

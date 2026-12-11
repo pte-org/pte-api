@@ -197,11 +197,6 @@ public class SessionService {
         return proctorMonitoring.getAssignedSessions(proctorPublicId, tenantId, scope, timezone, sort, page, size);
     }
 
-    /** Total count of active student enrollments for an exam session. */
-    public long countMonitoringEnrollments(UUID sessionPublicId, UUID tenantId) {
-        return proctorMonitoring.countEnrollments(sessionPublicId, tenantId);
-    }
-
     /** Checks whether a student is actively enrolled in an exam session. */
     public boolean isStudentEnrolledInSession(UUID sessionPublicId, UUID studentPublicId, UUID tenantId) {
         return proctorMonitoring.isStudentEnrolled(sessionPublicId, studentPublicId, tenantId);

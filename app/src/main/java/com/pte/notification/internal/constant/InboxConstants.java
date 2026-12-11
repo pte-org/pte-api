@@ -15,7 +15,6 @@ public final class InboxConstants {
     public static final String LEASE_EXHAUSTED = "INBOX_DELIVERY_LEASE_EXHAUSTED";
     public static final String CLAIM_LOST = "INBOX_DELIVERY_CLAIM_LOST";
     public static final String CLAIM_LOST_MESSAGE = "This notification delivery is no longer owned by the worker.";
-    public static final String ROLE_REQUIRED = "INBOX_ROLE_REQUIRED";
     public static final String ROLE_REQUIRED_MESSAGE = "An admin or host role is required to access the inbox.";
     public static final String PLATFORM_OPERATION_REQUIRED_MESSAGE =
             "A platform administrator or platform manager role is required for this operation.";
@@ -94,7 +93,6 @@ public final class InboxConstants {
     public static final int APPLICATION_NAME_LIMIT = 256;
     public static final int DEFAULT_PAGE = 0;
     public static final int DEFAULT_PAGE_SIZE = 20;
-    public static final int RECENT_PAGE_SIZE = 5;
     public static final int MAX_PAGE_SIZE = 100;
     public static final long SNAPSHOT_TTL_SECONDS = 900;
     public static final int SNAPSHOT_CLEANUP_BATCH_LIMIT = 200;

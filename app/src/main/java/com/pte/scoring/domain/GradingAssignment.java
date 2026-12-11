@@ -129,7 +129,4 @@ public class GradingAssignment extends BaseEntity {
         }
     }
 
-    public void incrementVersion() {
-        this.workVersion++;
-    }
 }

@@ -22,7 +22,4 @@ public record PracticeMockTestResponse(
             Integer estimatedOverall) {
     }
 
-    public PracticeMockTestResponse withoutAttempt() {
-        return new PracticeMockTestResponse(publicId, title, sequenceNo, itemCount, estimatedMinutes, null);
-    }
 }
