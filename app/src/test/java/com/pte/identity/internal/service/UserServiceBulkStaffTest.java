@@ -7,7 +7,7 @@ import com.pte.identity.internal.dto.request.user.BulkCreateStaffRequest;
 import com.pte.identity.internal.dto.request.user.BulkCreateStaffRow;
 import com.pte.identity.internal.dto.response.BulkCreateUsersResponse;
 import com.pte.identity.internal.dto.response.RosterRowError;
-import com.pte.identity.internal.exception.RosterValidationException;
+import com.pte.identity.internal.exception.student.RosterValidationException;
 import com.pte.identity.internal.repository.UserRepository;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
