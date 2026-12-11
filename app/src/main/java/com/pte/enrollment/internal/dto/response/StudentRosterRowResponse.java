@@ -17,5 +17,8 @@ public record StudentRosterRowResponse(
         UUID classPublicId,
         String className,
         String username,
-        boolean mustChangePassword) {
+        boolean mustChangePassword,
+        boolean hasPhoto,
+        String photoThumbnailUrl,
+        String photoUrl) {
 }

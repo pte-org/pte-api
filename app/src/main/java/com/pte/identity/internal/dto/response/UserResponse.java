@@ -20,5 +20,6 @@ public record UserResponse(
         String organizationType,
         String organizationName,
         boolean mustChangePassword,
-        boolean archived) {
+        boolean archived,
+        boolean hasPhoto) {
 }

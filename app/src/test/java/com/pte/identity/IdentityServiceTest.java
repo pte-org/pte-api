@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -136,6 +137,37 @@ class IdentityServiceTest {
         assertThatThrownBy(() -> service.requireActiveStudentsInTenant(
                 List.of(activeStudentId, suspendedStudentId), tenantId))
                 .isInstanceOf(IdentityService.IdentityNotEligibleException.class);
+    }
+
+    @Test
+    void findStudentPublicIdsWithPhoto_returnsOnlyActiveStudentsThatHaveAPhoto() {
+        UUID tenantId = UUID.randomUUID();
+        UUID withPhotoId = UUID.randomUUID();
+        UUID withoutPhotoId = UUID.randomUUID();
+        UUID suspendedId = UUID.randomUUID();
+        UUID examinerId = UUID.randomUUID();
+        User withPhoto = account(withPhotoId, tenantId, Role.STUDENT);
+        withPhoto.setPhotoMediaPublicId(UUID.randomUUID());
+        User withoutPhoto = account(withoutPhotoId, tenantId, Role.STUDENT);
+        User suspended = account(suspendedId, tenantId, Role.STUDENT);
+        suspended.setPhotoMediaPublicId(UUID.randomUUID());
+        suspended.suspend();
+        User examiner = account(examinerId, tenantId, Role.EXAMINER);
+        examiner.setPhotoMediaPublicId(UUID.randomUUID());
+        List<UUID> asked = List.of(withPhotoId, withoutPhotoId, suspendedId, examinerId);
+        when(userRepository.findActiveByUsersAndOrganization(asked, tenantId))
+                .thenReturn(List.of(withPhoto, withoutPhoto, suspended, examiner));
+
+        assertThat(service.findStudentPublicIdsWithPhoto(tenantId, asked)).containsExactly(withPhotoId);
+    }
+
+    @Test
+    void findStudentPublicIdsWithPhoto_emptyInputNeverQueries() {
+        UUID tenantId = UUID.randomUUID();
+
+        assertThat(service.findStudentPublicIdsWithPhoto(tenantId, List.of())).isEmpty();
+        assertThat(service.findStudentPublicIdsWithPhoto(tenantId, null)).isEmpty();
+        verify(userRepository, org.mockito.Mockito.never()).findActiveByUsersAndOrganization(any(), any());
     }
 
     @Test

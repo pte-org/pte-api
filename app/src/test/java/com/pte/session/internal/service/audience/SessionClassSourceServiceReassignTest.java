@@ -101,6 +101,23 @@ class SessionClassSourceServiceReassignTest {
         verify(sourceRepository, never()).save(any());
     }
 
+    /** The class path enrolls through {@code bulkEnroll}, which refuses photo-less students; no source is recorded. */
+    @Test
+    void assigningAClassWithAPhotolessStudentFailsAndRecordsNoSource() {
+        scheduledSession();
+        when(enrollmentModuleService.findActiveStudentPublicIds(tenantId, classPublicId))
+                .thenReturn(List.of(UUID.randomUUID()));
+        when(sourceRepository.findBySessionIdAndSourceTypeAndSourcePublicId(1L, AudienceSourceType.CLASS,
+                classPublicId)).thenReturn(Optional.empty());
+        when(enrollmentService.bulkEnroll(any(), any(), any()))
+                .thenThrow(new com.pte.session.internal.exception.enrollment.StudentPhotoMissingException());
+
+        assertThatThrownBy(() -> service.assign(sessionPublicId, classPublicId, hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.enrollment.StudentPhotoMissingException.class);
+
+        verify(sourceRepository, never()).save(any());
+    }
+
     @Test
     void theFirstAssignmentOnAScheduledExamStillEnrollsTheClass() {
         scheduledSession();
