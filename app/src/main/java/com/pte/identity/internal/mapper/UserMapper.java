@@ -30,6 +30,7 @@ public final class UserMapper {
                 organizationType,
                 organizationName,
                 user.isMustChangePassword(),
-                user.isDeleted());
+                user.isDeleted(),
+                user.getPhotoMediaPublicId() != null);
     }
 }

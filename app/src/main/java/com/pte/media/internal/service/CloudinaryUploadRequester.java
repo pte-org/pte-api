@@ -15,10 +15,13 @@ import com.pte.shared.security.SecurityPolicy;
 import com.pte.shared.security.SecurityRoles;
 
 import java.time.Clock;
+import java.util.Set;
 import java.util.UUID;
 
 /** Authorizes a direct upload, reserves its media row and returns the signed Cloudinary upload parameters. */
 class CloudinaryUploadRequester {
+
+    private static final Set<String> STUDENT_PHOTO_TYPES = Set.of(MediaConstants.IMAGE_JPEG, MediaConstants.IMAGE_PNG);
 
     private final MediaAssetRepository repository;
     private final CloudinaryRequestSigner signer;
@@ -41,6 +44,9 @@ class CloudinaryUploadRequester {
     }
 
     CloudinaryUploadResponse requestUpload(CloudinaryUploadRequest request, CurrentUser caller) {
+        if (MediaConstants.STUDENT_PHOTO.equals(request.assetKind())) {
+            return requestStudentPhotoUpload(request, caller);
+        }
         boolean authoringMedia = isAuthoringAssetKind(request.assetKind());
         boolean studentResponse = MediaConstants.STUDENT_RESPONSE_AUDIO.equals(request.assetKind());
         if (authoringMedia && !isPlatformAuthor(caller)) {
@@ -102,6 +108,47 @@ class CloudinaryUploadRequester {
         return new CloudinaryUploadResponse(media.getPublicId(), cloudinaryPublicId, uploadUrl, signer.apiKey(),
                 String.valueOf(timestamp),
                 signature, folder, resourceType, signatureTtlSeconds);
+    }
+
+    /**
+     * A host uploads one reference photo of a student. Only JPEG and PNG up to 5 MB are allowed, and the signature
+     * carries {@code allowed_formats} so Cloudinary itself refuses anything else even if the client lies about the type.
+     */
+    private CloudinaryUploadResponse requestStudentPhotoUpload(CloudinaryUploadRequest request, CurrentUser caller) {
+        if (caller == null || caller.tenantId() == null || !caller.hasRole(SecurityRoles.HOST_ADMIN)) {
+            accessGuard.deny(caller, MediaConstants.HOST_REQUIRED_FOR_STUDENT_PHOTO);
+        }
+        if (!STUDENT_PHOTO_TYPES.contains(request.contentType())
+                || request.sizeBytes() == null
+                || request.sizeBytes() <= 0
+                || request.sizeBytes() > MediaConstants.MAX_STUDENT_PHOTO_BYTES) {
+            throw new UnsupportedContentTypeException();
+        }
+        long timestamp = clock.instant().getEpochSecond();
+        UUID mediaPublicId = UUID.randomUUID();
+        String folder = folders.studentPhotos();
+        String cloudinaryPublicId = folder + "/" + mediaPublicId;
+        // Cloudinary signs the parameters in alphabetical order.
+        String signature = signer.sign("allowed_formats=" + MediaConstants.STUDENT_PHOTO_ALLOWED_FORMATS
+                + "&folder=" + folder + "&public_id=" + mediaPublicId + "&timestamp=" + timestamp);
+
+        MediaAsset media = new MediaAsset();
+        media.setPublicId(mediaPublicId);
+        media.setTenantId(caller.tenantId());
+        media.setOwnerPublicId(caller.userId());
+        media.setContentType(request.contentType());
+        media.setStorageKey(cloudinaryPublicId);
+        media.setCloudinaryPublicId(cloudinaryPublicId);
+        media.setCloudinaryResourceType("image");
+        media.setCloudinaryDeliveryType(CloudinaryDeliveryType.UPLOAD);
+        media.setSizeBytes(request.sizeBytes());
+        media.setPurpose(MediaConstants.STUDENT_PHOTO_PURPOSE);
+        repository.save(media);
+
+        return new CloudinaryUploadResponse(mediaPublicId, cloudinaryPublicId,
+                "https://api.cloudinary.com/v1_1/%s/image/upload".formatted(signer.cloudName()), signer.apiKey(),
+                String.valueOf(timestamp), signature, folder, "image", signatureTtlSeconds,
+                MediaConstants.STUDENT_PHOTO_ALLOWED_FORMATS);
     }
 
     private void validateContentType(String contentType, String assetKind) {

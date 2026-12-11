@@ -10,6 +10,7 @@ import com.pte.billing.BillingService;
 import com.pte.billing.SubscriptionView;
 import com.pte.session.domain.ExamRegistration;
 import com.pte.session.domain.ExamSession;
+import com.pte.session.domain.enums.AudienceDecisionReason;
 import com.pte.session.domain.enums.AudienceMemberStatus;
 import com.pte.session.domain.enums.GenerationJobStatus;
 import com.pte.session.domain.enums.SessionStatus;
@@ -224,6 +225,9 @@ public class ExamPublishService {
             issues.add(SessionConstants.PREFLIGHT_AUDIENCE_NO_ELIGIBLE);
         }
         if (audience.blockedCount() > 0) issues.add(SessionConstants.PREFLIGHT_AUDIENCE_CONFLICT_BLOCKED);
+        if (audience.members().stream().anyMatch(member -> member.reason() == AudienceDecisionReason.MISSING_PHOTO)) {
+            issues.add(SessionConstants.PREFLIGHT_AUDIENCE_MISSING_PHOTO);
+        }
         if (audience.eligibleCount() > 0 && everyEligibleStudentClashes(session, audience)) {
             issues.add(SessionConstants.PREFLIGHT_AUDIENCE_ALL_TIME_CONFLICT);
         }

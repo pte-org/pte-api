@@ -6,5 +6,7 @@ public enum AudienceDecisionReason {
     ALREADY_STARTED,
     SCHEDULE_OVERLAP,
     OUTSIDE_TENANT,
-    CAPACITY_EXCEEDED
+    CAPACITY_EXCEEDED,
+    /** The student has no reference photo, so a proctor could not check them in by eye. */
+    MISSING_PHOTO
 }

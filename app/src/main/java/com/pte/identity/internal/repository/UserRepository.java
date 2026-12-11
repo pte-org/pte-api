@@ -161,6 +161,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "where r = :role and u.deleted = false and u.organizationId is not null and u.status = :status")
     List<User> findActiveByRole(@Param("role") Role role, @Param("status") UserStatus status);
 
+    /** Of the given media ids, those some account (archived ones included) still uses as its reference photo. */
+    @Query("select u.photoMediaPublicId from User u where u.photoMediaPublicId in :mediaPublicIds")
+    List<UUID> findUsedPhotoMediaIds(@Param("mediaPublicIds") Collection<UUID> mediaPublicIds);
+
     @Query(value = "select u from User u "
             + "where u.organizationId = :organizationId and u.deleted = false "
             + "and exists (select 1 from u.roles r where r in :staffRoles and (:role is null or r = :role)) "

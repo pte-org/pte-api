@@ -4,7 +4,9 @@ import com.pte.attempt.AttemptService;
 import com.pte.attempt.domain.enums.AttemptStatus;
 import com.pte.attempt.dto.response.MonitoringAttemptView;
 import com.pte.identity.IdentityService;
+import com.pte.identity.StudentPhotoLookupService;
 import com.pte.identity.dto.response.StudentDisplayNameView;
+import com.pte.media.dto.response.StudentPhotoUrls;
 import com.pte.proctoring.internal.exception.AbsentAfterAttemptException;
 import com.pte.session.SessionService;
 import com.pte.session.dto.request.RecordAttendanceRequest;
@@ -30,14 +32,17 @@ public class AttendanceCoordinatorService {
     private final SessionService sessionService;
     private final AttemptService attemptService;
     private final IdentityService identityService;
+    private final StudentPhotoLookupService studentPhotoLookupService;
 
     public AttendanceCoordinatorService(
             SessionService sessionService,
             AttemptService attemptService,
-            IdentityService identityService) {
+            IdentityService identityService,
+            StudentPhotoLookupService studentPhotoLookupService) {
         this.sessionService = sessionService;
         this.attemptService = attemptService;
         this.identityService = identityService;
+        this.studentPhotoLookupService = studentPhotoLookupService;
     }
 
     public AttendancePageView getAttendanceRoster(
@@ -75,6 +80,15 @@ public class AttendanceCoordinatorService {
             nameMap = Collections.emptyMap();
         }
 
+        Map<UUID, StudentPhotoUrls> photoMap;
+        try {
+            photoMap = studentPhotoLookupService.findPhotoUrls(caller.tenantId(), studentIds);
+        } catch (Exception e) {
+            // A photo outage must not take the roster (and attendance marking) down; rows just show no photo.
+            photoMap = Collections.emptyMap();
+        }
+
+        Map<UUID, StudentPhotoUrls> finalPhotoMap = photoMap != null ? photoMap : Collections.emptyMap();
         Map<UUID, MonitoringAttemptView> finalAttemptMap = attemptMap != null ? attemptMap : Collections.emptyMap();
         Map<UUID, StudentDisplayNameView> finalNameMap = nameMap != null ? nameMap : Collections.emptyMap();
 
@@ -92,6 +106,7 @@ public class AttendanceCoordinatorService {
                 }
             }
 
+            StudentPhotoUrls photo = finalPhotoMap.get(row.studentPublicId());
             String displayName = row.displayName();
             String email = row.email();
             if ((displayName == null || displayName.isBlank()) && finalNameMap.containsKey(row.studentPublicId())) {
@@ -116,7 +131,9 @@ public class AttendanceCoordinatorService {
                     activityAt,
                     attempt != null ? attempt.attemptPublicId() : null,
                     row.identityStatus(),
-                    row.identityNote()
+                    row.identityNote(),
+                    photo != null ? photo.thumbnailUrl() : null,
+                    photo != null ? photo.url() : null
             );
         }).toList();
 
