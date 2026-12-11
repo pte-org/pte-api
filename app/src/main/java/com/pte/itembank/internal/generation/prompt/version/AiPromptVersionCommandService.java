@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.prompt.version;
 
+import com.pte.itembank.internal.generation.prompt.version.checklist.ChecklistRows;
+
 import com.pte.itembank.internal.generation.constant.PromptVersionConstants;
 import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.domain.AiPromptStatus;

@@ -1,4 +1,4 @@
-package com.pte.itembank.internal.generation.prompt.version;
+package com.pte.itembank.internal.generation.prompt.version.checklist;
 
 import com.pte.itembank.PromptDocument;
 import com.pte.itembank.PromptDocument.Block;
@@ -59,7 +59,7 @@ public final class ChecklistRows {
      * {@code edited} with its checklist section rebuilt from {@code rows}: an existing row keeps its key, a new one gets
      * a fresh key, a removed one is dropped; a built-in criterion must stay and lines in another form are kept.
      */
-    static PromptContent applyRows(PromptContent edited, PromptContent stored, List<PromptChecklistRow> rows) {
+    public static PromptContent applyRows(PromptContent edited, PromptContent stored, List<PromptChecklistRow> rows) {
         if (rows.size() > MAX_ROWS) {
             throw invalid(PromptVersionConstants.PROBLEM_CHECKLIST_TOO_MANY);
         }
@@ -108,7 +108,7 @@ public final class ChecklistRows {
      * The rows a save asks for: the ones it sent, or the stored ones when it sent none (an editor that saves only the
      * other sections must not lose the checklist). A request carrying the keyed lines itself keeps them.
      */
-    static List<PromptChecklistRow> requested(PromptProposalRequest request, PromptContent stored) {
+    public static List<PromptChecklistRow> requested(PromptProposalRequest request, PromptContent stored) {
         if (request.checklist() != null) {
             return request.checklist();
         }
@@ -116,13 +116,13 @@ public final class ChecklistRows {
     }
 
     /** The key a stored criterion is answered under, found from its row id; the row id itself when unknown. */
-    static String keyOf(PromptContent stored, String rowId) {
+    public static String keyOf(PromptContent stored, String rowId) {
         return lines(stored).stream().map(ChecklistRows::parse).flatMap(Optional::stream).map(Line::key)
                 .filter(key -> rowId(key).equals(rowId)).findFirst().orElse(rowId);
     }
 
     /** An opaque, stable handle for a stored criterion that does not reveal its key. */
-    static String rowId(String key) {
+    public static String rowId(String key) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
             return "row-" + HexFormat.of().formatHex(digest, 0, 6);

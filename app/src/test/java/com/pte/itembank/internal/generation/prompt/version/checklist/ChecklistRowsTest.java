@@ -1,4 +1,4 @@
-package com.pte.itembank.internal.generation.prompt.version;
+package com.pte.itembank.internal.generation.prompt.version.checklist;
 
 import com.pte.itembank.PromptDocument.Block;
 import com.pte.itembank.internal.generation.exception.AiPromptException;

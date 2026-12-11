@@ -1,4 +1,4 @@
-package com.pte.itembank.internal.generation.prompt.version;
+package com.pte.itembank.internal.generation.prompt.version.checklist;
 
 import java.text.Normalizer;
 import java.util.Locale;
@@ -7,22 +7,22 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Makes the key a new reviewer criterion is answered under, from the name an editor gave it. */
-final class ChecklistKeys {
+public final class ChecklistKeys {
 
-    static final int MAX_LENGTH = 40;
+    public static final int MAX_LENGTH = 40;
     private static final String FALLBACK = "criterion";
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]+");
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern VALID = Pattern.compile("^[a-z][a-zA-Z0-9]{0,39}$");
     /** Field names of the reviewer's reply: a criterion named like one would be read as that field. */
-    static final Set<String> RESERVED = Set.of("checks", "verdict", "fixSuggestion", "requirements", "applicable", "ok",
+    public static final Set<String> RESERVED = Set.of("checks", "verdict", "fixSuggestion", "requirements", "applicable", "ok",
             "note", "estimated");
 
     private ChecklistKeys() {
     }
 
     /** A camelCase key from the name, unique among {@code taken}; accents removed, never a reserved word. */
-    static String newKey(String name, Set<String> taken) {
+    public static String newKey(String name, Set<String> taken) {
         String base = camelCase(name);
         if (!VALID.matcher(base).matches()) {
             base = FALLBACK;
