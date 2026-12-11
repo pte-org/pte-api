@@ -26,6 +26,7 @@ public final class SessionConstants {
 
     public static final String SESSION_NOT_FOUND = "SESSION_NOT_FOUND";
     public static final String ALREADY_ENROLLED = "ALREADY_ENROLLED";
+    public static final String MISSING_PHOTO = "MISSING_PHOTO";
     public static final String ALREADY_ASSIGNED = "ALREADY_ASSIGNED";
     public static final String ENROLLMENT_NOT_FOUND = "ENROLLMENT_NOT_FOUND";
     public static final String PROCTOR_ASSIGNMENT_NOT_FOUND = "PROCTOR_ASSIGNMENT_NOT_FOUND";
@@ -144,6 +145,7 @@ public final class SessionConstants {
     public static final String PREFLIGHT_AUDIENCE_EMPTY = "AUDIENCE_EMPTY";
     public static final String PREFLIGHT_AUDIENCE_NO_ELIGIBLE = "AUDIENCE_NO_ELIGIBLE";
     public static final String PREFLIGHT_AUDIENCE_CONFLICT_BLOCKED = "AUDIENCE_CONFLICT_BLOCKED";
+    public static final String PREFLIGHT_AUDIENCE_MISSING_PHOTO = "AUDIENCE_MISSING_PHOTO";
     /** Every eligible student already sits another exam at this time, so publishing would leave nobody enrolled. */
     public static final String PREFLIGHT_AUDIENCE_ALL_TIME_CONFLICT = "AUDIENCE_ALL_TIME_CONFLICT";
     public static final String AGGREGATE_EXAM_SESSION = "ExamSession";

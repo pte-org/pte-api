@@ -11,6 +11,7 @@ import com.pte.overview.internal.dto.response.StudentPerformanceResponse;
 import com.pte.overview.internal.dto.response.StudentSkillPerformanceResponse;
 import com.pte.identity.IdentityService;
 import com.pte.identity.StudentIdentityView;
+import com.pte.identity.StudentPhotoLookupService;
 import com.pte.reporting.ReportingService;
 import com.pte.reporting.ReportSkillScoreView;
 import com.pte.reporting.StudentReportSummaryView;
@@ -47,17 +48,20 @@ public class StudentWorkspaceQueryService {
     private final AttemptService attemptService;
     private final SessionService sessionService;
     private final ReportingService reportingService;
+    private final StudentPhotoLookupService studentPhotos;
 
     public StudentWorkspaceQueryService(IdentityService identityService,
             EnrollmentModuleService enrollmentModuleService,
             AttemptService attemptService,
             SessionService sessionService,
-            ReportingService reportingService) {
+            ReportingService reportingService,
+            StudentPhotoLookupService studentPhotos) {
         this.identityService = identityService;
         this.enrollmentModuleService = enrollmentModuleService;
         this.attemptService = attemptService;
         this.sessionService = sessionService;
         this.reportingService = reportingService;
+        this.studentPhotos = studentPhotos;
     }
 
     @Transactional(readOnly = true)
@@ -65,9 +69,12 @@ public class StudentWorkspaceQueryService {
         StudentIdentityView student = requireStudent(studentPublicId, caller);
         StudentAssignmentView assignment = enrollmentModuleService.findCurrentStudentAssignment(
                 caller.tenantId(), studentPublicId);
+        StudentPhotoLookupService.StudentPhoto photo = studentPhotos.findForStudent(caller.tenantId(),
+                studentPublicId);
         return new StudentDetailResponse(student.publicId(), student.username(), student.email(),
                 student.fullName(), student.tenantId(), student.status(), student.roles(), student.studentCode(),
-                student.phone(), student.dateOfBirth(), student.mustChangePassword(), assignment);
+                student.phone(), student.dateOfBirth(), student.mustChangePassword(), assignment,
+                photo.hasPhoto(), photo.thumbnailUrl(), photo.url());
     }
 
     @Transactional(readOnly = true)

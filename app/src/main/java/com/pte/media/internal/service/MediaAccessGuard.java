@@ -1,6 +1,7 @@
 package com.pte.media.internal.service;
 
 import com.pte.media.domain.MediaAsset;
+import com.pte.media.internal.constant.MediaConstants;
 import com.pte.media.internal.exception.MediaNotFoundException;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.constant.SharedConstants;
@@ -33,6 +34,10 @@ class MediaAccessGuard {
 
     static boolean isPracticeResponseAudio(MediaAsset media) {
         return PracticeMediaConstants.RESPONSE_AUDIO_PURPOSE.equals(media.getPurpose());
+    }
+
+    static boolean isStudentPhoto(MediaAsset media) {
+        return MediaConstants.STUDENT_PHOTO_PURPOSE.equals(media.getPurpose());
     }
 
     void deny(CurrentUser caller, String message) {

@@ -116,6 +116,12 @@ public class IdentityService implements StudentCountProvider {
         return memberQuery.findActiveStudentPublicIds(tenantId, publicIds);
     }
 
+    /** Of the given students, those that have a reference photo (one repository call, no per-student lookup). */
+    @Transactional(readOnly = true)
+    public Set<UUID> findStudentPublicIdsWithPhoto(UUID tenantId, Collection<UUID> publicIds) {
+        return memberQuery.findStudentPublicIdsWithPhoto(tenantId, publicIds);
+    }
+
     /** Fails closed when a command references a non-eligible student identity. */
     public void requireActiveStudentInTenant(UUID publicId, UUID tenantId) {
         if (findActiveStudentInTenant(publicId, tenantId).isEmpty()) {

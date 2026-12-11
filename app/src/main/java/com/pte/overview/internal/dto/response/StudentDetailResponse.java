@@ -19,5 +19,8 @@ public record StudentDetailResponse(
         String phone,
         LocalDate dateOfBirth,
         boolean mustChangePassword,
-        StudentAssignmentView assignment) {
+        StudentAssignmentView assignment,
+        boolean hasPhoto,
+        String photoThumbnailUrl,
+        String photoUrl) {
 }

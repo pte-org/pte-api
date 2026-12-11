@@ -61,6 +61,7 @@ import java.time.Instant;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -138,6 +139,9 @@ class ExamWorkflowServicesTest {
                 enrollmentService, assessmentService, billingService, resolver, registrationRepository,
                 new com.pte.session.internal.service.draft.PublishedAudienceReconciler(registrationRepository),
                 eventPublisher, com.pte.TestClocks.fixed());
+        // Every student has a reference photo unless a test says otherwise.
+        org.mockito.Mockito.lenient().when(identityService.findStudentPublicIdsWithPhoto(any(), any()))
+                .thenAnswer(invocation -> invocation.<java.util.Collection<UUID>>getArgument(1) == null ? new java.util.HashSet<UUID>() : new java.util.HashSet<UUID>(invocation.<java.util.Collection<UUID>>getArgument(1)));
         tenantId = UUID.randomUUID();
         templateId = UUID.randomUUID();
         subscriptionId = UUID.randomUUID();
@@ -521,6 +525,32 @@ class ExamWorkflowServicesTest {
                 .satisfies(error -> assertThat(((com.pte.session.internal.dto.response.ExamPreflightResponse)
                         ((DomainException) error).getData()).issues())
                         .contains(SessionConstants.PREFLIGHT_AUDIENCE_ALL_TIME_CONFLICT));
+        verify(enrollmentService, never()).bulkEnrollPublishedExam(any(), any());
+    }
+
+    @Test
+    void publish_isBlockedWhileAnAudienceStudentHasNoPhoto_andNobodyIsEnrolled() {
+        ExamSession session = readyPublishSession();
+        UUID withPhoto = UUID.randomUUID();
+        UUID withoutPhoto = UUID.randomUUID();
+        stubPublishDependencies(session, List.of(audienceMember(session, withPhoto),
+                audienceMember(session, withoutPhoto)));
+        when(identityService.findStudentPublicIdsWithPhoto(eq(tenantId), any())).thenReturn(Set.of(withPhoto));
+
+        assertThatThrownBy(() -> publishService.publish(session.getPublicId(), hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.draft.ExamPublishBlockedException.class)
+                .satisfies(error -> {
+                    var preflight = (com.pte.session.internal.dto.response.ExamPreflightResponse)
+                            ((DomainException) error).getData();
+                    assertThat(preflight.issues()).contains(SessionConstants.PREFLIGHT_AUDIENCE_MISSING_PHOTO);
+                    assertThat(preflight.audience().members())
+                            .filteredOn(member -> member.studentPublicId().equals(withoutPhoto))
+                            .singleElement()
+                            .satisfies(member -> {
+                                assertThat(member.status()).isEqualTo(AudienceMemberStatus.EXCLUDED);
+                                assertThat(member.reason()).isEqualTo(AudienceDecisionReason.MISSING_PHOTO);
+                            });
+                });
         verify(enrollmentService, never()).bulkEnrollPublishedExam(any(), any());
     }
 

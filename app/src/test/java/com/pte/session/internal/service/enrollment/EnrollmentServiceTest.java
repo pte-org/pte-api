@@ -14,6 +14,7 @@ import com.pte.session.internal.dto.response.enrollment.StudentEnrollmentRespons
 import com.pte.session.internal.exception.enrollment.AlreadyEnrolledException;
 import com.pte.session.internal.exception.enrollment.EnrolledStudentAlreadyStartedException;
 import com.pte.session.internal.exception.enrollment.EnrollmentNotFoundException;
+import com.pte.session.internal.exception.enrollment.StudentPhotoMissingException;
 import com.pte.session.internal.exception.audience.ExamAudienceLockedException;
 import com.pte.session.internal.exception.capacity.SessionCapacityExceededException;
 import com.pte.session.internal.exception.capacity.SessionTimeConflictException;
@@ -80,6 +81,9 @@ class EnrollmentServiceTest {
     void setUp() {
         enrollmentService = new EnrollmentService(sessionLifecycleService, registrationRepository,
                 eventPublisher, tenancyService, identityService, startedAttemptLookup, com.pte.TestClocks.fixed());
+        // Every student has a reference photo unless a test says otherwise.
+        org.mockito.Mockito.lenient().when(identityService.findStudentPublicIdsWithPhoto(any(), any()))
+                .thenAnswer(invocation -> invocation.<java.util.Collection<UUID>>getArgument(1) == null ? new java.util.HashSet<UUID>() : new java.util.HashSet<UUID>(invocation.<java.util.Collection<UUID>>getArgument(1)));
     }
 
     private ExamSession session(Long id, UUID publicId, UUID tenantId) {
@@ -210,6 +214,80 @@ class EnrollmentServiceTest {
         // Regression: capacity == null (unset here) must skip the capacity
         // check entirely, not just "pass" with a 0/default count.
         verify(registrationRepository, never()).countBySessionIdAndStatus(anyLong(), any());
+    }
+
+    @Test
+    void enrollStudent_rejectsAStudentWithoutAPhoto() {
+        UUID tenantId = UUID.randomUUID();
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID studentPublicId = UUID.randomUUID();
+        CurrentUser caller = hostAdmin(tenantId);
+        when(sessionLifecycleService.findOwnedWithLock(sessionPublicId, caller))
+                .thenReturn(session(1L, sessionPublicId, tenantId));
+        when(identityService.findStudentPublicIdsWithPhoto(eq(tenantId), any())).thenReturn(Set.of());
+
+        assertThatThrownBy(() -> enrollmentService.enrollStudent(sessionPublicId,
+                new EnrollStudentRequest(studentPublicId), caller))
+                .isInstanceOf(StudentPhotoMissingException.class)
+                .satisfies(error -> assertThat(((StudentPhotoMissingException) error).getCode())
+                        .isEqualTo("MISSING_PHOTO"));
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void bulkEnroll_rejectsTheWholeBatchWhenAnyNewStudentHasNoPhoto() {
+        UUID tenantId = UUID.randomUUID();
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID withPhoto = UUID.randomUUID();
+        UUID withoutPhoto = UUID.randomUUID();
+        CurrentUser caller = hostAdmin(tenantId);
+        when(sessionLifecycleService.findOwnedWithLock(sessionPublicId, caller))
+                .thenReturn(session(1L, sessionPublicId, tenantId));
+        when(registrationRepository.findBySessionIdAndStudentPublicIdIn(eq(1L), any())).thenReturn(List.of());
+        when(identityService.findStudentPublicIdsWithPhoto(eq(tenantId), any())).thenReturn(Set.of(withPhoto));
+
+        assertThatThrownBy(() -> enrollmentService.bulkEnroll(sessionPublicId,
+                new BulkEnrollRequest(List.of(withPhoto, withoutPhoto)), caller))
+                .isInstanceOf(StudentPhotoMissingException.class);
+        verify(registrationRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void bulkEnroll_doesNotRecheckPhotosOfStudentsAlreadyEnrolled() {
+        UUID tenantId = UUID.randomUUID();
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID alreadyEnrolledId = UUID.randomUUID();
+        CurrentUser caller = hostAdmin(tenantId);
+        ExamRegistration enrolled = new ExamRegistration();
+        enrolled.setStatus(AudienceMemberStatus.ENROLLED);
+        enrolled.setStudentPublicId(alreadyEnrolledId);
+        when(sessionLifecycleService.findOwnedWithLock(sessionPublicId, caller))
+                .thenReturn(session(1L, sessionPublicId, tenantId));
+        when(registrationRepository.findBySessionIdAndStudentPublicIdIn(eq(1L), any()))
+                .thenReturn(List.of(enrolled));
+        when(registrationRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        BulkEnrollResponse response = enrollmentService.bulkEnroll(sessionPublicId,
+                new BulkEnrollRequest(List.of(alreadyEnrolledId)), caller);
+
+        assertThat(response.alreadyEnrolled()).containsExactly(alreadyEnrolledId);
+        verify(identityService, never()).findStudentPublicIdsWithPhoto(any(), any());
+    }
+
+    @Test
+    void bulkEnrollPublishedExam_rejectsAStudentWithoutAPhoto() {
+        UUID tenantId = UUID.randomUUID();
+        UUID studentPublicId = UUID.randomUUID();
+        ExamSession session = session(1L, UUID.randomUUID(), tenantId);
+        session.setStatus(SessionStatus.READY);
+        session.setExamVersionPublicId(UUID.randomUUID());
+        when(registrationRepository.findBySessionIdAndStudentPublicIdIn(eq(1L), any())).thenReturn(List.of());
+        when(identityService.findStudentPublicIdsWithPhoto(eq(tenantId), any())).thenReturn(Set.of());
+
+        assertThatThrownBy(() -> enrollmentService.bulkEnrollPublishedExam(session,
+                new BulkEnrollRequest(List.of(studentPublicId))))
+                .isInstanceOf(StudentPhotoMissingException.class);
+        verify(registrationRepository, never()).saveAll(any());
     }
 
     @Test

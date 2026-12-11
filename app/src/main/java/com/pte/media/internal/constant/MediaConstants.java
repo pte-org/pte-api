@@ -20,13 +20,22 @@ public final class MediaConstants {
     public static final long MAX_SUBMISSION_BYTES = 25L * 1024 * 1024;
     public static final long MAX_PRACTICE_RESPONSE_BYTES = 10L * 1024 * 1024;
 
+    public static final String HOST_REQUIRED_FOR_STUDENT_PHOTO = "Only a host of the organization may upload a student photo";
+    public static final long MAX_STUDENT_PHOTO_BYTES = 5L * 1024 * 1024;
+    /** Cloudinary rejects any other format at upload, because this list is part of the signed parameters. */
+    public static final String STUDENT_PHOTO_ALLOWED_FORMATS = "jpg,png";
+    /** {@code purpose} of a student photo row; tells it apart from practice recordings and question media. */
+    public static final String STUDENT_PHOTO_PURPOSE = "STUDENT_PHOTO";
+
     public static final String IMAGE_PROMPT = "IMAGE_PROMPT";
+    public static final String STUDENT_PHOTO = "STUDENT_PHOTO";
     public static final String AUDIO_PROMPT = "AUDIO_PROMPT";
     public static final String STUDENT_RESPONSE_AUDIO = "STUDENT_RESPONSE_AUDIO";
 
     public static final String AUDIO_MPEG = "audio/mpeg";
     public static final String AUDIO_WAV = "audio/wav";
     public static final String IMAGE_PNG = "image/png";
+    public static final String IMAGE_JPEG = "image/jpeg";
 
     /** A practice recording younger than this is left alone: its answer may still be on the way. */
     public static final Duration ORPHAN_AUDIO_GRACE = Duration.ofHours(24);
@@ -43,6 +52,7 @@ public final class MediaConstants {
     public static final String FOLDER_QUESTIONS = "questions";
     public static final String FOLDER_ANSWERS = "answers";
     public static final String FOLDER_RECORDINGS = "recordings";
+    public static final String FOLDER_STUDENT_PHOTOS = "student-photos";
     public static final String POOL_EXAM = "EXAM";
     public static final String POOL_PRACTICE = "PRACTICE";
     public static final String QUESTION_POOL_INVALID = "Question pool must be EXAM or PRACTICE";

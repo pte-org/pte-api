@@ -25,7 +25,8 @@ public interface StudentRosterRepository extends Repository<TrainingClass, Long>
                    CAST(c.public_id AS VARCHAR) AS classPublicId,
                    c.name AS className,
                    u.username AS username,
-                   u.must_change_password AS mustChangePassword
+                   u.must_change_password AS mustChangePassword,
+                   CAST(u.photo_media_public_id AS VARCHAR) AS photoMediaPublicId
             FROM identity_student_directory u
             LEFT JOIN class_students m
                    ON m.student_public_id = u.public_id
@@ -58,6 +59,9 @@ public interface StudentRosterRepository extends Repository<TrainingClass, Long>
               AND (:assignmentStatus = 'ALL'
                    OR (:assignmentStatus = 'ASSIGNED' AND m.id IS NOT NULL)
                    OR (:assignmentStatus = 'UNASSIGNED' AND m.id IS NULL))
+              AND (:photoStatus = 'ALL'
+                   OR (:photoStatus = 'HAS' AND u.photo_media_public_id IS NOT NULL)
+                   OR (:photoStatus = 'MISSING' AND u.photo_media_public_id IS NULL))
             ORDER BY
                 CASE WHEN :sort = 'CREATED_AT' AND :direction = 'ASC' THEN u.created_at END ASC,
                 CASE WHEN :sort = 'CREATED_AT' AND :direction = 'DESC' THEN u.created_at END DESC,
@@ -102,6 +106,9 @@ public interface StudentRosterRepository extends Repository<TrainingClass, Long>
               AND (:assignmentStatus = 'ALL'
                    OR (:assignmentStatus = 'ASSIGNED' AND m.id IS NOT NULL)
                    OR (:assignmentStatus = 'UNASSIGNED' AND m.id IS NULL))
+              AND (:photoStatus = 'ALL'
+                   OR (:photoStatus = 'HAS' AND u.photo_media_public_id IS NOT NULL)
+                   OR (:photoStatus = 'MISSING' AND u.photo_media_public_id IS NULL))
             """, nativeQuery = true)
     Page<StudentRosterRow> findPageForTenant(
             @Param("tenantId") UUID tenantId,
@@ -110,6 +117,7 @@ public interface StudentRosterRepository extends Repository<TrainingClass, Long>
             @Param("classPublicId") UUID classPublicId,
             @Param("status") String status,
             @Param("assignmentStatus") String assignmentStatus,
+            @Param("photoStatus") String photoStatus,
             @Param("sort") String sort,
             @Param("direction") String direction,
             Pageable pageable);

@@ -88,6 +88,18 @@ public interface ExamRegistrationRepository extends JpaRepository<ExamRegistrati
     List<ExamRegistration> findEnrollmentsOfStudents(@Param("tenantId") UUID tenantId,
             @Param("studentPublicIds") List<UUID> studentPublicIds);
 
+    /** Whether the student sits in a not-yet-finished session of the tenant (any audience status but excluded). */
+    @Query("select case when count(r) > 0 then true else false end from ExamRegistration r join r.session s "
+            + "where r.studentPublicId = :studentPublicId and r.tenantId = :tenantId and s.tenantId = :tenantId "
+            + "and r.deleted = false and s.deleted = false "
+            + "and r.status <> com.pte.session.domain.enums.AudienceMemberStatus.EXCLUDED "
+            + "and s.status in (com.pte.session.domain.enums.SessionStatus.DRAFT, "
+            + "com.pte.session.domain.enums.SessionStatus.READY, "
+            + "com.pte.session.domain.enums.SessionStatus.SCHEDULED, "
+            + "com.pte.session.domain.enums.SessionStatus.OPEN)")
+    boolean existsInUnfinishedSession(@Param("studentPublicId") UUID studentPublicId,
+            @Param("tenantId") UUID tenantId);
+
     @Query("select case when count(r) > 0 then true else false end from ExamRegistration r "
             + "where r.session.publicId = :sessionPublicId and r.studentPublicId = :studentPublicId "
             + "and r.tenantId = :tenantId and r.deleted = false and r.session.deleted = false "
