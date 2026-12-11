@@ -1,4 +1,4 @@
-package com.pte.identity.internal.exception;
+package com.pte.identity.internal.exception.student;
 
 import com.pte.identity.internal.constant.IdentityConstants;
 import com.pte.shared.exception.DomainException;
