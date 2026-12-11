@@ -64,7 +64,7 @@ class ExamDefinitionCommandService {
         draft.setVersion(nextVersion);
         draft.setName(request.name().trim());
         draft.setStatus(ExamDefinitionStatus.DRAFT);
-        draft.setTemplatePolicy(parsePlatformPolicy(request.templatePolicy()));
+        draft.setTemplatePolicy(TemplatePolicies.platform(request.templatePolicy()));
         draft.setAuthorUserPublicId(caller == null ? null : caller.userId());
         draft.setRubricVersionPublicId(rubricPinning.active());
 
@@ -156,7 +156,7 @@ class ExamDefinitionCommandService {
         try {
             template.setName(request.name());
             if (request.templatePolicy() != null) {
-                template.setTemplatePolicy(parsePlatformPolicy(request.templatePolicy()));
+                template.setTemplatePolicy(TemplatePolicies.platform(request.templatePolicy()));
             }
             template.getItems().clear();
             request.items().forEach(itemRequest -> template.addItem(itemMapper.toEntity(itemRequest)));
@@ -280,26 +280,6 @@ class ExamDefinitionCommandService {
             return repository.save(template);
         } catch (DataIntegrityViolationException | org.springframework.dao.OptimisticLockingFailureException ex) {
             throw new com.pte.assessment.internal.exception.ExamDefinitionConcurrentModificationException();
-        }
-    }
-
-    /** Admin templates are platform templates, which must hold the whole catalog; CUSTOM is host-only. */
-    private com.pte.assessment.domain.enums.TemplatePolicy parsePlatformPolicy(String raw) {
-        com.pte.assessment.domain.enums.TemplatePolicy policy = parsePolicy(raw);
-        if (policy == com.pte.assessment.domain.enums.TemplatePolicy.CUSTOM) {
-            throw new ExamDefinitionValidationException(ExamDefinitionConstants.PLATFORM_TEMPLATE_POLICY_NOT_CUSTOM);
-        }
-        return policy;
-    }
-
-    private com.pte.assessment.domain.enums.TemplatePolicy parsePolicy(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return com.pte.assessment.domain.enums.TemplatePolicy.STANDARD_PTE;
-        }
-        try {
-            return com.pte.assessment.domain.enums.TemplatePolicy.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new ExamDefinitionValidationException(ExamDefinitionConstants.UNKNOWN_TEMPLATE_POLICY + raw);
         }
     }
 }

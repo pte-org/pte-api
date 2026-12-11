@@ -22,7 +22,6 @@ public final class GradingConstants {
     public static final String NO_PAPERS = "GRADING_COHORT_NO_PAPERS";
     public static final String NO_PAPERS_MESSAGE = "At least one submitted paper is required for grading.";
     public static final String PINNED_COVERAGE_MISSING = "GRADING_PINNED_COVERAGE_MISSING";
-    public static final String MISSING_EXPECTED_ANSWER = "GRADING_MISSING_EXPECTED_ANSWER";
     public static final String SCORING_METHOD_UNAVAILABLE = "GRADING_SCORING_METHOD_UNAVAILABLE";
     public static final String OBJECTIVE_SCORE_REQUIRED = "GRADING_OBJECTIVE_SCORE_REQUIRED";
     public static final String AI_SCORE_REQUIRED = "GRADING_REAL_AI_SCORE_REQUIRED";

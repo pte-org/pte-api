@@ -14,10 +14,6 @@ public class TaskRuntimeProfileException extends DomainException {
         return new TaskRuntimeProfileException(TaskRuntimeProfileConstants.PROFILE_NOT_FOUND);
     }
 
-    public static TaskRuntimeProfileException notAllowed() {
-        return new TaskRuntimeProfileException(TaskRuntimeProfileConstants.PROFILE_NOT_ALLOWED);
-    }
-
     public static TaskRuntimeProfileException notActive() {
         return new TaskRuntimeProfileException(TaskRuntimeProfileConstants.PROFILE_NOT_ACTIVE);
     }

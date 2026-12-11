@@ -22,17 +22,6 @@ public interface ExamSessionProctorRepository extends JpaRepository<ExamSessionP
 
     Optional<ExamSessionProctor> findByPublicId(UUID publicId);
 
-    @Query(value = "SELECT pa FROM ExamSessionProctor pa JOIN FETCH pa.session s "
-            + "WHERE pa.proctorPublicId = :proctorPublicId AND pa.tenantId = :tenantId "
-            + "AND pa.deleted = false AND s.deleted = false",
-            countQuery = "SELECT count(pa) FROM ExamSessionProctor pa JOIN pa.session s "
-            + "WHERE pa.proctorPublicId = :proctorPublicId AND pa.tenantId = :tenantId "
-            + "AND pa.deleted = false AND s.deleted = false")
-    Page<ExamSessionProctor> findAssignedSessions(
-            @Param("proctorPublicId") UUID proctorPublicId,
-            @Param("tenantId") UUID tenantId,
-            Pageable pageable);
-
     @Query(value = """
             SELECT
                 COUNT(CASE WHEN s.status = com.pte.session.domain.enums.SessionStatus.OPEN

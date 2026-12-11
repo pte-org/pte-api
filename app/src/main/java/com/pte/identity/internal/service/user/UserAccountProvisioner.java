@@ -14,7 +14,7 @@ import com.pte.identity.internal.dto.response.RosterRowError;
 import com.pte.identity.internal.dto.response.UserResponse;
 import com.pte.identity.internal.exception.EmailAlreadyUsedException;
 import org.springframework.dao.DataIntegrityViolationException;
-import com.pte.identity.internal.exception.RosterValidationException;
+import com.pte.identity.internal.exception.student.RosterValidationException;
 import com.pte.identity.internal.exception.UserEmailRequiredException;
 import com.pte.identity.internal.mapper.UserMapper;
 import com.pte.identity.internal.repository.UserRepository;

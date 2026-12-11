@@ -30,7 +30,6 @@ public final class PromptVersionConstants {
     public static final String VERSION_NOT_FOUND = "AI_PROMPT_VERSION_NOT_FOUND";
     public static final String CATEGORY_NOT_EDITABLE = "AI_PROMPT_CATEGORY_NOT_EDITABLE";
     public static final String NOT_EDITABLE = "AI_PROMPT_VERSION_NOT_EDITABLE";
-    public static final String OPEN_VERSION_EXISTS = "AI_PROMPT_OPEN_VERSION_EXISTS";
     public static final String CONTENT_INVALID = "AI_PROMPT_CONTENT_INVALID";
     public static final String TEST_REQUIRED = "AI_PROMPT_TEST_REQUIRED";
     public static final String SELF_APPROVAL_FORBIDDEN = "AI_PROMPT_SELF_APPROVAL_FORBIDDEN";
@@ -47,8 +46,6 @@ public final class PromptVersionConstants {
     public static final String VERSION_NOT_FOUND_MESSAGE = "Prompt version not found.";
     public static final String CATEGORY_NOT_EDITABLE_MESSAGE = "This kind of prompt cannot be edited yet.";
     public static final String NOT_EDITABLE_MESSAGE = "A proposal that is waiting for approval cannot be edited.";
-    public static final String OPEN_VERSION_EXISTS_MESSAGE =
-            "This prompt already has a proposal for changes.";
     public static final String TEST_REQUIRED_MESSAGE = "Run the prompt test and pass it before sending for approval.";
     public static final String SELF_APPROVAL_FORBIDDEN_MESSAGE = "You cannot approve your own change.";
     public static final String REASON_REQUIRED_MESSAGE = "A reason is required to reject a version.";

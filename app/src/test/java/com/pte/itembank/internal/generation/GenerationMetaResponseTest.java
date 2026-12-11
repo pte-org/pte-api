@@ -1,18 +1,15 @@
 package com.pte.itembank.internal.generation;
 
 import com.pte.itembank.domain.Question;
-import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.PteTaskType;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.domain.enums.QuestionStatus;
-import com.pte.itembank.dto.response.GenerationMetaResponse;
 import com.pte.itembank.dto.response.QuestionResponse;
 import com.pte.itembank.internal.mapper.QuestionMapper;
 import com.pte.itembank.internal.service.lifecycle.QuestionLifecycleService;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -56,7 +56,6 @@ public final class ItembankConstants {
     public static final String TASK_TYPE_PUBLISHED = "PUBLISHED";
     public static final String TASK_TYPE_DUPLICATE_REJECTED = "DUPLICATE_REJECTED";
     public static final String TASK_TYPE_RUNTIME_LOCK_CONFLICT = "RUNTIME_LOCK_CONFLICT";
-    public static final String TASK_TYPE_LEGACY_ADAPTER_USED = "LEGACY_ADAPTER_USED";
 
     // Task-type-specific validation codes
     public static final String AUDIO_PROMPT_REQUIRED = "AUDIO_PROMPT_REQUIRED";
@@ -82,8 +81,6 @@ public final class ItembankConstants {
             "An academic manager cannot approve or publish their own resource";
     public static final String ACADEMIC_ARCHIVE_REQUIRED =
             "Only a platform admin, or an academic manager other than the author, may archive or restore a published question";
-    public static final String ACADEMIC_LEGACY_OWNER_REQUIRED =
-            "Legacy ownerless academic resources require platform-admin override";
     public static final String AUDIT_CREATED = "CREATED";
     public static final String AUDIT_UPDATED = "UPDATED";
     public static final String AUDIT_AUDIO_VOICE_CHANGED = "AUDIO_VOICE_CHANGED";
@@ -113,7 +110,6 @@ public final class ItembankConstants {
 
     public static final String OPTION_TEXT_REQUIRED = "Option text is required";
     public static final String TASK_TYPE_REQUIRED = "Task type is required";
-    public static final String TASK_SKILL_MAPPING_LOAD_FAILED = "Failed to load task-skill mapping from %s";
 
     /** A deleted question keeps its prompt files this long, so a deletion made by mistake can still be undone. */
     public static final java.time.Duration DELETED_QUESTION_MEDIA_RETENTION = java.time.Duration.ofDays(30);

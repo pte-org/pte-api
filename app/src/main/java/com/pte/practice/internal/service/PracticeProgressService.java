@@ -103,10 +103,6 @@ public class PracticeProgressService {
                         HashMap::new, Collectors.toList()));
     }
 
-    private int safeInt(long value) {
-        return value > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) value;
-    }
-
     private PracticeProgressEntry toEntry(PracticeSession session, List<PracticeResponse> items,
             Map<String, Boolean> aiScoredByTask, Integer estimatedOverall) {
         boolean hasResponse = items.stream().anyMatch(this::hasResponse);

@@ -60,10 +60,6 @@ public class IdentityService implements StudentCountProvider {
         return memberQuery.findStudentByTenant(publicId, tenantId);
     }
 
-    public boolean existsById(UUID publicId) {
-        return userRepository.findByPublicId(publicId).isPresent();
-    }
-
     /** Whether the account is an active account of the organization (any role). */
     @Transactional(readOnly = true)
     public boolean isMemberOf(UUID userPublicId, UUID organizationId) {
@@ -224,12 +220,6 @@ public class IdentityService implements StudentCountProvider {
     public Map<UUID, StudentDisplayNameView> getStudentDisplayNames(UUID tenantId,
             Collection<UUID> studentPublicIds) {
         return memberQuery.getStudentDisplayNames(tenantId, studentPublicIds);
-    }
-
-    /** Fresh active PROCTOR check for current tenant; ensures non-deleted and ACTIVE status. */
-    @Transactional(readOnly = true)
-    public boolean isActiveProctor(UUID userPublicId, UUID tenantId) {
-        return findActiveProctorInTenant(userPublicId, tenantId).isPresent();
     }
 
     /** Stable 404 contract for cross-tenant, wrong-role, deleted, or suspended identities. */

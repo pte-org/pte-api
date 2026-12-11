@@ -1,8 +1,6 @@
 package com.pte.itembank.internal.repository;
 
 import com.pte.itembank.domain.Question;
-import com.pte.itembank.domain.enums.PteTaskType;
-import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.domain.enums.QuestionStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -181,19 +179,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long>, Quest
             + "AND q.current = true AND (q.availableForExam = true OR (q.availabilityFlagsExplicit = false AND q.pool = com.pte.itembank.domain.enums.QuestionPool.EXAM)) "
             + "AND q.audioPromptRef IS NOT NULL AND q.taskTypeKey IN :taskTypeKeys")
     List<Object[]> findExamAudioPromptRefsByTaskTypeKeys(@Param("taskTypeKeys") Collection<String> taskTypeKeys);
-
-    @Query("SELECT q.pteTaskType, COUNT(q) FROM Question q "
-            + "WHERE q.deleted = false "
-            + "AND q.status = com.pte.itembank.domain.enums.QuestionStatus.APPROVED "
-            + "AND q.current = true AND (q.availableForExam = true OR (q.availabilityFlagsExplicit = false AND q.pool = com.pte.itembank.domain.enums.QuestionPool.EXAM)) "
-            + "AND q.pteTaskType IN :taskTypes GROUP BY q.pteTaskType")
-    List<Object[]> countByTaskTypeIn(@Param("taskTypes") Set<PteTaskType> taskTypes);
-
-    @Query("SELECT COUNT(q) FROM Question q WHERE q.deleted = false "
-            + "AND q.status = com.pte.itembank.domain.enums.QuestionStatus.APPROVED "
-            + "AND q.current = true AND (q.availableForExam = true OR (q.availabilityFlagsExplicit = false AND q.pool = com.pte.itembank.domain.enums.QuestionPool.EXAM)) "
-            + "AND q.pteTaskType = :taskType")
-    long countAvailableByTaskType(@Param("taskType") PteTaskType taskType);
 
     /**
      * Exam-generation pool count, grouped by task type. The pool never depends on which

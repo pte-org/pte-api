@@ -1,7 +1,6 @@
 package com.pte.scoring;
 
 import com.pte.scoring.dto.response.AiEligibleAttemptView;
-import com.pte.scoring.dto.response.ExaminerScoringWorkItemView;
 import com.pte.scoring.dto.response.HostScoreReviewResponse;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
 import com.pte.scoring.dto.response.ReportPublicationScoringView;
@@ -83,28 +82,9 @@ public class ScoringService {
         return scoringEligibilityQueryService.findEligibleAttempts(sessionPublicId, tenantId, attemptPublicIds);
     }
 
-    /** Checks the scoring-owned session assignment; identity role/status must also be checked by the caller. */
-    public boolean isAttemptAssignedToExaminer(UUID tenantId, UUID sessionPublicId, UUID attemptPublicId,
-            UUID examinerPublicId) {
-        return examinerWorkQueryService.isAssignedToExaminer(tenantId, sessionPublicId, attemptPublicId,
-                examinerPublicId);
-    }
-
     /** Returns examiner assignment recipients for a cancellation notification. */
     public List<UUID> findAssignedExaminerPublicIds(UUID tenantId, UUID sessionPublicId) {
         return examinerWorkQueryService.findAssignedExaminerPublicIds(tenantId, sessionPublicId);
-    }
-
-    /** Blind queue projection. The response contains no AI score, Host score, source decision, or provider metadata. */
-    public List<ExaminerScoringWorkItemView> getExaminerWorkItems(UUID tenantId, UUID sessionPublicId,
-            UUID examinerPublicId) {
-        return examinerWorkQueryService.findWorkItems(tenantId, sessionPublicId, examinerPublicId);
-    }
-
-    /** Blind detail projection; empty means missing, cross-tenant, or not assigned to this Examiner. */
-    public Optional<ExaminerScoringWorkItemView> getExaminerWorkItem(UUID tenantId, UUID examinerPublicId,
-            UUID answerPublicId) {
-        return examinerWorkQueryService.findWorkItem(tenantId, examinerPublicId, answerPublicId);
     }
 
     public HostScoreReviewResponse getHostScoreReview(UUID tenantId, UUID sessionPublicId) {

@@ -61,7 +61,6 @@ public final class TenancyConstants {
     public static final String OPERATION_TENANT_ONBOARD = "TENANT_ONBOARD";
     public static final String OPERATION_TENANT_SUSPEND = "TENANT_SUSPEND";
     public static final String OPERATION_TENANT_REACTIVATE = "TENANT_REACTIVATE";
-    public static final String OPERATION_TENANT_SUSPENSION_IMPACT = "TENANT_SUSPENSION_IMPACT";
     public static final String OPERATION_TENANT_BRANDING = "TENANT_BRANDING";
     public static final String AUDIT_TENANT_ONBOARDED_SUMMARY = "Onboarded tenant";
     public static final String AUDIT_TENANT_SUSPENDED_SUMMARY = "Suspended tenant";
@@ -69,14 +68,8 @@ public final class TenancyConstants {
     public static final String AUDIT_TENANT_BRANDING_UPDATED_SUMMARY = "Updated tenant branding";
 
     public static final String AGGREGATE_ORGANIZATION = "Organization";
-    public static final String EVENT_ORGANIZATION_CREATED = "OrganizationCreated";
     public static final String EVENT_ORGANIZATION_UPDATED = "OrganizationUpdated";
-    public static final String EVENT_ORGANIZATION_SUSPENDED = "OrganizationSuspended";
-    public static final String EVENT_ORGANIZATION_REACTIVATED = "OrganizationReactivated";
     public static final String AUDIT_ORGANIZATION_UPDATED_SUMMARY = "Updated organization profile";
-
-    public static final String AGGREGATE_QUOTA_TRANSACTION = "QuotaGrant";
-    public static final String EVENT_QUOTA_GRANTED = "QuotaGranted";
 
     private TenancyConstants() {
     }

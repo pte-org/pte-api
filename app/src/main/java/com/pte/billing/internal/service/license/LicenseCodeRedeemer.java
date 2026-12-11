@@ -25,7 +25,6 @@ import org.springframework.http.HttpStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.UUID;
 
 /** Claims a bearer for a tenant with a conditional update, then activates its plan through the shared path. */

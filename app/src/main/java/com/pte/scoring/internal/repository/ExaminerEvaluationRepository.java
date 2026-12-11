@@ -90,12 +90,6 @@ public interface ExaminerEvaluationRepository extends JpaRepository<ExaminerEval
     Optional<ExaminerEvaluation> findByTenantIdAndAssignmentIdAndAnswerPublicIdAndDeletedFalse(
             UUID tenantId, Long assignmentId, UUID answerPublicId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT e FROM ExaminerEvaluation e WHERE e.tenantId = :tenantId AND e.assignmentId = :assignmentId "
-            + "AND e.answerPublicId = :answerPublicId AND e.deleted = false")
-    Optional<ExaminerEvaluation> findByAssignmentAndAnswerWithLock(@Param("tenantId") UUID tenantId,
-            @Param("assignmentId") Long assignmentId, @Param("answerPublicId") UUID answerPublicId);
-
     /** The answer examiner row in any state, locked so a draft save and a submit cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM ExaminerEvaluation e WHERE e.tenantId = :tenantId AND e.answerPublicId = :answerPublicId "

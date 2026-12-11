@@ -17,7 +17,6 @@ import com.pte.scoring.dto.request.SaveExaminerDraftRequest;
 import com.pte.scoring.dto.response.ExaminerAiReferenceResponse;
 import com.pte.scoring.dto.response.ExaminerCommandReceiptResponse;
 import com.pte.scoring.dto.response.ExaminerCommandResponse;
-import com.pte.scoring.dto.response.ExaminerDraftResponse;
 import com.pte.scoring.dto.response.ExaminerWorkflowView;
 import com.pte.scoring.internal.repository.ExaminerEvaluationRepository;
 import com.pte.scoring.internal.repository.GradingAssignmentRepository;

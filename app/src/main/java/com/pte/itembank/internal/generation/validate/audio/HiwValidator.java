@@ -7,8 +7,6 @@ import com.pte.itembank.internal.generation.draft.ItemDraft;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Validator for Highlight Incorrect Words (HIW).

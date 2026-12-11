@@ -14,8 +14,6 @@ import java.util.regex.Pattern;
  */
 public final class TaskTypeKeyNormalizer {
 
-    public static final int MIN_KEY_LENGTH = 2;
-    public static final int MAX_KEY_LENGTH = 64;
     public static final int MIN_DISPLAY_NAME_LENGTH = 1;
     public static final int MAX_DISPLAY_NAME_LENGTH = 128;
     private static final Pattern KEY_PATTERN = Pattern.compile("^[A-Z][A-Z0-9_]{1,63}$");
@@ -72,15 +70,6 @@ public final class TaskTypeKeyNormalizer {
             throw new IllegalArgumentException("TASK_TYPE_DISPLAY_NAME_INVALID");
         }
         return normalized;
-    }
-
-    public static boolean isValidKey(String raw) {
-        try {
-            normalizeKey(raw);
-            return true;
-        } catch (RuntimeException ex) {
-            return false;
-        }
     }
 
     private static String stripSurroundingUnicodeWhitespace(String value) {

@@ -4,8 +4,6 @@ import com.pte.attempt.domain.ExamAttempt;
 import com.pte.attempt.domain.enums.AttemptStatus;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -34,8 +32,6 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long>,
         UUID getExamVersionPublicId();
         UUID getExamDefinitionPublicId();
     }
-
-    Optional<ExamAttempt> findBySessionPublicIdAndStudentPublicId(UUID sessionPublicId, UUID studentPublicId);
 
     /** The student's latest attempt on the session. */
     Optional<ExamAttempt> findFirstBySessionPublicIdAndStudentPublicIdOrderByAttemptNumberDesc(
@@ -149,10 +145,6 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long>,
     /** Batch read of attempts for the given students on an exam session; ordered by attempt number desc. */
     List<ExamAttempt> findBySessionPublicIdAndTenantIdAndStudentPublicIdInAndDeletedFalseOrderByAttemptNumberDesc(
             UUID sessionPublicId, UUID tenantId, Collection<UUID> studentPublicIds);
-
-    /** Paged attempt history for a specific enrolled student on an exam session. */
-    Page<ExamAttempt> findBySessionPublicIdAndStudentPublicIdAndTenantIdAndDeletedFalse(
-            UUID sessionPublicId, UUID studentPublicId, UUID tenantId, Pageable pageable);
 
     /** Tenant- and session-scoped single attempt lookup. */
     Optional<ExamAttempt> findByPublicIdAndSessionPublicIdAndTenantId(
