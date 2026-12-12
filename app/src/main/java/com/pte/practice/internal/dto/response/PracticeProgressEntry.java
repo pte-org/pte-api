@@ -2,6 +2,7 @@ package com.pte.practice.internal.dto.response;
 
 import com.pte.practice.internal.domain.enums.PracticeProgressStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
+import com.pte.reporting.ScoreRange;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -36,8 +37,10 @@ public record PracticeProgressEntry(
         int scoringCount,
         /** Items whose AI scoring failed, whether or not they can be retried. */
         int scoringFailedCount,
-        /** Estimated overall score (10-90) of a completed mock test; null for any other session. */
+        /** Estimated overall score (active skill formula) of a completed mock test; null for any other session. */
         Integer estimatedOverall,
+        /** The range {@code estimatedOverall} is on; null when there is no estimate. */
+        ScoreRange estimatedScale,
         /** The failed items the student can still send to the AI again. */
         int retryableFailedCount) {
 }

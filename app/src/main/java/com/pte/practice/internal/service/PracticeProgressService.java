@@ -62,7 +62,7 @@ public class PracticeProgressService {
                 .findTop100ByStudentPublicIdAndDeletedFalseOrderByCreatedAtDesc(studentPublicId);
         long totalSessionCount = sessionRepository.countByStudentPublicIdAndDeletedFalse(studentPublicId);
         Map<Long, List<PracticeResponse>> itemsBySessionId = itemsBySession(sessions);
-        Map<Long, Integer> estimates = estimateService.overallBySessionId(sessions, itemsBySessionId);
+        Map<Long, PracticeMockTestEstimateService.Estimate> estimates = estimateService.overallBySessionId(sessions, itemsBySessionId);
         Map<String, Boolean> aiScoredByTask = new HashMap<>();
         for (PracticeSession session : sessions) {
             if (session.getId() == null) {
@@ -108,7 +108,8 @@ public class PracticeProgressService {
     }
 
     private PracticeProgressEntry toEntry(PracticeSession session, List<PracticeResponse> items,
-            Map<String, Boolean> aiScoredByTask, Integer estimatedOverall) {
+            Map<String, Boolean> aiScoredByTask,
+            PracticeMockTestEstimateService.Estimate estimate) {
         boolean hasResponse = items.stream().anyMatch(this::hasResponse);
         PracticeProgressStatus progressStatus = switch (session.getStatus()) {
             case COMPLETED -> hasResponse ? PracticeProgressStatus.COMPLETED_PENDING_SCORE : null;
@@ -143,7 +144,8 @@ public class PracticeProgressService {
                 (int) items.stream().filter(item -> isUnscoredAi(item, aiScoredByTask)).count(),
                 countScoring(items, PracticeScoringStatus.SCORING),
                 countScoring(items, PracticeScoringStatus.FAILED),
-                estimatedOverall,
+                estimate == null ? null : estimate.overall(),
+                estimate == null ? null : estimate.scale(),
                 (int) items.stream().filter(scoringStateService::isRetryable).count());
     }
 

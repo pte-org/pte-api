@@ -15,6 +15,7 @@ import com.pte.practice.internal.repository.PracticeSessionRepository;
 import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
+import com.pte.reporting.internal.formula.TestFormulas;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +63,7 @@ class PracticeMockTestServiceTest {
     void setUp() {
         service = new PracticeMockTestService(mockTestRepository, mockTestItemRepository, sessionRepository,
                 sessionItemRepository, questionService, new PracticeQuestionPicker(), scoreTemplateService,
-                timingService, new PracticeScoreEstimator());
+                timingService, new PracticeScoreEstimator(TestFormulas.seededProvider()));
         // Hand the entity back as saved, with an id, like the database would.
         org.mockito.Mockito.lenient().when(mockTestRepository.saveAndFlush(any(PracticeMockTest.class))).thenAnswer(invocation -> {
             PracticeMockTest test = invocation.getArgument(0);
