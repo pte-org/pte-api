@@ -274,4 +274,11 @@ public interface GenerationJobRepository extends JpaRepository<QuestionGeneratio
             + "or j.batchId = :batchId) and j.status = " + STATUS + ".PENDING and j.heldAt is not null "
             + "and (:stage is null or j.heldStage = :stage)")
     int unhold(@Param("id") Long id, @Param("batchId") Long batchId, @Param("stage") String stage);
+
+    /** A cancel after the server finished: a finished child with a discarded question reads as cancelled. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.status = " + STATUS + ".CANCELLED where j.batchId = :batchId and j.status in ("
+            + STATUS + ".COMPLETED, " + STATUS + ".FAILED) and exists (select i.id from " + ITEM
+            + " i where i.jobId = j.id and i.stage = " + STAGE + ".CANCELLED)")
+    int cancelFinishedWithCancelledItems(@Param("batchId") Long batchId);
 }

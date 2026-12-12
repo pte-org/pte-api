@@ -79,6 +79,7 @@ public final class BatchGenerationConstants {
     public static final String HOOK_FAILURE_METRIC = "generation.batch.hook.failures";
     public static final String MAX_ROWS_MESSAGE = "rows must hold 1 to 150 entries";
     public static final String MAX_HINTS_MESSAGE = "topicHints may hold up to 10 entries";
+    public static final String MAX_DISCARD_MESSAGE = "discardQuestionIds may hold up to 500 entries";
     public static final String MAX_BULK_MESSAGE = "questionPublicIds may hold up to 200 entries";
 
     private BatchGenerationConstants() {
