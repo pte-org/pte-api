@@ -101,7 +101,7 @@ class RubricVersionConcurrencyIT {
         UUID examId = UUID.randomUUID(); UUID resultId = UUID.randomUUID();
         String snapshot = "{\"schemaVersion\":2,\"rubricVersionPublicId\":\"" + active.getPublicId() + "\",\"scoreInputs\":[]}";
         jdbc.update("insert into exam_definitions(public_id,created_at,updated_at,deleted,lock_version,code,version,name,status,template_policy,rubric_version_public_id) "
-                + "values (?,now(),now(),false,0,?,1,'Synthetic pinned template','DRAFT','CUSTOM',?)", examId, examId.toString(), active.getPublicId());
+                + "values (?,now(),now(),false,0,?,(select coalesce(max(version),0)+1 from exam_definitions),'Synthetic pinned template','DRAFT','CUSTOM',?)", examId, examId.toString(), active.getPublicId());
         jdbc.update("insert into exam_results(public_id,created_at,updated_at,deleted,attempt_public_id,session_public_id,student_public_id,tenant_id,published,report_snapshot_json) "
                 + "values (?,now(),now(),false,?,?,?,?,true,?)", resultId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), snapshot);
         var draft = draft();

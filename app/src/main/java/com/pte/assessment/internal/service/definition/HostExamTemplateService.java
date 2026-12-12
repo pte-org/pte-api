@@ -85,7 +85,7 @@ public class HostExamTemplateService {
 
     @Transactional(readOnly = true)
     public List<ExamDefinitionResponse> list(CurrentUser caller) {
-        return labeler.label(repository.findAllByTenantIdOrderByCodeAscVersionDesc(requireTenant(caller)));
+        return labeler.label(repository.findAllByTenantIdOrderByVersionDesc(requireTenant(caller)));
     }
 
     @Transactional(readOnly = true)
@@ -225,12 +225,12 @@ public class HostExamTemplateService {
         return ExamDefinitionMapper.toResponse(saved);
     }
 
-    /** A new template family (own code, version 1) copying the items, CEFR mix and rubric pin of {@code source}. */
+    /** A new template family (own code, the organisation's next version number) copying the items, CEFR mix and rubric pin of {@code source}. */
     private ExamDefinition newDraft(UUID tenantId, ExamDefinition source, UUID basePublicId, String name,
             CurrentUser caller) {
         ExamDefinition draft = new ExamDefinition();
         draft.setCode(HostTemplateNaming.newCode(tenantId));
-        draft.setVersion(1);
+        draft.setVersion(repository.findMaxTenantVersion(tenantId) + 1);
         draft.setName(name);
         draft.setStatus(ExamDefinitionStatus.DRAFT);
         draft.setTemplatePolicy(TemplatePolicy.CUSTOM);

@@ -50,14 +50,14 @@ class ExamDefinitionCommandService {
         this.auditLogService = auditLogService;
     }
 
-    /** Creates an empty DRAFT in the next version of a template code family, pinned to the ACTIVE rubric version. */
+    /** Creates an empty DRAFT with the platform's next version number, pinned to the ACTIVE rubric version. */
     ExamDefinitionResponse createDraft(CreateExamDefinitionRequest request, CurrentUser caller) {
         requireDraftCreate(caller);
         String code = request.code() == null || request.code().isBlank()
                 ? ExamDefinitionCodes.fromName(request.name(), taken -> repository.findMaxVersionByCode(taken) > 0)
                 : request.code().trim();
         repository.findAllByCodeForUpdate(code);
-        int nextVersion = repository.findMaxVersionByCode(code) + 1;
+        int nextVersion = repository.findMaxPlatformVersion() + 1;
 
         ExamDefinition draft = new ExamDefinition();
         draft.setCode(code);
@@ -75,13 +75,13 @@ class ExamDefinitionCommandService {
     }
 
     /**
-     * Copies every item of source into a new DRAFT one version ahead, same code. The clone is a new version of the
-     * family, so it pins the ACTIVE rubric version; the source (often ACTIVE or RETIRED) keeps its own pin.
+     * Copies every item of source into a new DRAFT of the same code, with the platform's next version number. The clone
+     * is a new version of the family, so it pins the ACTIVE rubric version; the source (often ACTIVE or RETIRED) keeps its own pin.
      */
     ExamDefinitionResponse cloneToDraft(ExamDefinition source, CurrentUser caller) {
         requireDraftCreate(caller);
         repository.findAllByCodeForUpdate(source.getCode());
-        int nextVersion = repository.findMaxVersionByCode(source.getCode()) + 1;
+        int nextVersion = repository.findMaxPlatformVersion() + 1;
 
         ExamDefinition draft = new ExamDefinition();
         draft.setCode(source.getCode());

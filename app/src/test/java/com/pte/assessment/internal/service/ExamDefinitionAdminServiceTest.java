@@ -292,7 +292,7 @@ class ExamDefinitionAdminServiceTest {
 
     @Test
     void createDraft_createsEmptyNextVersion() {
-        when(repository.findMaxVersionByCode("CUSTOM")).thenReturn(2);
+        when(repository.findMaxPlatformVersion()).thenReturn(2);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ExamDefinitionResponse response = service.createDraft(
@@ -365,7 +365,7 @@ class ExamDefinitionAdminServiceTest {
         ExamDefinition source = fullyValidTemplate(sourceId, "APEUNI_V5", 3, ExamDefinitionStatus.ACTIVE);
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(sourceId)).thenReturn(Optional.of(source));
         when(repository.findAllByCodeForUpdate("APEUNI_V5")).thenReturn(List.of(source));
-        when(repository.findMaxVersionByCode("APEUNI_V5")).thenReturn(3);
+        when(repository.findMaxPlatformVersion()).thenReturn(3);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         ExamDefinitionResponse response = service.cloneToDraft(sourceId);
@@ -381,7 +381,7 @@ class ExamDefinitionAdminServiceTest {
         ExamDefinition source = fullyValidTemplate(sourceId, "APEUNI_V5", 3, ExamDefinitionStatus.ACTIVE);
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(sourceId)).thenReturn(Optional.of(source));
         when(repository.findAllByCodeForUpdate("APEUNI_V5")).thenReturn(List.of(source));
-        when(repository.findMaxVersionByCode("APEUNI_V5")).thenReturn(3);
+        when(repository.findMaxPlatformVersion()).thenReturn(3);
         when(repository.save(any())).thenThrow(new DataIntegrityViolationException("dup"));
 
         assertThatThrownBy(() -> service.cloneToDraft(sourceId))
@@ -439,7 +439,7 @@ class ExamDefinitionAdminServiceTest {
         ExamDefinition source = fullyValidTemplate(sourceId, "APEUNI_V5", 3, ExamDefinitionStatus.ACTIVE);
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(sourceId)).thenReturn(Optional.of(source));
         when(repository.findAllByCodeForUpdate("APEUNI_V5")).thenReturn(List.of(source));
-        when(repository.findMaxVersionByCode("APEUNI_V5")).thenReturn(3);
+        when(repository.findMaxPlatformVersion()).thenReturn(3);
         when(repository.save(any())).thenAnswer(inv -> {
             ExamDefinition saved = inv.getArgument(0);
             if (saved.getPublicId() == null) {

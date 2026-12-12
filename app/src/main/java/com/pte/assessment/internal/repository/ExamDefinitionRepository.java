@@ -33,17 +33,25 @@ public interface ExamDefinitionRepository extends JpaRepository<ExamDefinition, 
     Optional<ExamDefinition> findWithItemsByPublicIdAndTenantId(UUID publicId, UUID tenantId);
 
     /** Platform default templates only (admin console). */
-    List<ExamDefinition> findAllByTenantIdIsNullOrderByCodeAscVersionDesc();
+    List<ExamDefinition> findAllByTenantIdIsNullOrderByVersionDesc();
 
     @EntityGraph(attributePaths = "items")
-    List<ExamDefinition> findAllByTenantIdOrderByCodeAscVersionDesc(UUID tenantId);
+    List<ExamDefinition> findAllByTenantIdOrderByVersionDesc(UUID tenantId);
 
     /** ACTIVE versions of one host template family; activating a newer version retires them. */
     @EntityGraph(attributePaths = "items")
     List<ExamDefinition> findAllWithItemsByTenantIdAndCodeAndStatus(UUID tenantId, String code,
             ExamDefinitionStatus status);
 
-    /** Next version for {@code code} = max existing version + 1 (no rows yet -> version 1). */
+    /** The last version number of the platform's matrices, whatever their code; 0 when there is none. */
+    @Query("SELECT COALESCE(MAX(t.version), 0) FROM ExamDefinition t WHERE t.tenantId IS NULL")
+    int findMaxPlatformVersion();
+
+    /** The last version number among one organisation's matrices; 0 when it has none. */
+    @Query("SELECT COALESCE(MAX(t.version), 0) FROM ExamDefinition t WHERE t.tenantId = :tenantId")
+    int findMaxTenantVersion(@Param("tenantId") UUID tenantId);
+
+    /** Highest version of one code family; 0 means the code is not used yet. */
     @Query("SELECT COALESCE(MAX(t.version), 0) FROM ExamDefinition t WHERE t.code = :code")
     int findMaxVersionByCode(@Param("code") String code);
 
