@@ -73,6 +73,8 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_CHECKLIST = "checklist";
     /** A requirement of the task prompt the reviewer answers as a check, "requirement.req-1" → its text. */
     public static final String DETAIL_REQUIREMENT_PREFIX = "requirement.";
+    /** A section an editor wrote in the writer prompt, "section.<title>" → its text. */
+    public static final String DETAIL_SECTION_PREFIX = "section.";
     /** "true" when the reviewer prompt has no criterion, so the question was kept without a review. */
     public static final String DETAIL_NOT_REVIEWED = "notReviewed";
     public static final String DETAIL_CRITERIA = "criteria";

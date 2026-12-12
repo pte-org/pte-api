@@ -13,6 +13,7 @@ import com.pte.itembank.internal.generation.pipeline.ItemGenerator;
 import com.pte.itembank.internal.generation.prompt.PromptRegistry;
 import com.pte.itembank.internal.generation.validate.DraftValidator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.pte.itembank.internal.generation.prompt.PromptContent;
 import com.pte.itembank.internal.generation.review.ReviewRequirements;
 import org.springframework.stereotype.Component;
 
@@ -69,9 +70,11 @@ public class LlmItemGenerator implements ItemGenerator {
                 : basePrompt + "\n\nA reviewer rejected the previous attempt. Address this feedback and return the complete JSON again:\n"
                         + request.feedback();
         String systemPrompt = GeneratorPromptRenderer.render(commonPrompt, request);
-        // The requirement lines the writer is given, listed so the live view can show them; the reviewer judges them.
-        DraftChecks.prompt(request, systemPrompt, userPrompt,
-                ReviewRequirements.of(promptRegistry.generatorContent(taskTypeKey).orElse(null)));
+        // What the editor wrote for the writer, listed so the live view shows it reached the prompt: each requirement
+        // line (the reviewer judges them) and every other section an editor writes or added.
+        PromptContent edited = promptRegistry.generatorContent(taskTypeKey).orElse(null);
+        DraftChecks.prompt(request, systemPrompt, userPrompt, ReviewRequirements.of(edited),
+                EditorSections.of(taskTypeKey, edited));
 
         ParsedDraft parsed = callAndParse(systemPrompt, userPrompt, taskTypeKey, budget);
         ItemDraft draft = parsed.draft();
