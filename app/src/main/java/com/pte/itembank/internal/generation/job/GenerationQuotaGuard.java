@@ -73,7 +73,8 @@ public class GenerationQuotaGuard {
         }
         return new GenerationQuotaResponse(used, userLimit, remaining == null ? null : remaining.intValue(),
                 scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled(),
-                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION), usedGlobal);
+                limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION), usedGlobal,
+                limits.maxCallsPerItem(), limits.maxRoundsPerItem());
     }
 
     private Instant dayStart() {
