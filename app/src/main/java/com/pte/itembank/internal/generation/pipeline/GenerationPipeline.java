@@ -132,6 +132,7 @@ public class GenerationPipeline {
                 } else {
                     if (round > 1) {
                         itemState.throwIfStopRequested(claim); // a cancel or a pause asked since the last round
+                        holds.newRound(claim);
                         LOG.info("Generation round {} starts: jobId={}, item={}", round, claim.jobPublicId(), index);
                         advance(claim, index, ItemStage.GENERATING);
                     }

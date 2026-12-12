@@ -232,6 +232,14 @@ public interface GenerationJobRepository extends JpaRepository<QuestionGeneratio
     @Query("update " + JOB + " j set j.continueStage = null where j.id = :id and j.continueStage = :stage")
     int useEarlyContinue(@Param("id") Long id, @Param("stage") String stage);
 
+    /**
+     * A new round of a question: a Continue kept for a step of the round before (a review that failed and was
+     * rewritten) must not let a later step of the new round go by without its stop.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.continueStage = null where j.id = :id and j.continueStage is not null")
+    int clearEarlyContinue(@Param("id") Long id);
+
     /** Continue for a job waiting at {@code stage}: it is queued to go on from there. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update " + JOB + " j set j.status = " + STATUS + ".QUEUED, j.heldAt = null, j.heldStage = null, "

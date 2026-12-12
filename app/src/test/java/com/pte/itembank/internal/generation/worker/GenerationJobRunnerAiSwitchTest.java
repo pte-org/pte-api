@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.generation.worker;
 
+import com.pte.itembank.internal.generation.live.GenerationLiveFeed;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
@@ -30,7 +31,7 @@ class GenerationJobRunnerAiSwitchTest {
     private final GenerationCallerResolver callers = mock(GenerationCallerResolver.class);
     private final AiCapabilityGate gate = mock(AiCapabilityGate.class);
     private final GenerationJobRunner runner = new GenerationJobRunner(leases, itemState, pipeline, callers,
-            new QuestionGenerationProperties(), gate);
+            new QuestionGenerationProperties(), gate, mock(GenerationLiveFeed.class));
     private final JobClaim claim = new JobClaim(5L, UUID.randomUUID(), UUID.randomUUID(), "MC_READING_SINGLE",
             CefrLevel.B2, QuestionPool.PRACTICE, null, "worker-1");
 

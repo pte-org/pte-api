@@ -94,6 +94,8 @@ public final class GenerationLiveConstants {
     /** What a finished job's live state is kept for, so a tab opened just after still shows the drafts. */
     public static final long FINISHED_RETENTION_MS = 10L * 60 * 1000;
     /** A job nobody watches and nothing writes to is dropped after this long (a job that never ran here). */
+    /** A job waiting for Continue keeps its live state this long; a batch held longer expires anyway. */
+    public static final long HELD_RETENTION_MS = 24L * 60 * 60 * 1000;
     public static final long IDLE_RETENTION_MS = 30L * 60 * 1000;
 
     private GenerationLiveConstants() {

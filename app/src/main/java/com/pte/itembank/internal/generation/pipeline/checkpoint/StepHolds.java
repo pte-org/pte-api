@@ -27,6 +27,12 @@ public class StepHolds {
         return checkpoints.load(claim, index);
     }
 
+    /** A question starts a new round: a Continue kept for the round before is dropped (see the repository). */
+    @Transactional
+    public void newRound(JobClaim claim) {
+        jobs.clearEarlyContinue(claim.jobId());
+    }
+
     /** "index:STAGE": the step of one question a job waits at. */
     public static String key(int index, ItemCheckpoint.Stage stage) {
         return index + ":" + stage.name();
@@ -37,7 +43,8 @@ public class StepHolds {
      *
      * @throws GenerationHeldException to stop and wait for Continue
      */
-    @Transactional
+    // The checkpoint must outlive the stop: without this, the stop would roll it back and Continue would start over.
+    @Transactional(noRollbackFor = GenerationHeldException.class)
     public void reached(JobClaim claim, int index, ItemCheckpoint checkpoint) {
         checkpoints.save(claim, index, checkpoint);
         // A question with no audio or image has no media step on screen to stop at: it goes straight on to saving.

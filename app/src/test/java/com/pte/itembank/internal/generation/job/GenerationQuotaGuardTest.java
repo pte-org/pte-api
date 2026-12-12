@@ -40,6 +40,8 @@ class GenerationQuotaGuardTest {
         when(limits.maxItemsPerUserPerDay()).thenReturn(user);
         when(limits.maxItemsPerDayGlobal()).thenReturn(global);
         when(limits.effectiveMaxItemsPerBatch()).thenReturn(batchCap);
+        when(limits.maxCallsPerItem()).thenReturn(15);
+        when(limits.maxRoundsPerItem()).thenReturn(3);
     }
 
     private void used(long byUser, long global) {

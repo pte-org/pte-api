@@ -52,4 +52,21 @@ class StepHoldsTest {
 
         verify(jobs).useEarlyContinue(9L, "0:WRITTEN");
     }
+
+    @Test
+    void theCheckpointIsKeptWhenTheQuestionStopsAtTheStep() throws NoSuchMethodException {
+        org.springframework.transaction.annotation.Transactional tx = StepHolds.class
+                .getMethod("reached", com.pte.itembank.internal.generation.pipeline.JobClaim.class, int.class,
+                        ItemCheckpoint.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+
+        org.assertj.core.api.Assertions.assertThat(tx.noRollbackFor()).contains(GenerationHeldException.class);
+    }
+
+    @Test
+    void aNewRoundDropsAContinueKeptForTheRoundBefore() {
+        holds.newRound(claim);
+
+        org.mockito.Mockito.verify(jobs).clearEarlyContinue(9L);
+    }
 }
