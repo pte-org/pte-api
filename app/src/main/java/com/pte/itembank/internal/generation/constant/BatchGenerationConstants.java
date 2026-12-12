@@ -62,6 +62,8 @@ public final class BatchGenerationConstants {
     public static final String BATCH_DRAFTS_DELETED = "QUESTION_GENERATION_BATCH_DRAFTS_DELETED";
     public static final String BATCH_CREATED_SUMMARY = "rows=%d,items=%d,children=%d";
     public static final String BATCH_CANCELLED_SUMMARY = "status=%s";
+    public static final String BATCH_CHILD_CANCELLED = "QUESTION_GENERATION_BATCH_CHILD_CANCELLED";
+    public static final String BATCH_CHILD_CANCELLED_SUMMARY = "job=%s,discarded=%d";
     public static final String BATCH_PAUSE_SUMMARY = "status=%s";
     public static final String BATCH_EXPIRED_SUMMARY = "status=%s,expiryHours=%d";
     /** The actor of a change no person made (the paused-batch expiry); the id the audit UI reads as "System". */

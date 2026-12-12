@@ -134,4 +134,13 @@ public interface GenerationBatchRepository extends JpaRepository<QuestionGenerat
     @Query("update " + BATCH + " b set b.status = " + BATCH_STATUS + ".CANCELLED, b.updatedAt = :now "
             + "where b.id = :id and b.status in (" + BATCH_STATUS + ".COMPLETED, " + BATCH_STATUS + ".FAILED)")
     int cancelClosed(@Param("id") Long id, @Param("now") Instant now);
+
+    /**
+     * A batch the server had closed gets its final status again after one of its questions was cancelled from the
+     * batch page (its counters changed); a cancelled batch stays cancelled.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + BATCH + " b set b.status = :status, b.updatedAt = :now where b.id = :id and b.status in ("
+            + BATCH_STATUS + ".COMPLETED, " + BATCH_STATUS + ".PARTIALLY_COMPLETED, " + BATCH_STATUS + ".FAILED)")
+    int restatusClosed(@Param("id") Long id, @Param("status") BatchStatus status, @Param("now") Instant now);
 }

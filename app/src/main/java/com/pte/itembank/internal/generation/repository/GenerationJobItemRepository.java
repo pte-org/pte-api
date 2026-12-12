@@ -129,4 +129,8 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
             + " j where j.batchId = :batchId)")
     int cancelSavedByQuestions(@Param("batchId") Long batchId, @Param("questionIds") Collection<UUID> questionIds,
                                @Param("now") Instant now);
+
+    /** The saved questions of one job, for a cancel of that job alone. */
+    @Query("select i.questionPublicId from " + ITEM + " i where i.jobId = :jobId and i.questionPublicId is not null")
+    List<UUID> findSavedQuestionPublicIdsByJob(@Param("jobId") Long jobId);
 }

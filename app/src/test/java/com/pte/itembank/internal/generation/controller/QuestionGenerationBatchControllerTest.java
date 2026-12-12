@@ -2,6 +2,7 @@ package com.pte.itembank.internal.generation.controller;
 
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.internal.generation.batch.BatchCancelService;
+import com.pte.itembank.internal.generation.batch.BatchChildCancelService;
 import com.pte.itembank.internal.generation.batch.BatchDraftDeletionService;
 import com.pte.itembank.internal.generation.batch.BatchQuestionsQueryService;
 import com.pte.itembank.internal.generation.batch.QuestionGenerationBatchQueryService;
@@ -59,6 +60,7 @@ class QuestionGenerationBatchControllerTest {
     private final BatchDraftDeletionService draftDeletion = mock(BatchDraftDeletionService.class);
     private final BatchQuestionsQueryService questionsQuery = mock(BatchQuestionsQueryService.class);
     private final BatchCancelService cancelService = mock(BatchCancelService.class);
+    private final BatchChildCancelService childCancel = mock(BatchChildCancelService.class);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
     private MockedStatic<CurrentUserContext> context;
     private MockMvc mvc;
@@ -68,7 +70,7 @@ class QuestionGenerationBatchControllerTest {
         context = Mockito.mockStatic(CurrentUserContext.class);
         context.when(CurrentUserContext::required).thenReturn(staff);
         mvc = MockMvcBuilders.standaloneSetup(new QuestionGenerationBatchController(batchService, queryService,
-                        draftDeletion, questionsQuery, cancelService))
+                        draftDeletion, questionsQuery, cancelService, childCancel))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -207,6 +209,20 @@ class QuestionGenerationBatchControllerTest {
                         .content("{\"discardQuestionIds\":[\"" + question + "\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancelOneQuestionOfTheBatchGoesToTheChildCancel() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID job = UUID.randomUUID();
+        UUID question = UUID.randomUUID();
+        when(childCancel.cancel(id, job, new BatchCancelRequest(List.of(question)), staff))
+                .thenReturn(batch(id, "RUNNING"));
+
+        mvc.perform(post(BASE + "/{id}/jobs/{job}/cancel", id, job).contentType("application/json")
+                        .content("{\"discardQuestionIds\":[\"" + question + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("RUNNING"));
     }
 
     @Test
