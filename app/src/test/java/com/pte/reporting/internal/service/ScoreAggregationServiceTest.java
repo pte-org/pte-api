@@ -3,6 +3,9 @@ package com.pte.reporting.internal.service;
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptScoreContextView;
 import com.pte.reporting.domain.enums.Skill;
+import com.pte.reporting.internal.formula.TestFormulas;
+import com.pte.reporting.internal.formula.version.ActiveSkillFormulaProvider;
+import com.pte.reporting.internal.formula.version.AppliedFormula;
 import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
@@ -21,6 +24,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -44,12 +50,15 @@ class ScoreAggregationServiceTest {
     private AttemptService attemptService;
     @Mock
     private ExamDefinitionService examDefinitionService;
+    @Mock
+    private ActiveSkillFormulaProvider formulas;
 
     private ScoreAggregationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ScoreAggregationService(scoringService, attemptService, examDefinitionService);
+        lenient().when(formulas.applied()).thenReturn(TestFormulas.seeded());
+        service = new ScoreAggregationService(scoringService, attemptService, examDefinitionService, formulas);
     }
 
     private void stubTestedSections(String... sections) {
@@ -216,9 +225,9 @@ class ScoreAggregationServiceTest {
     }
 
     @Test
-    void aggregate_overallWeightSumZero_insufficientDataEvenWithAllFourSkillsTested() {
+    void aggregate_oneSkillWithoutData_overallIsInsufficient() {
         stubTestedSections("SPEAKING", "WRITING", "READING", "LISTENING");
-        // overallWeight left at 0 for the only item — every skill has data, but Overall's own column doesn't.
+        // Only Speaking has a weighted task type, so the other three skills have nothing to average.
         stubTemplate(item("READ_ALOUD", bd(0), bd(9), bd(0), bd(0), bd(0)));
         stubAnswers(answer("READ_ALOUD", 100));
 
@@ -300,18 +309,77 @@ class ScoreAggregationServiceTest {
     }
 
     @Test
-    void aggregate_allFourSkillsTested_overallUsesOverallWeight() {
+    void aggregate_allFourSkillsTested_overallIsTheMeanOfTheSkillsAndIgnoresTheOverallWeight() {
         stubTestedSections("SPEAKING", "WRITING", "READING", "LISTENING");
-        stubTemplate(item("READ_ALOUD", bd(4), bd(9), bd(0), bd(0), bd(0)));
-        stubAnswers(answer("READ_ALOUD", 100));
+        stubTemplate(
+                item("READ_ALOUD", bd(97), bd(9), bd(0), bd(0), bd(0)),
+                item("WRITE_ESSAY", bd(1), bd(0), bd(5), bd(0), bd(0)),
+                item("MC_READING_SINGLE", bd(1), bd(0), bd(0), bd(5), bd(0)),
+                item("SUMMARIZE_SPOKEN_TEXT", bd(1), bd(0), bd(0), bd(0), bd(5)));
+        stubAnswers(answer("READ_ALOUD", 100), answer("WRITE_ESSAY", 75), answer("MC_READING_SINGLE", 50),
+                answer("SUMMARIZE_SPOKEN_TEXT", 25));
 
         AttemptScoreSummary summary = service.aggregate(ATTEMPT_ID, TENANT_ID);
 
-        // weight=4, avgRaw=100 -> 10 + 80*(4*100/100)/4 = 10 + 80 = 90
-        assertThat(summary.overall()).isNotNull();
+        // Skills 90, 70, 50, 30 -> mean 60 (the old overall-weight rule would have given about 89).
         assertThat(summary.overall().sufficientData()).isTrue();
-        assertThat(summary.overall().score()).isEqualTo(90);
-        assertThat(summary.overall().appliedWeight()).isEqualByComparingTo(bd(4));
+        assertThat(summary.overall().score()).isEqualTo(60);
+        assertThat(summary.overall().appliedWeight()).isNull();
+        assertThat(summary.overall().scaleMin()).isEqualTo(10);
+        assertThat(summary.overall().scaleMax()).isEqualTo(90);
+    }
+
+    @Test
+    void aggregate_overallAveragesTheUnroundedSkillValues() {
+        stubTestedSections("SPEAKING", "WRITING", "READING", "LISTENING");
+        stubTemplate(
+                item("READ_ALOUD", bd(1), bd(1), bd(0), bd(0), bd(0)),
+                item("WRITE_ESSAY", bd(1), bd(0), bd(1), bd(0), bd(0)),
+                item("MC_READING_SINGLE", bd(1), bd(0), bd(0), bd(1), bd(0)),
+                item("SUMMARIZE_SPOKEN_TEXT", bd(1), bd(0), bd(0), bd(0), bd(1)));
+        stubAnswers(answer("READ_ALOUD", 80), answer("READ_ALOUD", 81), answer("WRITE_ESSAY", 80),
+                answer("WRITE_ESSAY", 81), answer("MC_READING_SINGLE", 80), answer("MC_READING_SINGLE", 81),
+                answer("SUMMARIZE_SPOKEN_TEXT", 81));
+
+        AttemptScoreSummary summary = service.aggregate(ATTEMPT_ID, TENANT_ID);
+
+        // Raw values 74.4, 74.4, 74.4, 74.8 -> mean 74.5 -> 75. The rounded scores 74, 74, 74, 75 would give 74.
+        assertThat(summary.skillScores().get(Skill.SPEAKING).score()).isEqualTo(74);
+        assertThat(summary.overall().score()).isEqualTo(75);
+    }
+
+    @Test
+    void aggregate_usesWhicheverFormulaIsActive() {
+        AppliedFormula percent = TestFormulas.percent();
+        when(formulas.applied()).thenReturn(percent);
+        stubTestedSections("READING");
+        stubTemplate(item("MC_READING_SINGLE", bd(0), bd(0), bd(0), bd(10), bd(0)));
+        stubAnswers(answer("MC_READING_SINGLE", 80));
+
+        SkillScore reading = service.aggregate(ATTEMPT_ID, TENANT_ID).skillScores().get(Skill.READING);
+
+        // 100 * 0.8 = 80, on the 0-100 scale this formula gives.
+        assertThat(reading.score()).isEqualTo(80);
+        assertThat(reading.scaleMin()).isZero();
+        assertThat(reading.scaleMax()).isEqualTo(100);
+    }
+
+    @Test
+    void aggregateBatch_readsTheFormulaOnceForTheWholeCohort() {
+        UUID other = UUID.randomUUID();
+        AttemptScoreContextView context =
+                new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("READING"), Map.of());
+        when(attemptService.getScoreContexts(Set.of(ATTEMPT_ID, other)))
+                .thenReturn(Map.of(ATTEMPT_ID, context, other, context));
+        when(examDefinitionService.getByPublicIds(Set.of(TEMPLATE_ID))).thenReturn(Map.of(TEMPLATE_ID,
+                new ExamDefinitionResponse(TEMPLATE_ID, "T", 1, "T", "ACTIVE",
+                        List.of(item("MC_READING_SINGLE", bd(0), bd(0), bd(0), bd(10), bd(0))))));
+
+        Map<UUID, ReportScoreAggregation> results = service.aggregateBatchFromInputs(Set.of(ATTEMPT_ID, other),
+                Map.of(ATTEMPT_ID, List.of(answer("MC_READING_SINGLE", 50))));
+
+        verify(formulas, times(1)).applied();
+        assertThat(results.values()).extracting(result -> result.trace().formula().versionNo()).containsOnly(1);
     }
 
     @Test

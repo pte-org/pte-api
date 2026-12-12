@@ -5,6 +5,8 @@ import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptScoreContextView;
+import com.pte.reporting.internal.formula.TestFormulas;
+import com.pte.reporting.internal.formula.version.AppliedFormula;
 import com.pte.reporting.internal.service.ScoreAggregationService;
 import com.pte.scoring.RubricTraceService;
 import com.pte.scoring.ScoringService;
@@ -244,13 +246,18 @@ public final class ExplanationFixtureBuilder {
 
         /** An aggregation service whose attempt/template reads return this fixture's pinned context. */
         public ScoreAggregationService aggregationService(ScoringService scoringService) {
+            return aggregationService(scoringService, TestFormulas.seeded());
+        }
+
+        public ScoreAggregationService aggregationService(ScoringService scoringService, AppliedFormula formula) {
             AttemptService attempts = mock(AttemptService.class);
             ExamDefinitionService definitions = mock(ExamDefinitionService.class);
             when(attempts.getScoreContext(ATTEMPT_ID)).thenReturn(context);
             when(attempts.getScoreContexts(any())).thenReturn(Map.of(ATTEMPT_ID, context));
             when(definitions.getByPublicId(TEMPLATE_ID)).thenReturn(template);
             when(definitions.getByPublicIds(any())).thenReturn(Map.of(TEMPLATE_ID, template));
-            return new ScoreAggregationService(scoringService, attempts, definitions);
+            return new ScoreAggregationService(scoringService, attempts, definitions,
+                    TestFormulas.provider(formula));
         }
     }
 }

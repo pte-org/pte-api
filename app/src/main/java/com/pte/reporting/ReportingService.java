@@ -61,6 +61,7 @@ public class ReportingService {
     }
 
     private static ReportSkillScoreView toSkill(String name, SkillScore score) {
-        return new ReportSkillScoreView(name, score.score(), score.sufficientData(), score.appliedWeight());
+        return new ReportSkillScoreView(name, score.score(), score.sufficientData(), score.appliedWeight(),
+                score.scaleMin(), score.scaleMax());
     }
 }
