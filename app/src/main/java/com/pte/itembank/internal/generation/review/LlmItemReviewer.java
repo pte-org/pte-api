@@ -11,6 +11,10 @@ import com.pte.itembank.internal.generation.pipeline.GeneratedItem;
 import com.pte.itembank.internal.generation.pipeline.GenerationCallBudget;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 /**
  * Reviews a generated draft using the Reviewer role. Temperature is set to 0 for consistency.
  * Context is independent: includes task spec, rubric traits, and CEFR descriptions,
@@ -22,14 +26,12 @@ public class LlmItemReviewer {
     private final LlmGateway llmGateway;
     private final ReviewPromptBuilder promptBuilder;
     private final ReviewVerdictParser verdictParser;
-    private final PromptTraceSource traces;
 
     public LlmItemReviewer(LlmGateway llmGateway, ReviewPromptBuilder promptBuilder,
-                          ReviewVerdictParser verdictParser, PromptTraceSource traces) {
+                          ReviewVerdictParser verdictParser) {
         this.llmGateway = llmGateway;
         this.promptBuilder = promptBuilder;
         this.verdictParser = verdictParser;
-        this.traces = traces;
     }
 
     /**
@@ -49,31 +51,39 @@ public class LlmItemReviewer {
 
     private ReviewVerdict review(ItemDraft draft, AnswerHint hint, String taskTypeKey, CefrLevel cefrLevel,
                                  GenerationCallBudget budget, String fixSuggestion) {
+        List<String> checklist = promptBuilder.checklistKeys();
+        if (checklist.isEmpty()) {
+            // An editor removed every criterion: there is nothing to review against, so the question is kept as written.
+            ReviewChecks.notReviewed(taskTypeKey, cefrLevel);
+            return ReviewVerdict.notReviewed();
+        }
         budget.consume(); // One review call
 
         // A picture is written from its own prompt, so its requirements are the ones to check.
         String promptKey = draft instanceof ItemDraft.PictureDraft
                 ? QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE : taskTypeKey;
         String systemPrompt = promptBuilder.buildSystemPrompt(taskTypeKey, promptKey);
-        // Lines just added to the prompts are judged in the same call, as advisory evidence that the change took effect.
-        PromptTrace trace = traces.trace(promptKey);
+        // Each line of the task prompt's requirements is answered as a check of its own.
+        Map<String, String> requirements = promptBuilder.requirements(promptKey);
         String userPrompt = promptBuilder.buildUserPrompt(draft, hint, cefrLevel, fixSuggestion)
-                + PromptTraceReview.block(trace);
+                + ReviewRequirements.block(requirements);
 
         ReviewChecks.prompt(taskTypeKey, cefrLevel, systemPrompt, userPrompt, hint != null,
-                fixSuggestion != null && !fixSuggestion.isBlank(), promptBuilder.checklistKeys(), trace);
+                fixSuggestion != null && !fixSuggestion.isBlank(), checklist, requirements);
 
         ReviewChecks.reviewing();
         String jsonResponse = llmGateway.completeJson(LlmRole.REVIEWER, systemPrompt, userPrompt);
         ReviewChecks.reviewed(jsonResponse);
+        List<String> expected = new ArrayList<>(checklist);
+        expected.addAll(requirements.keySet());
         ReviewVerdict verdict;
         try {
-            verdict = verdictParser.parse(jsonResponse, cefrLevel);
+            verdict = verdictParser.parse(jsonResponse, cefrLevel, expected).withRequirements(requirements);
         } catch (GenerationRequestInvalidException unreadable) {
             ReviewChecks.unreadable();
             throw unreadable;
         }
         ReviewChecks.verdict(verdict);
-        return verdict.withTrace(PromptTraceReview.assess(trace, jsonResponse, verdict));
+        return verdict;
     }
 }

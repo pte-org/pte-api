@@ -32,4 +32,12 @@ class ReviewChecklistTest {
                 .containsExactlyElementsOf(ReviewPromptContent.CHECKS.stream().map(ReviewPromptContent.Check::key)
                         .toList());
     }
+
+    @Test
+    void aChecklistSectionWithNoCriterionGivesNoKeys() {
+        PromptContent prompt = new PromptContent("Reviewer", List.of(), List.of(new PromptContent.Section("checklist",
+                "Checklist", List.of(Block.text("", "There are no review criteria.")))));
+
+        assertThat(ReviewChecklist.keys(prompt)).isEmpty();
+    }
 }

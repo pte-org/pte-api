@@ -71,10 +71,10 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_WITH_FIX = "withFix";
     /** The criteria the reviewer answers, comma-separated, so the live view can list them before it answers. */
     public static final String DETAIL_CHECKLIST = "checklist";
-    /** An added prompt line, "change.r1" → "WRITER|text"; a reviewer criterion uses its key as id. */
-    public static final String DETAIL_CHANGE_PREFIX = "change.";
-    /** A removed prompt line, "removed.1" → text. */
-    public static final String DETAIL_REMOVED_PREFIX = "removed.";
+    /** A requirement of the task prompt the reviewer answers as a check, "requirement.req-1" → its text. */
+    public static final String DETAIL_REQUIREMENT_PREFIX = "requirement.";
+    /** "true" when the reviewer prompt has no criterion, so the question was kept without a review. */
+    public static final String DETAIL_NOT_REVIEWED = "notReviewed";
     public static final String DETAIL_CRITERIA = "criteria";
     public static final String DETAIL_CRITERIA_FAILED = "criteriaFailed";
     /** Characters of a content hash shown; the full hash says nothing more to a person. */

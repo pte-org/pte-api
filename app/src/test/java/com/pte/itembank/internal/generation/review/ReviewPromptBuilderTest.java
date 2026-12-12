@@ -299,4 +299,15 @@ class ReviewPromptBuilderTest {
                 "urban farming", "City farming reduces emissions.", List.of("farming reduces emissions"), null);
         assertFalse(builder.buildUserPrompt(draft, CefrLevel.B2, null).contains("STUDENT HINTS"));
     }
+
+    @Test
+    void theReplyExampleNamesOnlyTheCriteriaInUse() {
+        String shipped = ReviewPromptDefaults.text();
+
+        String prompt = ReviewPromptBuilder.withCriteria(shipped, java.util.List.of("clarity", "oceanTopic"));
+
+        assertTrue(prompt.contains("\"oceanTopic\""));
+        assertFalse(prompt.contains("\"cefrFit\": {"));
+        assertFalse(prompt.contains("\"estimated\""));
+    }
 }

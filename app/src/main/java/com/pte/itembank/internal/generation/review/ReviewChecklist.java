@@ -26,26 +26,31 @@ public final class ReviewChecklist {
     private ReviewChecklist() {
     }
 
-    /** The keys in checklist order, the built-in ones first when the prompt has no checklist section. */
+    /**
+     * The keys in checklist order. A prompt without a checklist section is answered with the built-in ones; a section
+     * left with no criterion gives none, and then no question is reviewed.
+     */
     public static List<String> keys(PromptContent reviewerPrompt) {
+        boolean hasSection = reviewerPrompt != null && reviewerPrompt.sections().stream()
+                .anyMatch(section -> CHECKLIST_SECTION.equals(section.id()));
         Set<String> keys = new LinkedHashSet<>();
-        if (reviewerPrompt != null) {
-            reviewerPrompt.sections().stream()
-                    .filter(section -> CHECKLIST_SECTION.equals(section.id()))
-                    .flatMap(section -> section.blocks().stream())
-                    .filter(block -> block.type() == PromptDocument.BlockType.LIST)
-                    .flatMap(block -> block.items().stream())
-                    .map(ReviewChecklist::keyOf)
-                    .filter(key -> !key.isEmpty())
-                    .forEach(keys::add);
-        }
-        if (keys.isEmpty()) {
+        if (!hasSection) {
             ReviewPromptContent.CHECKS.forEach(check -> keys.add(check.key()));
+            return new ArrayList<>(keys);
         }
+        reviewerPrompt.sections().stream()
+                .filter(section -> CHECKLIST_SECTION.equals(section.id()))
+                .flatMap(section -> section.blocks().stream())
+                .filter(block -> block.type() == PromptDocument.BlockType.LIST)
+                .flatMap(block -> block.items().stream())
+                .map(ReviewChecklist::keyOf)
+                .filter(key -> !key.isEmpty())
+                .forEach(keys::add);
         return new ArrayList<>(keys);
     }
 
-    static String keyOf(String line) {
+    /** The key a checklist line is answered under. */
+    public static String keyOf(String line) {
         String head = line.contains(":") ? line.substring(0, line.indexOf(':')) : line;
         Matcher named = KEY_IN_PARENTHESES.matcher(head);
         if (named.find()) {

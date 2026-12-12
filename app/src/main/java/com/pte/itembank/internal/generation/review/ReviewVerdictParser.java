@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -17,8 +18,8 @@ import java.util.Map;
  * - If verdict is PASS but any check has ok=false, coerce to FAIL.
  * - If estimated CEFR differs 2+ bands from target, FAIL.
  * - If any required check is missing, FAIL.
- * Every check in the reply counts, not only the six built-in ones: a criterion an editor adds to the reviewer
- * prompt's checklist fails the question when the reviewer marks it not ok.
+ * The checks are the criteria of the reviewer prompt in use and the requirements of the task prompt: a criterion an
+ * editor adds fails the question when the reviewer marks it not ok, and one an editor removed no longer counts.
  */
 @Component
 public class ReviewVerdictParser {
@@ -29,17 +30,28 @@ public class ReviewVerdictParser {
         this.objectMapper = new ObjectMapper();
     }
 
+    /** Reads a reply to the shipped checklist: the six built-in checks are required and every other one counts. */
     public ReviewVerdict parse(String jsonResponse, CefrLevel targetCefr) {
+        return parse(jsonResponse, targetCefr, null);
+    }
+
+    /**
+     * Reads a reply to the criteria in use: each of {@code expected} is required, and a check the reviewer adds that is
+     * not among them (a criterion an editor removed) is ignored. With {@code expected} null, the built-in checks are
+     * required and every check in the reply counts.
+     */
+    public ReviewVerdict parse(String jsonResponse, CefrLevel targetCefr, Collection<String> expected) {
         try {
             JsonNode root = objectMapper.readTree(jsonResponse);
 
             String verdict = root.path("verdict").asText("FAIL").toUpperCase();
-            Map<String, ReviewVerdict.CheckResult> checks = parseChecks(root.path("checks"));
+            Collection<String> required = expected != null ? expected
+                    : ReviewPromptContent.CHECKS.stream().map(ReviewPromptContent.Check::key).toList();
+            Map<String, ReviewVerdict.CheckResult> checks = parseChecks(root.path("checks"), required, expected == null);
             String fixSuggestion = root.path("fixSuggestion").asText("");
 
             // Fail-closed: if any check is missing or ok=false, make it FAIL
-            boolean missingRequired = ReviewPromptContent.CHECKS.stream()
-                    .anyMatch(check -> !root.path("checks").has(check.key()));
+            boolean missingRequired = required.stream().anyMatch(key -> !root.path("checks").has(key));
             if (missingRequired || checks.values().stream().anyMatch(check -> !check.ok())) {
                 verdict = "FAIL";
             } else if (root.has("verdict")) {
@@ -61,11 +73,13 @@ public class ReviewVerdictParser {
         }
     }
 
-    private Map<String, ReviewVerdict.CheckResult> parseChecks(JsonNode checksNode) {
+    private Map<String, ReviewVerdict.CheckResult> parseChecks(JsonNode checksNode, Collection<String> required,
+                                                               boolean countOthers) {
         Map<String, ReviewVerdict.CheckResult> checks = new LinkedHashMap<>();
-        Set<String> names = new LinkedHashSet<>();
-        ReviewPromptContent.CHECKS.forEach(check -> names.add(check.key()));
-        checksNode.propertyNames().forEach(names::add);
+        Set<String> names = new LinkedHashSet<>(required);
+        if (countOthers) {
+            checksNode.propertyNames().forEach(names::add);
+        }
         for (String checkName : names) {
             JsonNode checkNode = checksNode.path(checkName);
             // A line the reviewer cannot judge is reported as not applicable and does not decide the verdict.

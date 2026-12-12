@@ -84,12 +84,17 @@ public final class ReviewPromptContent {
     /** The rows of the reply: a field name and an example value each, as the Output section of the prompt shows them. */
     public static final List<String> OUTPUT_FIELDS = List.of(
             "verdict: PASS|FAIL",
-            "checks: {" + String.join(", ", CHECKS.stream().map(ReviewPromptContent::checkExample).toList()) + "}",
+            "checks: " + checksExample(CHECKS.stream().map(Check::key).toList()),
             "fixSuggestion: ...");
 
-    private static String checkExample(Check check) {
-        String estimated = "cefrFit".equals(check.key()) ? ", \"estimated\": \"B2\"" : "";
-        return "\"" + check.key() + "\": {\"ok\": true" + estimated + ", \"note\": \"...\"}";
+    /** The example value of checks for these criteria, as the Output section shows it for the built-in ones. */
+    public static String checksExample(List<String> keys) {
+        return "{" + String.join(", ", keys.stream().map(ReviewPromptContent::checkExample).toList()) + "}";
+    }
+
+    private static String checkExample(String key) {
+        String estimated = "cefrFit".equals(key) ? ", \"estimated\": \"B2\"" : "";
+        return "\"" + key + "\": {\"ok\": true" + estimated + ", \"note\": \"...\"}";
     }
 
     private ReviewPromptContent() {

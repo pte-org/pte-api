@@ -25,7 +25,9 @@ final class DraftChecks {
     }
 
     /** The prompt is put together: both prompts, the level, the topic asked for, the topics avoided, any feedback. */
-    static void prompt(GenerationRequest request, String systemPrompt, String userPrompt) {
+    /** The writer prompt is put together; {@code requirements} are its Requirements lines by check key. */
+    static void prompt(GenerationRequest request, String systemPrompt, String userPrompt,
+                       Map<String, String> requirements) {
         String hint = request.topicHint() == null ? "" : request.topicHint();
         List<String> avoided = topics(request.avoidTopics());
         boolean feedback = request.feedback() != null && !request.feedback().isBlank();
@@ -44,6 +46,8 @@ final class DraftChecks {
         if (feedback) {
             details.add(text(GenerationLiveConstants.DETAIL_FEEDBACK, request.feedback()));
         }
+        requirements.forEach((key, line) ->
+                details.add(text(GenerationLiveConstants.DETAIL_REQUIREMENT_PREFIX + key, line)));
         report(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED, Map.of(
                 GenerationLiveConstants.FACT_CEFR, String.valueOf(request.cefrLevel()),
                 GenerationLiveConstants.FACT_TOPIC, hint,

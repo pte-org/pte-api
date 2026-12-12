@@ -1,5 +1,6 @@
 package com.pte.itembank.internal.generation.review;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.pte.itembank.domain.enums.CefrLevel;
 import java.util.Map;
 
@@ -7,19 +8,34 @@ import java.util.Map;
  * Result of a review. Verdict is PASS or FAIL. Checks map to specific evaluation areas.
  * If any check has ok=false, or if estimated CEFR differs by 2+ bands from target, verdict is FAIL.
  */
+@JsonIgnoreProperties(ignoreUnknown = true) // a question saved earlier may carry fields no longer written
 public record ReviewVerdict(
     String verdict, // "PASS" or "FAIL"
     Map<String, CheckResult> checks,
     String fixSuggestion,
-    /** Advisory: the prompt lines added since the previous version and the reviewer's view of each; may be null. */
-    PromptTrace trace) {
+    /** The task prompt's requirements judged as checks, by check key; empty when none were judged. */
+    Map<String, String> requirements,
+    /** True when the reviewer prompt had no criteria, so the question was kept without a review. */
+    Boolean skipped) {
 
-    public ReviewVerdict(String verdict, Map<String, CheckResult> checks, String fixSuggestion) {
-        this(verdict, checks, fixSuggestion, null);
+    public ReviewVerdict {
+        // In the order the prompt lists them, which is the order they are shown.
+        requirements = requirements == null ? Map.of()
+                : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(requirements));
+        skipped = Boolean.TRUE.equals(skipped);
     }
 
-    public ReviewVerdict withTrace(PromptTrace newTrace) {
-        return new ReviewVerdict(verdict, checks, fixSuggestion, newTrace);
+    public ReviewVerdict(String verdict, Map<String, CheckResult> checks, String fixSuggestion) {
+        this(verdict, checks, fixSuggestion, Map.of(), false);
+    }
+
+    /** No criterion is left to review against: the question passes without a review. */
+    public static ReviewVerdict notReviewed() {
+        return new ReviewVerdict("PASS", Map.of(), "", Map.of(), true);
+    }
+
+    public ReviewVerdict withRequirements(Map<String, String> judged) {
+        return new ReviewVerdict(verdict, checks, fixSuggestion, judged, skipped);
     }
 
     /**

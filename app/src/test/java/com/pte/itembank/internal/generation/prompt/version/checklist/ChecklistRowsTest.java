@@ -70,11 +70,22 @@ class ChecklistRowsTest {
     }
 
     @Test
-    void aBuiltInCriterionCannotBeRemoved() {
+    void aBuiltInCriterionCanBeRemoved() {
         List<PromptChecklistRow> rows = new ArrayList<>(ChecklistRows.rows(shipped));
-        rows.remove(0);
+        rows.remove(1); // CEFR fit
 
-        assertThatThrownBy(() -> ChecklistRows.applyRows(shipped, shipped, rows)).isInstanceOf(AiPromptException.class);
+        PromptContent saved = ChecklistRows.applyRows(shipped, shipped, rows);
+
+        assertThat(ReviewChecklist.keys(saved)).doesNotContain("cefrFit").hasSize(5);
+    }
+
+    @Test
+    void removingEveryCriterionLeavesASectionWithNoCriteriaSoNothingIsReviewed() {
+        PromptContent saved = ChecklistRows.applyRows(shipped, shipped, List.of());
+
+        assertThat(saved.sections()).anyMatch(section -> ChecklistRows.SECTION_ID.equals(section.id()));
+        assertThat(ChecklistRows.rows(saved)).isEmpty();
+        assertThat(ReviewChecklist.keys(saved)).isEmpty();
     }
 
     @ParameterizedTest
@@ -87,15 +98,29 @@ class ChecklistRowsTest {
     }
 
     @Test
-    void aLegacyLineInAnotherFormIsKeptAsItIs() {
+    void aLegacyLineInAnotherFormIsSavedInTheKeyedFormUnderTheKeyTheReviewerAlreadyUses() {
         PromptContent legacy = new PromptContent("Reviewer", List.of(), List.of(new PromptContent.Section(
                 ChecklistRows.SECTION_ID, "Your Review Checklist", List.of(Block.list("", List.of(
                         "Clarity (clarity): Is it clear?", "Hihi"))))));
 
         PromptContent saved = ChecklistRows.applyRows(legacy, legacy, ChecklistRows.rows(legacy));
 
-        assertThat(ChecklistRows.rows(legacy)).hasSize(1);
         assertThat(saved.sections().get(0).blocks().get(0).items()).containsExactly("Clarity (clarity): Is it clear?",
-                "Hihi");
+                "Hihi (hihi): Hihi");
+        assertThat(ReviewChecklist.keys(saved)).isEqualTo(ReviewChecklist.keys(legacy));
+    }
+
+    @Test
+    void aLineWrittenWithoutAKeyIsARowThatCanBeRemoved() {
+        PromptContent stored = new PromptContent("Reviewer", List.of(), List.of(new PromptContent.Section(
+                ChecklistRows.SECTION_ID, "Checklist", List.of(Block.list("", List.of(
+                        "Clarity (clarity): Is it clear?", "Hihi", "Haha"))))));
+
+        List<PromptChecklistRow> rows = ChecklistRows.rows(stored);
+
+        assertThat(rows).extracting(PromptChecklistRow::name).containsExactly("Clarity", "Hihi", "Haha");
+        assertThat(ReviewChecklist.keys(ChecklistRows.applyRows(stored, stored, List.of()))).isEmpty();
+        assertThat(ReviewChecklist.keys(ChecklistRows.applyRows(stored, stored, rows.subList(1, 2))))
+                .containsExactly("hihi");
     }
 }

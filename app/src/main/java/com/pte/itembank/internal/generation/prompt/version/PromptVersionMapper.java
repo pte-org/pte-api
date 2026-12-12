@@ -56,7 +56,7 @@ class PromptVersionMapper {
 
     /** The criteria as the Changes and History tabs compare them: one "name: question" line each, without keys. */
     private static String criteriaText(List<PromptChecklistRow> rows) {
-        if (rows.isEmpty()) {
+        if (rows == null || rows.isEmpty()) {
             return "";
         }
         StringBuilder text = new StringBuilder("\n\n## ").append(CRITERIA_HEADING).append('\n');
@@ -64,9 +64,10 @@ class PromptVersionMapper {
         return text.toString().stripTrailing();
     }
 
+    /** The reviewer's criteria, empty when an editor removed them all; null for a prompt that has none to edit. */
     private List<PromptChecklistRow> checklist(AiPromptVersion version) {
         return version.getKind() == AiPromptKind.REVIEWER && PromptSections.split(version.getKind(), version.getPromptKey())
-                ? ChecklistRows.rows(codec.read(version.getContent())) : List.of();
+                ? ChecklistRows.rows(codec.read(version.getContent())) : null;
     }
 
     private static Map<String, String> usage(AiPromptKind kind, String promptKey, PromptContent content) {

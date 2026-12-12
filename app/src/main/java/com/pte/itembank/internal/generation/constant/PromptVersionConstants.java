@@ -102,7 +102,6 @@ public final class PromptVersionConstants {
     public static final String PROBLEM_CHECKLIST_TOO_MANY = "A checklist can have at most 20 criteria.";
     public static final String PROBLEM_CHECKLIST_ROW = "Every criterion needs a name (up to 80 characters, without "
             + "brackets or colons) and a question (up to 500 characters).";
-    public static final String PROBLEM_CHECKLIST_BUILT_IN = "The built-in criteria can be reworded but not removed.";
     public static final String BASE_CHANGED_MESSAGE =
             "The prompt in use changed while you were editing. Reload the page and make your change again.";
     public static final String PROBLEM_LOCKED_SECTION = "This section is used by the system and cannot be changed: ";

@@ -20,7 +20,7 @@ import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptTestResponse;
 import com.pte.itembank.internal.generation.repository.AiPromptVersionRepository;
 import com.pte.itembank.internal.generation.review.ReviewPromptBuilder;
-import com.pte.itembank.internal.generation.review.ReviewPromptContent;
+import com.pte.itembank.internal.generation.review.ReviewChecklist;
 import com.pte.itembank.internal.generation.review.ReviewVerdictParser;
 import com.pte.itembank.internal.generation.usage.PromptTestQuota;
 import com.pte.itembank.internal.generation.validate.DraftValidator;
@@ -158,7 +158,7 @@ public class PromptTestService {
                     reviewPrompts.render(template, PromptVersionConstants.SHARED_TEST_TASK_TYPE),
                     reviewPrompts.buildUserPrompt(SAMPLE_QUESTION, level, null));
             verdictParser.parse(reply, level);
-            return reviewOutcome(reply);
+            return reviewOutcome(reply, ReviewChecklist.keys(codec.read(version.getContent())));
         } catch (LlmProviderException providerFailure) {
             return new Outcome(false, NOTE_PROVIDER + providerFailure.getType().code(), reply);
         } catch (DomainException unusable) {
@@ -166,8 +166,9 @@ public class PromptTestService {
         }
     }
 
-    private static Outcome reviewOutcome(String reply) {
-        String missing = ReviewPromptContent.CHECKS.stream().map(ReviewPromptContent.Check::key)
+    /** The reply must answer every criterion of the version under test, built-in or added. */
+    private static Outcome reviewOutcome(String reply, List<String> criteria) {
+        String missing = criteria.stream()
                 .filter(key -> !reply.contains(key)).collect(Collectors.joining(ISSUE_SEPARATOR));
         return missing.isEmpty() ? new Outcome(true, NOTE_REVIEW_PASSED, reply)
                 : new Outcome(false, NOTE_REVIEW_MISSING + missing, reply);
