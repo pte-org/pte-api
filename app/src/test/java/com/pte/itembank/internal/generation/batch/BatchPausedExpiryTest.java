@@ -45,7 +45,9 @@ class BatchPausedExpiryTest {
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
     private final AuditLogService audit = mock(AuditLogService.class);
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
-    private final BatchPausedExpiry expiry = new BatchPausedExpiry(batches, batchService,
+    private final BatchPausedExpiry expiry = new BatchPausedExpiry(batches,
+            mock(com.pte.itembank.internal.generation.repository.GenerationJobRepository.class),
+            mock(com.pte.itembank.internal.generation.repository.GenerationJobItemRepository.class), batchService,
             new GenerationLimits(settings, properties), audit, transactions, Clock.fixed(NOW, ZoneOffset.UTC));
     private final QuestionGenerationBatch batch = new QuestionGenerationBatch();
 

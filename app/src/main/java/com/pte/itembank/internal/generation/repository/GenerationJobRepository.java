@@ -138,8 +138,9 @@ public interface GenerationJobRepository extends JpaRepository<QuestionGeneratio
             update question_generation_jobs set status = 'QUEUED'
             where id in (select id from question_generation_jobs
                          where batch_id = :batchId and status = 'PENDING' and deleted = false
+                           and held_at is null
                          order by batch_seq limit :limit)
-              and status = 'PENDING'
+              and status = 'PENDING' and held_at is null
             """, nativeQuery = true)
     int promoteNext(@Param("batchId") Long batchId, @Param("limit") int limit);
 
@@ -211,4 +212,58 @@ public interface GenerationJobRepository extends JpaRepository<QuestionGeneratio
     @Query("select j.status from " + JOB + " j where j.id = :id and j.workerId = :workerId "
             + "and j.status in (" + STATUS + ".RUNNING, " + STATUS + ".CANCELLING, " + STATUS + ".PAUSING)")
     List<JobStatus> statusIfLeaseHeld(@Param("id") Long id, @Param("workerId") String workerId);
+
+    /** Children waiting at a step for Continue: they keep their place, so they count against the parallel runs. */
+    long countByBatchIdAndStatusAndHeldAtIsNotNull(Long batchId, JobStatus status);
+
+    @Query("select j.stepByStep from " + JOB + " j where j.id = :id")
+    boolean isStepByStep(@Param("id") Long id);
+
+    /** The job stops at a step and waits for Continue, as a PENDING job that keeps its place; the lease is dropped. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.status = " + STATUS + ".PENDING, j.workerId = null, j.leaseUntil = null, "
+            + "j.heldAt = :now, j.heldStage = :stage where j.id = :id and j.workerId = :workerId and j.status = "
+            + STATUS + ".RUNNING")
+    int hold(@Param("id") Long id, @Param("workerId") String workerId, @Param("stage") String stage,
+             @Param("now") Instant now);
+
+    /** A Continue that came before the job reached {@code stage}: used up here, so the job does not stop. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.continueStage = null where j.id = :id and j.continueStage = :stage")
+    int useEarlyContinue(@Param("id") Long id, @Param("stage") String stage);
+
+    /** Continue for a job waiting at {@code stage}: it is queued to go on from there. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.status = " + STATUS + ".QUEUED, j.heldAt = null, j.heldStage = null, "
+            + "j.continueStage = null where j.id = :id and j.status = " + STATUS + ".PENDING and j.heldAt is not null "
+            + "and j.heldStage = :stage")
+    int continueHeld(@Param("id") Long id, @Param("stage") String stage);
+
+    /** Continue for a step the running job has not reached yet. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.continueStage = :stage where j.id = :id and j.status = " + STATUS + ".RUNNING")
+    int continueEarly(@Param("id") Long id, @Param("stage") String stage);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.stepByStep = :on where (j.id = :id or j.batchId = :batchId) and j.status in ("
+            + STATUS + ".PENDING, " + STATUS + ".QUEUED, " + STATUS + ".RUNNING, " + STATUS + ".PAUSING)")
+    int setStepByStep(@Param("id") Long id, @Param("batchId") Long batchId, @Param("on") boolean on);
+
+    /** Step by step turned off: every job waiting at a step goes on. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.status = " + STATUS + ".QUEUED, j.heldAt = null, j.heldStage = null, "
+            + "j.continueStage = null where (j.id = :id or j.batchId = :batchId) and j.status = " + STATUS
+            + ".PENDING and j.heldAt is not null")
+    int continueAllHeld(@Param("id") Long id, @Param("batchId") Long batchId);
+
+    /** Jobs waiting at a step since before {@code cutoff}: they expire like a paused batch. */
+    @Query("select j.id from " + JOB + " j where j.status = " + STATUS + ".PENDING and j.heldAt < :cutoff")
+    List<Long> findHeldBefore(@Param("cutoff") Instant cutoff);
+
+    /** Continue while the batch is paused: the job no longer waits at its step, and runs when the batch resumes. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + JOB + " j set j.heldAt = null, j.heldStage = null, j.continueStage = null where (j.id = :id "
+            + "or j.batchId = :batchId) and j.status = " + STATUS + ".PENDING and j.heldAt is not null "
+            + "and (:stage is null or j.heldStage = :stage)")
+    int unhold(@Param("id") Long id, @Param("batchId") Long batchId, @Param("stage") String stage);
 }

@@ -25,6 +25,7 @@ import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.pte.itembank.internal.generation.pipeline.checkpoint.StepHolds;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,9 +52,11 @@ class GenerationPipelineTest {
     private final GenerationLiveFeed liveFeed = mock(GenerationLiveFeed.class);
     private final com.pte.itembank.internal.generation.review.ChartImageReviewer imageReviewer =
             mock(com.pte.itembank.internal.generation.review.ChartImageReviewer.class);
+    /** No checkpoint and no step by step unless a test says so. */
+    private final StepHolds holds = mock(StepHolds.class);
     private final GenerationPipeline pipeline = new GenerationPipeline(List.of(generator), writer, itemState,
             properties, avoidTopicsProvider, itemReviewer, mediaRenderer, liveFeed, imageReviewer,
-            new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties));
+            new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties), holds);
     private final JobClaim claim = new JobClaim(5L, UUID.randomUUID(), UUID.randomUUID(), "MC_READING_SINGLE",
             CefrLevel.C1, QuestionPool.EXAM, "Climate", "worker-1");
     private final CurrentUser admin = new CurrentUser(claim.requesterId(), null, List.of("PLATFORM_ADMIN"));

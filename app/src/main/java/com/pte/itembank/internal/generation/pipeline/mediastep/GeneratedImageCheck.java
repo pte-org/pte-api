@@ -1,4 +1,7 @@
-package com.pte.itembank.internal.generation.pipeline;
+package com.pte.itembank.internal.generation.pipeline.mediastep;
+
+import com.pte.itembank.internal.generation.pipeline.GeneratedItem;
+import com.pte.itembank.internal.generation.pipeline.GenerationRequest;
 
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;

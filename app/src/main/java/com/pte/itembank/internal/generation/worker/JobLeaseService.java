@@ -120,6 +120,22 @@ public class JobLeaseService {
     }
 
     /**
+     * Step by step: the job stops at {@code stage} and waits for Continue as a PENDING job that keeps its place in the
+     * batch. Its unfinished question keeps its checkpoint. False when the job is no longer simply running (a pause or a
+     * cancel came first, or the lease was lost).
+     */
+    @Transactional
+    public boolean hold(JobClaim claim, String stage) {
+        lockBatchOf(claim.jobId());
+        if (jobs.hold(claim.jobId(), claim.workerId(), stage, clock.instant()) == 0) {
+            return false;
+        }
+        items.requeueOpen(claim.jobId(), clock.instant());
+        jobs.refreshCounters(claim.jobId());
+        return true;
+    }
+
+    /**
      * Closes the job. A pending cancel request always wins; otherwise {@code requested} is used, and when it is null
      * the job is COMPLETED if at least one question was saved and FAILED if none was. A batch child locks its batch
      * row first and, only when its guarded update succeeded (a lost lease never chains), lets the batch move on.

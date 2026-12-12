@@ -47,14 +47,14 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
 
     /** A question written into the form and not saved: the item is done, with no question in the bank. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update " + ITEM + " i set i.stage = " + STAGE + ".READY, i.failureCode = null, i.failureNote = null, "
+    @Query("update " + ITEM + " i set i.stage = " + STAGE + ".READY, i.failureCode = null, i.failureNote = null, i.checkpoint = null, "
             + "i.updatedAt = :now where i.jobId = :jobId and i.itemIndex = :index" + OPEN_STAGES + LEASED)
     int markReady(@Param("jobId") Long jobId, @Param("index") int index, @Param("workerId") String workerId,
                   @Param("now") Instant now);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update " + ITEM + " i set i.stage = " + STAGE + ".SAVED, i.questionPublicId = :questionPublicId, "
-            + "i.failureCode = null, i.failureNote = null, i.updatedAt = :now "
+            + "i.failureCode = null, i.failureNote = null, i.checkpoint = null, i.updatedAt = :now "
             + "where i.jobId = :jobId and i.itemIndex = :index and i.stage <> " + STAGE + ".SAVED" + LEASED)
     int markSaved(@Param("jobId") Long jobId, @Param("index") int index,
                   @Param("questionPublicId") UUID questionPublicId, @Param("workerId") String workerId,
@@ -71,7 +71,29 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
     int failOpen(@Param("jobId") Long jobId, @Param("code") String code, @Param("workerId") String workerId,
                  @Param("now") Instant now);
 
-    /** A paused job's unfinished questions start over when it runs again: back to QUEUED. */
+    /** Keeps what the question has finished, while this worker still holds the job. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + ITEM + " i set i.checkpoint = :checkpoint, i.updatedAt = :now where i.jobId = :jobId "
+            + "and i.itemIndex = :index" + OPEN_STAGES + LEASED)
+    int saveCheckpoint(@Param("jobId") Long jobId, @Param("index") int index, @Param("checkpoint") String checkpoint,
+                       @Param("workerId") String workerId, @Param("now") Instant now);
+
+    /**
+     * Questions that ended without being saved (cancelled or failed) but still hold a checkpoint: their kept media is
+     * removed and the checkpoint cleared by the sweep. Rows are id, requester, checkpoint.
+     */
+    @Query("select i.id, j.requestedByUserPublicId, i.checkpoint from " + ITEM + " i, " + JOB + " j where j.id = "
+            + "i.jobId and i.checkpoint is not null and i.stage in (" + STAGE + ".CANCELLED, " + STAGE + ".FAILED)")
+    List<Object[]> findEndedWithCheckpoint(org.springframework.data.domain.Pageable page);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + ITEM + " i set i.checkpoint = null where i.id = :id")
+    int clearCheckpoint(@Param("id") Long id);
+
+    @Query("select i.checkpoint from " + ITEM + " i where i.jobId = :jobId and i.itemIndex = :index")
+    String findCheckpoint(@Param("jobId") Long jobId, @Param("index") int index);
+
+    /** A paused job's unfinished questions wait again (QUEUED); what they finished is kept to go on from. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update " + ITEM + " i set i.stage = " + STAGE + ".QUEUED, i.updatedAt = :now "
             + "where i.jobId = :jobId" + OPEN_STAGES)

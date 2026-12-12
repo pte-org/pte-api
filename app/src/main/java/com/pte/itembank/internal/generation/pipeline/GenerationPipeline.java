@@ -4,13 +4,11 @@ import com.pte.itembank.internal.generation.llm.AnsweredModels;
 import com.pte.itembank.internal.generation.config.GenerationLimits;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
-import com.pte.itembank.internal.generation.constant.GenerationLiveConstants;
 import com.pte.itembank.internal.generation.domain.ItemStage;
 import com.pte.itembank.internal.generation.exception.GenerationCallBudgetExceededException;
 import com.pte.itembank.internal.generation.job.AvoidTopicsProvider;
 import com.pte.itembank.internal.generation.live.GenerationLiveContext;
 import com.pte.itembank.internal.generation.live.GenerationLiveFeed;
-import com.pte.itembank.internal.generation.llm.LlmFailureType;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
 import com.pte.itembank.internal.generation.review.LlmItemReviewer;
 import com.pte.itembank.internal.generation.review.ReviewVerdict;
@@ -19,7 +17,6 @@ import com.pte.itembank.internal.generation.exception.GenerationRequestInvalidEx
 import com.pte.itembank.internal.generation.media.MediaRenderer;
 import com.pte.itembank.internal.generation.review.ChartImageReviewer;
 import com.pte.itembank.internal.generation.media.RenderedMedia;
-import java.util.Optional;
 import com.pte.itembank.internal.generation.stop.GenerationStoppedException;
 import com.pte.shared.exception.DomainException;
 import com.pte.shared.security.CurrentUser;
@@ -27,14 +24,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldException;
+import com.pte.itembank.internal.generation.pipeline.checkpoint.ItemCheckpoint;
+import com.pte.itembank.internal.generation.pipeline.checkpoint.StepHolds;
+import com.pte.itembank.internal.generation.pipeline.mediastep.MediaStep;
 import java.util.List;
-import java.util.Map;
-import java.util.LinkedHashMap;
+
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.canRewrite;
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.isFixable;
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.isPassing;
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.outcomeFor;
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.reportReview;
+import static com.pte.itembank.internal.generation.pipeline.PipelineRules.stageAfter;
 
 /**
  * Runs ONE question: generate → validate → duplicate check → review → save, with provider calls outside transactions.
  * Every failure is recorded on the item as an {@link ItemOutcome}; only outcomes are logged, never prompt or provider
- * data. Each step is also reported to the job's live view, which never changes the outcome.
+ * data. Each step is reported to the live view; a finished step is kept, so a paused or step-held job goes on from it.
  */
 @Service
 public class GenerationPipeline {
@@ -51,12 +57,14 @@ public class GenerationPipeline {
     private final GenerationLiveFeed liveFeed;
     private final ChartImageReviewer imageReviewer;
     private final GenerationLimits allowance;
+    private final StepHolds holds;
 
     public GenerationPipeline(List<ItemGenerator> generators, GeneratedQuestionWriter writer,
                               GenerationItemStateService itemState, QuestionGenerationProperties properties,
                               AvoidTopicsProvider avoidTopicsProvider, LlmItemReviewer itemReviewer,
                               MediaRenderer mediaRenderer, GenerationLiveFeed liveFeed,
-                              ChartImageReviewer imageReviewer, GenerationLimits allowance) {
+                              ChartImageReviewer imageReviewer, GenerationLimits allowance, StepHolds holds) {
+        this.holds = holds;
         this.imageReviewer = imageReviewer;
         this.allowance = allowance;
         this.generators = generators;
@@ -81,14 +89,18 @@ public class GenerationPipeline {
     }
 
     private ItemOutcome run(JobClaim claim, CurrentUser caller, int index, Runnable renewLease) {
-        if (!advance(claim, index, ItemStage.GENERATING)) {
+        ItemCheckpoint resume = holds.load(claim, index).orElse(null);
+        if (!advance(claim, index, resume == null ? ItemStage.GENERATING : stageAfter(resume.stage()))) {
             return ItemOutcome.LEASE_LOST;
         }
-        // Media of the current draft not yet handed on: removed if the item fails, so no file is left unused.
-        RenderedMedia stored = null;
+        // Media of the current draft not yet handed on: removed if the item fails (kept by a checkpoint on a pause).
+        RenderedMedia stored = resume == null ? null : resume.media();
+        boolean mediaSaved = resume != null && resume.media() != null;
+        boolean keepMedia = false;
         try {
             int maxCalls = allowance.maxCallsPerItem();
-            GenerationCallBudget budget = new GenerationCallBudget(maxCalls, renewLease);
+            GenerationCallBudget budget = new GenerationCallBudget(resume == null ? maxCalls : resume.callsLeft(),
+                    renewLease);
 
             ItemGenerator generator = generators.stream()
                     .filter(candidate -> candidate.supports(claim.taskTypeKey())).findFirst().orElse(null);
@@ -98,106 +110,97 @@ public class GenerationPipeline {
             }
 
             String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey());
-            GenerationRequest request = new GenerationRequest(claim.jobPublicId(), index, claim.taskTypeKey(),
-                    claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
+            GenerationRequest request = resume != null ? resume.request() : new GenerationRequest(claim.jobPublicId(),
+                    index, claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
                     claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled()));
-            GeneratedImageCheck images = new GeneratedImageCheck(properties, imageReviewer, liveFeed, mediaRenderer);
+            MediaStep mediaStep = new MediaStep(properties, imageReviewer, liveFeed, mediaRenderer);
             // Write, review and make media until every reviewer passes or the calls (which also cap the rounds) run
             // out: a broken answer, a passing provider failure or a refusal goes back to the writer as feedback. Out of
             // calls on a content refusal, the last draft is still saved with the reviewer's notes for a person.
-            String feedback = null;
+            String feedback = resume == null ? null : resume.feedback();
             int callsPerRound = properties.getLimits().getMaxCallsPerRound();
             int maxRounds = Math.max(1, maxCalls / callsPerRound);
             GeneratedItem item;
             ReviewVerdict verdict;
-            for (int round = 1; ; round++) {
-                if (round > 1) {
-                    itemState.throwIfStopRequested(claim); // a cancel or a pause asked since the last round
-                    LOG.info("Generation round {} starts: jobId={}, item={}", round, claim.jobPublicId(), index);
-                    advance(claim, index, ItemStage.GENERATING);
-                }
-                try {
-                    item = generator.generate(feedback == null ? request : request.withFeedback(feedback), budget);
-                } catch (GenerationRequestInvalidException invalid) {
-                    if (!isFixable(invalid.getCode()) || !canRewrite(budget, round, maxRounds)) {
-                        throw invalid;
+            for (int round = resume == null ? 1 : resume.round(); ; round++) {
+                ItemCheckpoint.Stage done = resume == null ? null : resume.stage();
+                if (resume != null) {
+                    item = resume.item();
+                    verdict = resume.verdict();
+                    resume = null; // its draft is shown again, so the live view has it after a reload
+                    liveFeed.draft(claim.jobPublicId(), index, round, item.question());
+                } else {
+                    if (round > 1) {
+                        itemState.throwIfStopRequested(claim); // a cancel or a pause asked since the last round
+                        LOG.info("Generation round {} starts: jobId={}, item={}", round, claim.jobPublicId(), index);
+                        advance(claim, index, ItemStage.GENERATING);
                     }
-                    feedback = QuestionGenerationConstants.FEEDBACK_INVALID + " " + invalid.getUserMessage();
-                    continue;
-                } catch (LlmProviderException passing) {
-                    if (!isPassing(passing.getType()) || !canRewrite(budget, round, maxRounds)) {
-                        throw passing;
+                    try {
+                        item = generator.generate(feedback == null ? request : request.withFeedback(feedback), budget);
+                    } catch (GenerationRequestInvalidException invalid) {
+                        if (!isFixable(invalid.getCode()) || !canRewrite(budget, round, maxRounds, callsPerRound)) {
+                            throw invalid;
+                        }
+                        feedback = QuestionGenerationConstants.FEEDBACK_INVALID + " " + invalid.getUserMessage();
+                        continue;
+                    } catch (LlmProviderException passing) {
+                        if (!isPassing(passing.getType()) || !canRewrite(budget, round, maxRounds, callsPerRound)) {
+                            throw passing;
+                        }
+                        continue; // the provider failed for a moment: ask again with the same feedback
                     }
-                    continue; // the provider failed for a moment: ask again with the same feedback
-                }
-                liveFeed.draft(claim.jobPublicId(), index, round, item.question());
-                // A form-started question is not saved, so a duplicate on the last round is still shown to a person.
-                boolean duplicate = writer.isDuplicate(claim, item);
-                DuplicateCheck.report(claim.taskTypeKey(), item, duplicate);
-                if (duplicate && (claim.saveQuestions() || canRewrite(budget, round, maxRounds))) {
-                    if (!canRewrite(budget, round, maxRounds)) {
-                        return fail(claim, index, QuestionGenerationConstants.GENERATION_DUPLICATE_CONTENT,
-                                "The same content already exists for this task type.", ItemOutcome.FAILED);
-                    }
-                    feedback = QuestionGenerationConstants.FEEDBACK_DUPLICATE;
-                    continue;
-                }
-                verdict = null;
-                if (item.draft() == null) {
-                    break; // the stub generator: nothing to review or render
-                }
-                advance(claim, index, ItemStage.REVIEWING);
-                verdict = itemReviewer.review(item, claim.taskTypeKey(), claim.cefrLevel(), budget, feedback);
-                reportReview(claim, index, verdict);
-                if (!verdict.isPassed()) {
-                    if (canRewrite(budget, round, maxRounds)) {
-                        feedback = verdict.fixSuggestion();
+                    liveFeed.draft(claim.jobPublicId(), index, round, item.question());
+                    // A form-started question is not saved, so a duplicate on the last round is still shown to a person.
+                    boolean duplicate = writer.isDuplicate(claim, item);
+                    DuplicateCheck.report(claim.taskTypeKey(), item, duplicate);
+                    if (duplicate && (claim.saveQuestions() || canRewrite(budget, round, maxRounds, callsPerRound))) {
+                        if (!canRewrite(budget, round, maxRounds, callsPerRound)) {
+                            return fail(claim, index, QuestionGenerationConstants.GENERATION_DUPLICATE_CONTENT,
+                                    "The same content already exists for this task type.", ItemOutcome.FAILED);
+                        }
+                        feedback = QuestionGenerationConstants.FEEDBACK_DUPLICATE;
                         continue;
                     }
-                    LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
-                            claim.jobPublicId(), index);
+                    verdict = null;
+                    if (item.draft() == null) {
+                        break; // the stub generator: nothing to review or render
+                    }
+                    holds.reached(claim, index, new ItemCheckpoint(ItemCheckpoint.Stage.WRITTEN, round, feedback, request,
+                            item, null, null, budget.remaining()));
+                }
+                if (done == null || !done.reached(ItemCheckpoint.Stage.REVIEWED)) {
+                    advance(claim, index, ItemStage.REVIEWING);
+                    verdict = itemReviewer.review(item, claim.taskTypeKey(), claim.cefrLevel(), budget, feedback);
+                    reportReview(liveFeed, claim, index, verdict);
+                    if (!verdict.isPassed()) {
+                        if (canRewrite(budget, round, maxRounds, callsPerRound)) {
+                            feedback = verdict.fixSuggestion();
+                            continue;
+                        }
+                        LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
+                                claim.jobPublicId(), index);
+                    }
+                    holds.reached(claim, index, new ItemCheckpoint(ItemCheckpoint.Stage.REVIEWED, round, feedback, request,
+                            item, verdict, null, budget.remaining()));
+                }
+                if (done == ItemCheckpoint.Stage.MEDIA) {
+                    break; // made and checked in the earlier run: on to saving
                 }
                 // Media only after the text went through review, so nothing is spoken or drawn for a draft rewritten anyway.
                 advance(claim, index, ItemStage.RENDERING_MEDIA);
-                Optional<RenderedMedia> media;
-                try {
-                    media = mediaRenderer.render(item.draft(), claim.taskTypeKey(), index,
-                            claim.jobPublicId().getLeastSignificantBits(), caller, claim.pool(), claim.batchPosition());
-                } catch (GenerationMediaException mediaFailure) {
-                    if (request.isPicture() && QuestionGenerationConstants.GENERATION_IMAGE_FAILED
-                            .equals(mediaFailure.getCode()) && images.fallsBackToChart()
-                            && canRewrite(budget, round, maxRounds)) {
-                        request = images.fallBack(claim.jobPublicId(), index, request, mediaFailure.getUserMessage());
-                        feedback = null;
-                        continue;
-                    }
-                    if (!QuestionGenerationConstants.GENERATION_AUDIO_DURATION_OUT_OF_RANGE.equals(mediaFailure.getCode())
-                            || !canRewrite(budget, round, maxRounds)) {
-                        throw mediaFailure;
-                    }
-                    LOG.info("Generation audio out of range: jobId={}, item={}", claim.jobPublicId(), index);
-                    feedback = QuestionGenerationConstants.FEEDBACK_AUDIO_LENGTH + " " + mediaFailure.getUserMessage();
+                MediaStep.Result made = mediaStep.run(claim, index, caller, item, request, feedback,
+                        canRewrite(budget, round, maxRounds, callsPerRound),
+                        () -> advance(claim, index, ItemStage.REVIEWING));
+                request = made.request();
+                feedback = made.feedback();
+                if (made.rewrite()) {
                     continue;
                 }
-                if (media.isPresent()) {
-                    stored = media.get();
-                    item = item.withMedia(images.marked(media.get()));
-                    liveFeed.media(claim.jobPublicId(), index, media.get().audioPromptRef(),
-                            media.get().imagePromptRef());
-                    boolean canRedraw = canRewrite(budget, round, maxRounds);
-                    String imageIssues = images.issues(claim.jobPublicId(), index,
-                            () -> advance(claim, index, ItemStage.REVIEWING), caller, item, media.get(), canRedraw);
-                    if (imageIssues != null && canRedraw) {
-                        stored = null; // the image check already removed the refused image
-                        if (request.isPicture() && images.pictureRefused() && images.fallsBackToChart()) {
-                            request = images.fallBack(claim.jobPublicId(), index, request, imageIssues);
-                            feedback = null;
-                        } else {
-                            feedback = QuestionGenerationConstants.FEEDBACK_IMAGE + " " + imageIssues;
-                        }
-                        continue;
-                    }
-                }
+                item = made.item();
+                stored = made.stored();
+                mediaSaved = true;
+                holds.reached(claim, index, new ItemCheckpoint(ItemCheckpoint.Stage.MEDIA, round, feedback, request,
+                        item, verdict, stored, budget.remaining()));
                 break;
             }
 
@@ -222,7 +225,11 @@ public class GenerationPipeline {
                 mediaRenderer.discard(item.question().audioPromptRef(), item.question().imagePromptRef(), caller);
             }
             return outcome;
+        } catch (GenerationHeldException held) {
+            keepMedia = mediaSaved;
+            throw held; // the job waits at this step for Continue: the runner hands it back
         } catch (GenerationStoppedException stopped) {
+            keepMedia = mediaSaved;
             return ItemOutcome.STOPPED; // not the question's fault: the runner settles the item
         } catch (LlmProviderException failure) {
             return fail(claim, index, failure.getType().code(), null, outcomeFor(failure.getType()));
@@ -242,38 +249,10 @@ public class GenerationPipeline {
             return fail(claim, index, QuestionGenerationConstants.GENERATION_INTERNAL_ERROR, null,
                     ItemOutcome.FAILED);
         } finally {
-            mediaRenderer.discard(stored, caller);
+            if (!keepMedia) {
+                mediaRenderer.discard(stored, caller);
+            }
         }
-    }
-
-    /** Another round is tried only while its worst case still fits in the item's allowance. */
-    private boolean canRewrite(GenerationCallBudget budget, int round, int maxRounds) {
-        return round < maxRounds && budget.remaining() >= properties.getLimits().getMaxCallsPerRound();
-    }
-
-    /** A draft broke the JSON shape or the task rules: the writer can fix that when told what was wrong. */
-    private static boolean isFixable(String code) {
-        return QuestionGenerationConstants.GENERATION_SCHEMA_INVALID.equals(code)
-                || QuestionGenerationConstants.GENERATION_VALIDATION_FAILED.equals(code);
-    }
-
-    /** The provider was down or answered nothing for a moment; a wrong key or a refused request stays an error. */
-    private static boolean isPassing(LlmFailureType type) {
-        return type == LlmFailureType.UNAVAILABLE || type == LlmFailureType.EMPTY_RESPONSE;
-    }
-
-    /** Tells the live view what the content reviewer said, with the note of every check that failed. */
-    private void reportReview(JobClaim claim, int index, ReviewVerdict verdict) {
-        Map<String, String> notes = new LinkedHashMap<>();
-        if (verdict.checks() != null) {
-            verdict.checks().forEach((check, result) -> {
-                if (result != null && !result.ok() && result.note() != null) {
-                    notes.put(check, result.note());
-                }
-            });
-        }
-        liveFeed.review(claim.jobPublicId(), index, GenerationLiveConstants.REVIEW_CONTENT, verdict.isPassed(),
-                verdict.fixSuggestion(), notes);
     }
 
     /** @return false when the lease was lost; the live view only hears of a stage the item really reached */
@@ -288,13 +267,5 @@ public class GenerationPipeline {
     private ItemOutcome fail(JobClaim claim, int index, String code, String note, ItemOutcome outcome) {
         itemState.fail(claim, index, code, note);
         return outcome;
-    }
-
-    private static ItemOutcome outcomeFor(LlmFailureType type) {
-        return switch (type) {
-            case AUTH -> ItemOutcome.FAILED_PROVIDER_AUTH;
-            case UNAVAILABLE -> ItemOutcome.FAILED_PROVIDER_UNAVAILABLE;
-            default -> ItemOutcome.FAILED;
-        };
     }
 }
