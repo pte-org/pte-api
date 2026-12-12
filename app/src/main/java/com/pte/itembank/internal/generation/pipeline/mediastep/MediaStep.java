@@ -83,8 +83,15 @@ public final class MediaStep {
         }
         RenderedMedia made = media.get();
         GeneratedItem withMedia = item.withMedia(images.marked(made));
-        liveFeed.media(claim.jobPublicId(), index, made.audioPromptRef(), made.imagePromptRef());
-        String imageIssues = images.issues(claim.jobPublicId(), index, reviewing, caller, withMedia, made, canRewrite);
+        String imageIssues;
+        try {
+            liveFeed.media(claim.jobPublicId(), index, made.audioPromptRef(), made.imagePromptRef());
+            imageIssues = images.issues(claim.jobPublicId(), index, reviewing, caller, withMedia, made, canRewrite);
+        } catch (RuntimeException failure) {
+            // Stored but not handed on yet: nobody else would remove it (a stop or a pause included).
+            renderer.discard(made, caller);
+            throw failure;
+        }
         if (imageIssues == null || !canRewrite) {
             return Result.done(withMedia, made, request, feedback);
         }
