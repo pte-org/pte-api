@@ -27,6 +27,7 @@ public record SkillFormulaVersionResponse(
         UUID updatedByUserPublicId,
         String updatedByName,
         UUID approverUserPublicId,
+        String approverName,
         Instant submittedAt,
         Instant decidedAt,
         Instant activatedAt,

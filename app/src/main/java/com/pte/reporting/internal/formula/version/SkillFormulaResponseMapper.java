@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Versions as the API returns them, with the general score scale and the names of who wrote them. */
+/** Versions as the API returns them, with the general score scale and the names of who wrote and approved them. */
 @Component
 public class SkillFormulaResponseMapper {
 
@@ -64,8 +64,8 @@ public class SkillFormulaResponseMapper {
                 version.getRounding(), min(scale), max(scale), version.getLockVersion(),
                 version.getAuthorUserPublicId(), nameOf(version.getAuthorUserPublicId(), names),
                 version.getUpdatedByUserPublicId(), nameOf(version.getUpdatedByUserPublicId(), names),
-                version.getApproverUserPublicId(), version.getSubmittedAt(),
-                version.getDecidedAt(), version.getActivatedAt(), version.getRetiredAt(), version.getCreatedAt(),
+                version.getApproverUserPublicId(), nameOf(version.getApproverUserPublicId(), names),
+                version.getSubmittedAt(), version.getDecidedAt(), version.getActivatedAt(), version.getRetiredAt(), version.getCreatedAt(),
                 version.getUpdatedAt());
     }
 
