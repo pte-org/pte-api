@@ -99,7 +99,6 @@ public final class QuestionGenerationConstants {
     public static final String PROMPT_VERSION = "2026-11-07";
     public static final int ESTIMATED_SECONDS_TEXT = 45;
     public static final int ESTIMATED_SECONDS_MEDIA = 90;
-    public static final String EDITED_BY_HUMAN = "editedByHuman";
     public static final String WORKER_ID_PREFIX = "gen-";
     public static final String EXECUTOR_NAME = "questionGenerationExecutor";
     public static final String EXECUTOR_THREAD_PREFIX = "question-gen-";

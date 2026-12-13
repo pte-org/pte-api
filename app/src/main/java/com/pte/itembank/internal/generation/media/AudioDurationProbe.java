@@ -12,13 +12,8 @@ import java.nio.ByteOrder;
 @Component
 public class AudioDurationProbe {
 
-    private static final int RIFF_CHUNK_SIZE_OFFSET = 4;
-    private static final int FORMAT_SUBCHUNK1_SIZE_OFFSET = 16;
-    private static final int AUDIO_FORMAT_OFFSET = 20;
     private static final int NUM_CHANNELS_OFFSET = 22;
     private static final int SAMPLE_RATE_OFFSET = 24;
-    private static final int BYTE_RATE_OFFSET = 28;
-    private static final int BLOCK_ALIGN_OFFSET = 32;
     private static final int BITS_PER_SAMPLE_OFFSET = 34;
     private static final int MIN_WAV_HEADER_SIZE = 44;
 

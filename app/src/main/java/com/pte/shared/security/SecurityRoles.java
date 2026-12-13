@@ -72,7 +72,4 @@ public final class SecurityRoles {
         return PLATFORM_ROLES;
     }
 
-    public static Set<String> tenantRoles() {
-        return TENANT_ROLES;
-    }
 }

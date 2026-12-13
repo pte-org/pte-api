@@ -2,15 +2,12 @@ package com.pte.scoring;
 
 import com.pte.scoring.dto.response.ItemScoreTraceView;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
-import com.pte.scoring.dto.response.RubricParametersView;
 import com.pte.scoring.internal.rubric.service.PinnedRubricParametersService;
 import com.pte.scoring.internal.rubric.service.RubricRescoreService;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -35,9 +32,4 @@ public class RubricTraceService {
         return rescoreService.traceItems(answers);
     }
 
-    /** Empty unless the version exists and is ACTIVE or RETIRED; lists only the given trait-scored task types. */
-    public Optional<RubricParametersView> findReadableParameters(UUID rubricVersionPublicId,
-            Collection<String> taskTypes) {
-        return parametersService.findReadable(rubricVersionPublicId, taskTypes);
-    }
 }

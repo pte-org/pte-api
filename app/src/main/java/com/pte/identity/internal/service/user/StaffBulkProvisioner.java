@@ -11,7 +11,7 @@ import com.pte.identity.internal.dto.response.BulkCreateUsersResponse;
 import com.pte.identity.internal.dto.response.BulkCreateUsersResponse.CreatedUser;
 import com.pte.identity.internal.dto.response.BulkCreateUsersResponse.RowError;
 import com.pte.identity.internal.dto.response.RosterRowError;
-import com.pte.identity.internal.exception.RosterValidationException;
+import com.pte.identity.internal.exception.student.RosterValidationException;
 import com.pte.identity.internal.repository.UserRepository;
 import com.pte.identity.internal.service.UserBulkCreateWriter;
 import com.pte.identity.internal.service.UserProvisioningHelper;

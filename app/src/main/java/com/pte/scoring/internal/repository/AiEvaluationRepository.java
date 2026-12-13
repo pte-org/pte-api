@@ -30,8 +30,6 @@ public interface AiEvaluationRepository extends JpaRepository<AiEvaluation, Long
     /** Read side: always keyed by the verified answer own tenant, never a client-supplied id. */
     Optional<AiEvaluation> findByAnswerPublicIdAndTenantId(UUID answerPublicId, UUID tenantId);
 
-    List<AiEvaluation> findByTenantIdAndAnswerPublicIdIn(UUID tenantId, java.util.Collection<UUID> answerPublicIds);
-
     /** Only rows that carry a flag; an answer missing from the result has none. */
     @Query("SELECT new com.pte.scoring.internal.repository.AiDetailFlags(e.answerPublicId, e.fallback, "
             + "e.failureReason) FROM AiEvaluation e WHERE e.tenantId = :tenantId "
@@ -75,10 +73,6 @@ public interface AiEvaluationRepository extends JpaRepository<AiEvaluation, Long
 
     List<AiEvaluation> findByTenantIdAndSessionPublicIdAndAttemptPublicIdAndDeletedFalse(
             UUID tenantId, UUID sessionPublicId, UUID attemptPublicId);
-
-    /** Reporting's skill-aggregation pull (Phase 10) — every scored answer for one attempt. */
-    List<AiEvaluation> findByAttemptPublicIdAndTenantIdAndStatus(UUID attemptPublicId, UUID tenantId,
-            ScoringAnswerStatus status);
 
     /**
      * Host review list — tenantId is always required (a host is always

@@ -8,12 +8,10 @@ import com.pte.media.internal.repository.MediaAssetRepository;
 import com.pte.shared.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
-import java.io.IOException;
 import java.time.Clock;
 import java.util.Base64;
 import java.util.Map;

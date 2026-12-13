@@ -155,10 +155,6 @@ public class CapabilityNegotiationService {
         }
     }
 
-    private ExamCapabilityException configurationException() {
-        return new ExamCapabilityException(AttemptConstants.EXAM_CONFIGURATION_NOT_COMPATIBLE, List.of());
-    }
-
     private void requireCallerTenant(java.util.UUID entitlementTenantId, CurrentUser caller) {
         if (caller == null || caller.tenantId() == null || entitlementTenantId == null
                 || !caller.tenantId().equals(entitlementTenantId)) {

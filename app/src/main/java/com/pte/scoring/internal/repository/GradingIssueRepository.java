@@ -1,8 +1,6 @@
 package com.pte.scoring.internal.repository;
 
 import com.pte.scoring.domain.GradingIssue;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -16,5 +14,4 @@ public interface GradingIssueRepository extends JpaRepository<GradingIssue, Long
 
     Optional<GradingIssue> findByTenantIdAndPublicIdAndDeletedFalse(UUID tenantId, UUID publicId);
 
-    Page<GradingIssue> findByTenantIdAndDeletedFalse(UUID tenantId, Pageable pageable);
 }

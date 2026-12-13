@@ -187,10 +187,6 @@ public final class PlatformSettingCatalog {
                 limit.description() + "; applies to jobs started after this value is saved.");
     }
 
-    public static List<Definition> activeDefinitions() {
-        return ACTIVE_DEFINITIONS;
-    }
-
     public static Definition find(String key) {
         return DEFINITIONS.get(key);
     }

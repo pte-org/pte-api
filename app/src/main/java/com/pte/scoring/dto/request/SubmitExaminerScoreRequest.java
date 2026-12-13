@@ -3,7 +3,6 @@ package com.pte.scoring.dto.request;
 import com.pte.scoring.domain.enums.ExaminerDecisionKind;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
 

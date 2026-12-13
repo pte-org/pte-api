@@ -4,7 +4,6 @@ import com.pte.assessment.domain.ExamBlueprint;
 import com.pte.assessment.dto.response.CefrTargetResponse;
 import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
 import com.pte.assessment.dto.response.SnapshotResponse;
-import com.pte.assessment.internal.constant.AssessmentConstants;
 import com.pte.assessment.internal.exception.TemplateNotActiveException;
 import com.pte.assessment.internal.repository.ExamBlueprintRepository;
 import com.pte.assessment.internal.service.assembly.FreshQuestions;

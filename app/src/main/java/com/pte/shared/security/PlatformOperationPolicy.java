@@ -4,7 +4,6 @@ import com.pte.shared.constant.SharedConstants;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.EnumSet;
-import java.util.UUID;
 
 /**
  * Common platform action matrix. Modules keep lifecycle and data-scope rules;
@@ -47,18 +46,6 @@ public final class PlatformOperationPolicy {
                 && MANAGER_OPERATIONS.contains(operation);
     }
 
-    public static boolean canAny(CurrentUser caller, PlatformOperation... operations) {
-        if (operations == null) {
-            return false;
-        }
-        for (PlatformOperation operation : operations) {
-            if (can(caller, operation)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static void require(CurrentUser caller, PlatformOperation operation) {
         if (!can(caller, operation)) {
             throw new AccessDeniedException(SharedConstants.ACCESS_DENIED);
@@ -78,8 +65,4 @@ public final class PlatformOperationPolicy {
                 && caller.tenantId() == null && SecurityPolicy.hasValidScope(caller);
     }
 
-    /** Keeps platform resource identifiers out of tenant mutation paths. */
-    public static boolean samePlatformScope(CurrentUser caller, UUID ignoredTenantId) {
-        return isPlatformCaller(caller) && ignoredTenantId == null;
-    }
 }

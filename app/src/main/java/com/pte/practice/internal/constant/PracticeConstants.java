@@ -183,7 +183,6 @@ public final class PracticeConstants {
     public static final long PRACTICE_PROMPT_MEDIA_TTL_SECONDS = 900L;
     /** Playback link for the student's own recording; equal to the media module's signing cap. */
     public static final long PRACTICE_RECORDING_PLAYBACK_TTL_SECONDS = 900L;
-    public static final int PRACTICE_PROGRESS_MAX_SESSIONS = 100;
     public static final int MAX_IDEMPOTENCY_KEY_LENGTH = 128;
     public static final int MAX_ANSWER_PAYLOAD_LENGTH = 16_384;
 

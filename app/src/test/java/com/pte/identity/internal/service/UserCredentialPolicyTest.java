@@ -8,7 +8,7 @@ import com.pte.identity.internal.constant.IdentityConstants;
 import com.pte.identity.internal.dto.request.auth.ChangePasswordRequest;
 import com.pte.identity.internal.dto.request.auth.ResetPasswordRequest;
 import com.pte.identity.internal.dto.response.GeneratedCredentialsResponse;
-import com.pte.identity.internal.exception.StudentAttemptInProgressException;
+import com.pte.identity.internal.exception.student.StudentAttemptInProgressException;
 import com.pte.identity.internal.repository.UserRepository;
 import com.pte.shared.StartedAttemptLookup;
 import com.pte.shared.audit.AuditLogService;

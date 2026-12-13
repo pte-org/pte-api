@@ -1,7 +1,6 @@
 package com.pte.assessment.domain;
 
 import com.pte.itembank.TaskRuntimeProfileDescriptor;
-import com.pte.itembank.TaskRuntimeContractDescriptor;
 import com.pte.assessment.domain.enums.ScoringMethod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -147,28 +146,6 @@ public class ExamDefinitionItem {
         this.runtimeScoringMode = profile.scoringMode();
         this.runtimeAuthoringContractKey = profile.authoringContractKey();
         this.runtimeAuthoringContractVersion = profile.authoringContractVersion();
-    }
-
-    public void pinRuntimeContract(String logicalTaskTypeKey, TaskRuntimeContractDescriptor contract) {
-        if (contract == null) {
-            return;
-        }
-        this.taskTypeKey = logicalTaskTypeKey;
-        this.runtimeProfileKey = contract.profileKey();
-        this.runtimeProfileVersion = contract.profileVersion();
-        this.runtimeBehaviorKey = contract.behaviorKey();
-        this.runtimeRendererKey = contract.rendererKey();
-        this.runtimeAnswerSchemaVersion = contract.answerSchemaVersion();
-        this.runtimeScoringProfileKey = contract.scoringProfileKey();
-        this.runtimeScoringProfileVersion = contract.scoringProfileVersion();
-        this.runtimeRequiredClientCapabilities = String.join(",", contract.requiredClientCapabilities());
-        this.runtimeProfileStatus = contract.status();
-        this.runtimeScreenKey = contract.screenKey();
-        this.runtimeContractVersion = contract.contractVersion();
-        this.runtimeMinSupportedAppVersion = contract.minSupportedAppVersion();
-        this.runtimeScoringMode = contract.scoringMode();
-        this.runtimeAuthoringContractKey = contract.authoringContractKey();
-        this.runtimeAuthoringContractVersion = contract.authoringContractVersion();
     }
 
     public TaskRuntimeProfileDescriptor pinnedRuntimeProfile() {

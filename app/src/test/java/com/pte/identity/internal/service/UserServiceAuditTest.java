@@ -10,7 +10,7 @@ import com.pte.identity.internal.dto.request.user.BulkCreateUserRow;
 import com.pte.identity.internal.dto.request.user.BulkCreateUsersRequest;
 import com.pte.identity.internal.dto.request.user.CreateUserRequest;
 import com.pte.identity.internal.exception.EmailAlreadyUsedException;
-import com.pte.identity.internal.exception.RosterValidationException;
+import com.pte.identity.internal.exception.student.RosterValidationException;
 import com.pte.identity.internal.exception.UserNotFoundException;
 import com.pte.identity.internal.repository.UserRepository;
 import com.pte.shared.StartedAttemptLookup;

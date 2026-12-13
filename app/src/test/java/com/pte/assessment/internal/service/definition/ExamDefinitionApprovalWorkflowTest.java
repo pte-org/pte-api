@@ -5,7 +5,6 @@ import com.pte.assessment.domain.enums.ExamDefinitionStatus;
 import com.pte.assessment.internal.constant.ExamDefinitionConstants;
 import com.pte.assessment.internal.repository.ExamDefinitionRepository;
 import com.pte.shared.exception.DomainException;
-import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;

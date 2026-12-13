@@ -32,7 +32,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
-import java.util.UUID;
 
 /** Verifies, audits, and applies PayOS payment notifications idempotently. */
 @Service

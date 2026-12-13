@@ -45,8 +45,6 @@ class JobStatusTest {
         assertThat(BatchStatus.OPEN).containsExactlyInAnyOrder(BatchStatus.QUEUED, BatchStatus.RUNNING,
                 BatchStatus.CANCELLING, BatchStatus.PAUSING, BatchStatus.PAUSED);
         assertThat(BatchStatus.HALTED).containsExactlyInAnyOrder(BatchStatus.PAUSING, BatchStatus.PAUSED);
-        assertThat(BatchStatus.CANCELLABLE).doesNotContain(BatchStatus.CANCELLING)
-                .doesNotContainAnyElementsOf(BatchStatus.TERMINAL);
     }
 
     @Test

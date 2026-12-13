@@ -57,18 +57,6 @@ public class ProctorMonitoringQueryService {
         this.clock = clock;
     }
 
-    private int enrollPage(Page<?> page) {
-        return page.getNumber();
-    }
-
-    @Transactional(readOnly = true)
-    public long countEnrollments(UUID sessionPublicId, UUID tenantId) {
-        if (sessionPublicId == null || tenantId == null) {
-            return 0L;
-        }
-        return registrationRepository.countEnrolledBySessionPublicId(sessionPublicId, tenantId);
-    }
-
     @Transactional(readOnly = true)
     public boolean isStudentEnrolled(UUID sessionPublicId, UUID studentPublicId, UUID tenantId) {
         if (sessionPublicId == null || studentPublicId == null || tenantId == null) {

@@ -143,14 +143,6 @@ public class PlatformSettingService {
                 .orElseThrow(() -> new PlatformSettingNotFoundException(key));
     }
 
-    private PlatformSettingCatalog.Definition requireDefinition(String key) {
-        PlatformSettingCatalog.Definition definition = PlatformSettingCatalog.find(key);
-        if (definition == null) {
-            throw new PlatformSettingNotFoundException(key);
-        }
-        return definition;
-    }
-
     private PlatformSettingCatalog.Definition requireEditableDefinition(String key) {
         PlatformSettingCatalog.Definition definition = PlatformSettingCatalog.find(key);
         if (definition == null || !definition.editable()) {
