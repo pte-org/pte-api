@@ -77,7 +77,12 @@ public class MediaService {
     }
 
     public void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {
-        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller);
+        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller, null);
+    }
+
+    /** As {@link #validateAuthoringMedia}, for a reviewer: the media must belong to the item's author, not the caller. */
+    public void validateReviewedMedia(UUID mediaPublicId, String assetKind, CurrentUser caller, UUID authorPublicId) {
+        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller, authorPublicId);
     }
 
     /**

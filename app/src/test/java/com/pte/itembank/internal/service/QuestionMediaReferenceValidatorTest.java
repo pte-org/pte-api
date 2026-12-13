@@ -34,6 +34,19 @@ class QuestionMediaReferenceValidatorTest {
     }
 
     @Test
+    void reviewChecksTheMediaAgainstTheQuestionsAuthorNotTheReviewer() {
+        Question question = new Question();
+        UUID audio = UUID.randomUUID();
+        UUID author = UUID.randomUUID();
+        question.setAudioPromptRef(audio);
+        question.setAuthorUserPublicId(author);
+
+        new QuestionMediaReferenceValidator(mediaService).validateForReview(question, caller);
+
+        verify(mediaService).validateReviewedMedia(audio, "AUDIO_PROMPT", caller, author);
+    }
+
+    @Test
     void aQuestionWithoutMediaChecksNothing() {
         new QuestionMediaReferenceValidator(mediaService).validate(new Question(), caller);
 
