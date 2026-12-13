@@ -60,7 +60,8 @@ class RubricVersionMigrationPostgresTest {
     private static void insertExamDefinition(JdbcTemplate jdbc, String code, String status, String policy) {
         jdbc.update("INSERT INTO exam_definitions (public_id, created_at, updated_at, deleted, lock_version, code, "
                         + "version, name, status, template_policy) "
-                        + "VALUES (?, NOW(), NOW(), FALSE, 0, ?, 1, 'IT definition', ?, ?)",
+                        + "VALUES (?, NOW(), NOW(), FALSE, 0, ?, (SELECT COALESCE(MAX(version), 0) + 1 FROM exam_definitions), "
+                        + "'IT definition', ?, ?)",
                 UUID.randomUUID(), code, status, policy);
     }
 

@@ -8,6 +8,8 @@ import com.pte.practice.internal.domain.PracticeSession;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.repository.PracticeMockTestRepository;
+import com.pte.reporting.ScoreRange;
+import com.pte.reporting.SkillFormula;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +22,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Estimated overall scores (10-90) of many mock test sessions at once, for the history list. Same rule as the review:
+ * Estimated overall scores of many mock test sessions at once, for the history list. Same rule as the review:
  * only a completed mock test has one, and it uses the template its test was built from (or the active one).
  */
 @Service
@@ -28,18 +30,22 @@ public class PracticeMockTestEstimateService {
 
     private final PracticeMockTestRepository mockTestRepository;
     private final ExamDefinitionService scoreTemplateService;
-    private final PracticeMockTestService mockTestService;
+    private final PracticeScoreEstimator estimator;
 
     public PracticeMockTestEstimateService(PracticeMockTestRepository mockTestRepository,
-            ExamDefinitionService scoreTemplateService, PracticeMockTestService mockTestService) {
+            ExamDefinitionService scoreTemplateService, PracticeScoreEstimator estimator) {
         this.mockTestRepository = mockTestRepository;
         this.scoreTemplateService = scoreTemplateService;
-        this.mockTestService = mockTestService;
+        this.estimator = estimator;
+    }
+
+    /** An overall estimate and the range it is on. */
+    public record Estimate(Integer overall, ScoreRange scale) {
     }
 
     /** Overall estimate by session id; a session without one is absent. */
     @Transactional(readOnly = true)
-    public Map<Long, Integer> overallBySessionId(Collection<PracticeSession> sessions,
+    public Map<Long, Estimate> overallBySessionId(Collection<PracticeSession> sessions,
             Map<Long, List<PracticeResponse>> itemsBySessionId) {
         List<PracticeSession> finished = sessions.stream()
                 .filter(session -> session.effectiveKind() == PracticeSessionKind.MOCK_TEST
@@ -50,16 +56,21 @@ public class PracticeMockTestEstimateService {
         }
         Map<Long, ExamDefinitionResponse> templates = templatesByMockTestId(
                 finished.stream().map(PracticeSession::getMockTestId).collect(Collectors.toSet()));
-        Map<Long, Integer> overalls = new HashMap<>();
+        SkillFormula formula = estimator.currentFormula();
+        Map<Long, Estimate> overalls = new HashMap<>();
+        Map<UUID, ScoreRange> scales = new HashMap<>();
         for (PracticeSession session : finished) {
             ExamDefinitionResponse template = templates.get(session.getMockTestId());
             if (template == null) {
                 continue;
             }
-            Integer overall = mockTestService.estimateFor(
-                    itemsBySessionId.getOrDefault(session.getId(), List.of()), template).overall();
+            Integer overall = estimator.overall(formula,
+                    itemsBySessionId.getOrDefault(session.getId(), List.of()).stream()
+                            .map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
             if (overall != null) {
-                overalls.put(session.getId(), overall);
+                ScoreRange scale = scales.computeIfAbsent(template.publicId(),
+                        id -> estimator.overallScale(formula, template.items()));
+                overalls.put(session.getId(), new Estimate(overall, scale));
             }
         }
         return overalls;

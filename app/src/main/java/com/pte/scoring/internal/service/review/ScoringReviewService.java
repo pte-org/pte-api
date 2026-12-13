@@ -69,6 +69,7 @@ public class ScoringReviewService {
     private final ScoringEligibilityQueryService eligibility;
     private final com.pte.session.SessionService sessionService;
     private final AnswerContentReader contentReader;
+    private final AnswerSkillLookup skillLookup;
     private final Clock clock;
 
     public ScoringReviewService(AiEvaluationRepository evaluationRepository,
@@ -76,7 +77,7 @@ public class ScoringReviewService {
             SessionGradingGateway gateway, EntityManager entityManager,
             AttemptService attemptService, AiScoreDetailQueryService aiDetails,
             ScoringEligibilityQueryService eligibility, com.pte.session.SessionService sessionService,
-            AnswerContentReader contentReader,
+            AnswerContentReader contentReader, AnswerSkillLookup skillLookup,
             Clock clock) {
         this.contentReader = contentReader;
         this.evaluationRepository = evaluationRepository;
@@ -88,6 +89,7 @@ public class ScoringReviewService {
         this.aiDetails = aiDetails;
         this.eligibility = eligibility;
         this.sessionService = sessionService;
+        this.skillLookup = skillLookup;
         this.clock = clock;
     }
 
@@ -100,12 +102,12 @@ public class ScoringReviewService {
     @Transactional(readOnly = true)
     public AnswerListResponse listAnswers(UUID sessionPublicId, UUID attemptPublicId, String statusFilter,
                                           Pageable pageable, CurrentUser caller) {
-        return listAnswers(sessionPublicId, attemptPublicId, statusFilter, null, pageable, caller);
+        return listAnswers(sessionPublicId, attemptPublicId, statusFilter, null, null, pageable, caller);
     }
 
     @Transactional(readOnly = true)
     public AnswerListResponse listAnswers(UUID sessionPublicId, UUID attemptPublicId, String statusFilter,
-            String search, Pageable pageable, CurrentUser caller) {
+            String search, String skill, Pageable pageable, CurrentUser caller) {
         ScoringAnswerStatus status = AnswerFilterParser.status(statusFilter);
         String normalizedSearch = search == null ? null : search.trim().toLowerCase(java.util.Locale.ROOT);
         if (normalizedSearch != null && normalizedSearch.isBlank()) {
@@ -118,14 +120,19 @@ public class ScoringReviewService {
         Map<UUID, Integer> questionNumbers = questionNumbers(coverage);
         // One attempt holds a bounded set of answers; the question order is not a column, so it is sorted here.
         Pageable queryPage = attemptPublicId == null ? pageable : Pageable.unpaged();
+        // Task types are stored as codes: "write essay" and "re-order" have to find WRITE_ESSAY and RE_ORDER_PARAGRAPHS.
         Page<AiEvaluation> found = normalizedSearch == null
                 ? evaluationRepository.findForReview(caller.tenantId(), sessionPublicId, attemptPublicId, status,
                         awaitingOnly, queryPage)
                 : evaluationRepository.findForReviewWithSearch(caller.tenantId(), sessionPublicId,
-                        attemptPublicId, status, awaitingOnly, normalizedSearch, AnswerFilterParser.searchStatus(normalizedSearch),
+                        attemptPublicId, status, awaitingOnly, normalizedSearch.replace(' ', '_').replace('-', '_'),
+                        AnswerFilterParser.searchStatus(normalizedSearch),
                         AnswerFilterParser.uuid(normalizedSearch), queryPage);
-        Page<AiEvaluation> page = attemptPublicId == null ? found
-                : byQuestionNumber(found.getContent(), questionNumbers, pageable);
+        // Skills, and the filter on them, are only for the list of one attempt: its answers share one exam template.
+        Map<String, List<String>> skills = attemptPublicId == null || found.isEmpty() || skillLookup == null
+                ? Map.of() : skillLookup.skillsByTaskType(attemptPublicId);
+        Page<AiEvaluation> page = attemptPublicId == null ? found : byQuestionNumber(
+                AnswerSkillLookup.countingTowards(found.getContent(), skills, skill), questionNumbers, pageable);
         log.debug("Host {} listed answers (tenantId={}, sessionPublicId={}, status={}) -> {} results",
                 caller.userId(), caller.tenantId(), sessionPublicId, status, page.getNumberOfElements());
         Map<UUID, AttemptOwnerView> attemptOwners = attemptService == null ? Map.of()
@@ -141,7 +148,8 @@ public class ScoringReviewService {
                         attemptNumber(attemptOwners.get(answer.getAttemptPublicId())),
                         isFallback(aiFlags.get(answer.getAnswerPublicId())),
                         eligibility != null && eligibility.isAiEligible(answer),
-                        isUnscored(answer), questionNumbers.get(answer.getItemPublicId())))
+                        isUnscored(answer), questionNumbers.get(answer.getItemPublicId()),
+                        skills.getOrDefault(answer.getTaskType(), List.of())))
                 .toList();
         int[] counts = coverageCounts(coverage, sessionPublicId, attemptPublicId, caller);
         return new AnswerListResponse(items, page.getNumber(), page.getSize(), page.getTotalElements(),

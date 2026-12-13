@@ -36,7 +36,7 @@ class ExaminerTraitSnapshotTest {
         String stored = codec.encode(publication, aggregation, fixture.answers(), traces);
         var snapshot = codec.decode(stored);
         var saved = snapshot.scoreInputs().getLast();
-        assertThat(snapshot.schemaVersion()).isEqualTo(2);
+        assertThat(snapshot.schemaVersion()).isEqualTo(3);
         assertThat(saved.selectedScoreSource()).isEqualTo("EXAMINER");
         assertThat(saved.traitScores()).isEqualTo(fixture.answers().getLast().traitScores());
         assertThat(saved.rubricVersionPublicId()).isEqualTo(fixture.pinnedVersion().getPublicId());

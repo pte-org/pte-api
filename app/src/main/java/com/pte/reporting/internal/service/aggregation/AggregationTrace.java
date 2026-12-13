@@ -8,11 +8,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The full chain of an attempt's 10-90 scores: task-type averages, then one trace per tested skill and the Overall
- * trace ({@code null} unless all four skills were tested, weighted by the template's {@code overallWeight} column).
+ * The full chain of an attempt's scores: task-type averages, one trace per tested skill, the Overall trace
+ * ({@code null} unless all four skills were tested) and the formula used (null in snapshots published before formulas
+ * became editable).
  */
 public record AggregationTrace(List<TaskTypeAverageStep> taskTypeAverages, Map<Skill, SkillTrace> skills,
-                               SkillTrace overall) {
+                               SkillTrace overall, FormulaUsed formula) {
 
     public AggregationTrace {
         taskTypeAverages = taskTypeAverages == null ? List.of() : List.copyOf(taskTypeAverages);

@@ -216,10 +216,10 @@ class HostExamTemplateServiceTest {
     @Test
     void list_returnsOnlyTheCallersTenant() {
         ExamDefinition own = hostTemplate(defaultTemplate(), ExamDefinitionStatus.DRAFT, "HOST_A");
-        when(repository.findAllByTenantIdOrderByCodeAscVersionDesc(TENANT)).thenReturn(List.of(own));
+        when(repository.findAllByTenantIdOrderByVersionDesc(TENANT)).thenReturn(List.of(own));
 
         assertThat(service.list(host)).extracting(ExamDefinitionResponse::tenantId).containsExactly(TENANT);
-        verify(repository, never()).findAllByTenantIdOrderByCodeAscVersionDesc(OTHER_TENANT);
+        verify(repository, never()).findAllByTenantIdOrderByVersionDesc(OTHER_TENANT);
     }
 
     // Phase 02 (1-7): a host template may only remove task types or lower counts/timing of the platform template.

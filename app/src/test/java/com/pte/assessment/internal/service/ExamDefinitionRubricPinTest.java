@@ -104,7 +104,7 @@ class ExamDefinitionRubricPinTest {
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(source.getPublicId()))
                 .thenReturn(Optional.of(source));
         when(repository.findAllByCodeForUpdate(CODE)).thenReturn(List.of(source));
-        when(repository.findMaxVersionByCode(CODE)).thenReturn(2);
+        when(repository.findMaxPlatformVersion()).thenReturn(2);
         return source;
     }
 

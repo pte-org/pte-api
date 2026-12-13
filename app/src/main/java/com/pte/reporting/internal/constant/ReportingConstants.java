@@ -18,6 +18,11 @@ public final class ReportingConstants {
     public static final String ROLE_HOST_ADMIN = "HOST_ADMIN";
     /** Snapshot schema written since score explanations (v2 adds trait scores, rubric versions and traces). */
     public static final int SNAPSHOT_SCHEMA_VERSION_TRACED = 2;
+    /** Schema 3 adds the skill score formula used and the score scales. */
+    public static final int SNAPSHOT_SCHEMA_VERSION_FORMULA = 3;
+    /** The scale of every score published before schema 3. */
+    public static final int LEGACY_SCALE_MIN = 10;
+    public static final int LEGACY_SCALE_MAX = 90;
     /** The first snapshot schema: scores only, no trace; still readable. */
     public static final int SNAPSHOT_SCHEMA_VERSION_LEGACY = 1;
     public static final String OVERALL = "OVERALL";
