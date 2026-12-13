@@ -88,7 +88,7 @@ public class ExamDefinitionAdminService {
 
     @Transactional(readOnly = true)
     public List<ExamDefinitionResponse> listAll() {
-        return repository.findAllByTenantIdIsNullOrderByCodeAscVersionDesc().stream().map(ExamDefinitionMapper::toResponse).toList();
+        return repository.findAllByTenantIdIsNullOrderByVersionDesc().stream().map(ExamDefinitionMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)

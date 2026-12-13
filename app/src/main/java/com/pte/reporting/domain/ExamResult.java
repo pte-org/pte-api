@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * the published result of one attempt (10-90 skill scores): whether it is
+ * the published result of one attempt (skill scores of the formula used): whether it is
  * visible yet. Created lazily (host viewing before publish, or the publish
  * command itself) from attempt's canonical {@code AttemptSummaryView} —
  * {@code published} is the ONLY field this module decides for itself, the
@@ -65,7 +65,7 @@ public class ExamResult extends BaseEntity {
     @Column(name = "publication_cohort_size")
     private Integer publicationCohortSize;
 
-    /** Published 10-90 scores; null means the skill (or the overall) had no scored answer to base a score on. */
+    /** Published scores on the scale of the formula used; null means the skill (or the overall) had no scored answer to base a score on. */
     private Integer overallScore;
 
     private Integer listeningScore;

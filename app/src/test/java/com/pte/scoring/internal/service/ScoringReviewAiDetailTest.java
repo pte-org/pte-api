@@ -63,7 +63,7 @@ class ScoringReviewAiDetailTest {
     @BeforeEach
     void setUp() {
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, null, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, com.pte.TestClocks.fixed());
         host = new CurrentUser(UUID.randomUUID(), tenantId, List.of("HOST_ADMIN"));
     }
 
@@ -173,7 +173,7 @@ class ScoringReviewAiDetailTest {
     void listOfOneAttemptReportsHowManyExpectedItemsWereLeftBlank() {
         com.pte.attempt.AttemptService attempts = org.mockito.Mockito.mock(com.pte.attempt.AttemptService.class);
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, attempts, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, com.pte.TestClocks.fixed());
         AiEvaluation mine = answer(tenantId);
         UUID sessionId = mine.getSessionPublicId();
         UUID attemptId = mine.getAttemptPublicId();
@@ -201,7 +201,7 @@ class ScoringReviewAiDetailTest {
     void listOfOneAttemptIsOrderedByQuestionNumberAcrossPages() {
         com.pte.attempt.AttemptService attempts = org.mockito.Mockito.mock(com.pte.attempt.AttemptService.class);
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, attempts, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, com.pte.TestClocks.fixed());
         AiEvaluation third = answer(tenantId);
         AiEvaluation first = EvaluationFixtures.ai(tenantId, third.getSessionPublicId(), "READ_ALOUD",
                 ScoringMethod.AI_SPEECH);

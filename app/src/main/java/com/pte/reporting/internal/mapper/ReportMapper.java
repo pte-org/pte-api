@@ -41,6 +41,7 @@ public final class ReportMapper {
     }
 
     private static SkillScoreResponse toResponse(String name, SkillScore score) {
-        return new SkillScoreResponse(name, score.score(), score.sufficientData(), score.appliedWeight());
+        return new SkillScoreResponse(name, score.score(), score.sufficientData(), score.appliedWeight(),
+                score.scaleMin(), score.scaleMax());
     }
 }

@@ -8,7 +8,8 @@ import java.util.UUID;
 
 /**
  * The immutable copy of a published report. Schema 2 adds the rubric version pinned on the exam template and the full
- * aggregation trace; a schema-1 snapshot decodes with both null and has no trace.
+ * aggregation trace; a schema-1 snapshot decodes with both null and has no trace. Schema 3 adds the skill score
+ * formula used (in the trace) and the score scales.
  */
 public record ReportSnapshot(
         int schemaVersion,

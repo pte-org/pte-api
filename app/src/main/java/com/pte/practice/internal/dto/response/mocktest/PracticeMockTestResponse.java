@@ -1,5 +1,7 @@
 package com.pte.practice.internal.dto.response.mocktest;
 
+import com.pte.reporting.ScoreRange;
+
 import java.util.UUID;
 
 /**
@@ -19,7 +21,8 @@ public record PracticeMockTestResponse(
             String status,
             int answeredItemCount,
             int totalItemCount,
-            Integer estimatedOverall) {
+            Integer estimatedOverall,
+            ScoreRange estimatedScale) {
     }
 
 }

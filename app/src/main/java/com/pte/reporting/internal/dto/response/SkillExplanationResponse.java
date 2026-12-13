@@ -1,12 +1,15 @@
 package com.pte.reporting.internal.dto.response;
 
+import com.pte.reporting.FormulaResult;
+
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A skill's (or Overall's) score with its chain: {@code weightedSum} = Σ(w × avg / 100), {@code totalWeight} = Σw,
- * {@code ratio} = weightedSum / totalWeight, {@code scaledScore} = 10 + 80 × ratio before half-up rounding to
- * {@code score}. The chain fields are null and {@code terms} empty when no trace is available (schema-1 snapshot).
+ * A skill's (or Overall's) score with its chain: every Σ of the formula in {@code sums}, the value before rounding in
+ * {@code scaledScore}, and for Overall the four skills' values in {@code inputs}. {@code weightedSum}, {@code ratio}
+ * and the terms' contributions belong to the formula that used to be built into the code and are null otherwise.
  */
 public record SkillExplanationResponse(
         String skill,
@@ -16,5 +19,9 @@ public record SkillExplanationResponse(
         BigDecimal totalWeight,
         BigDecimal ratio,
         BigDecimal scaledScore,
-        List<SkillTermResponse> terms) {
+        List<SkillTermResponse> terms,
+        List<FormulaResult.Sum> sums,
+        Map<String, BigDecimal> inputs,
+        Integer scaleMin,
+        Integer scaleMax) {
 }
