@@ -25,6 +25,9 @@ final class PromptSectionMerge {
         }
         List<PromptContent.Section> experts = new ArrayList<>();
         for (PromptContent.Section section : edited.sections()) {
+            if (PromptSections.isShownLocked(kind, section.id())) {
+                continue; // shown read-only: the stored section is kept whatever came back
+            }
             if (stored.sections().contains(section) && !PromptSections.isExpert(kind, promptKey, section)) {
                 continue; // a client that sends the whole prompt: an untouched system section is not an edit
             }

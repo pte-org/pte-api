@@ -5,7 +5,9 @@ import com.pte.itembank.internal.generation.prompt.version.checklist.ChecklistRo
 import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.domain.AiPromptVersion;
 import com.pte.itembank.internal.generation.prompt.PromptContent;
+import com.pte.itembank.ScoringPromptSource;
 import com.pte.itembank.internal.generation.prompt.PromptContentCodec;
+import com.pte.itembank.internal.generation.prompt.PromptSeeder;
 import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptTestInfo;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionResponse;
@@ -14,26 +16,32 @@ import com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRo
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /** Turns a stored version into what the API returns. */
 @Component
 class PromptVersionMapper {
 
+    /** The section of a scoring prompt that holds the level descriptions (the rubric's). */
+    private static final String LEVELS_SECTION_ID = "levels";
+
     private static final String CRITERIA_HEADING = "Review criteria";
 
     private final PromptContentCodec codec;
     private final PromptUserNames names;
+    private final ScoringPromptSource scoringPrompts;
 
-    PromptVersionMapper(PromptContentCodec codec, PromptUserNames names) {
+    PromptVersionMapper(PromptContentCodec codec, PromptUserNames names, ScoringPromptSource scoringPrompts) {
         this.codec = codec;
         this.names = names;
+        this.scoringPrompts = scoringPrompts;
     }
 
     PromptVersionResponse toResponse(AiPromptVersion version) {
         // A split prompt shows only what an editor may change; the system sections never leave the server.
-        PromptContent content = PromptSections.expertView(version.getKind(), version.getPromptKey(),
-                codec.read(version.getContent()));
+        PromptContent content = liveLevels(version, PromptSections.expertView(version.getKind(),
+                version.getPromptKey(), codec.read(version.getContent())));
         boolean titled = version.getKind() == AiPromptKind.GENERATOR || version.getKind() == AiPromptKind.SHARED;
         List<PromptChecklistRow> checklist = checklist(version);
         String assembled = (titled ? PromptTextAssembler.assemble(content)
@@ -52,6 +60,28 @@ class PromptVersionMapper {
                 names.nameOf(version.getAuthorUserPublicId()), names.nameOf(version.getApproverUserPublicId()),
                 version.getCreatedAt(), version.getSubmittedAt(), version.getActivatedAt(),
                 version.hasPassingTest());
+    }
+
+    /**
+     * A scoring prompt's levels as the scorer is sent them now: the active rubric version's level texts, which replace
+     * the stored section at every call, so an edit on the rubric page shows here at once. The stored text is kept
+     * when the catalog has no such prompt.
+     */
+    private PromptContent liveLevels(AiPromptVersion version, PromptContent content) {
+        if (version.getKind() != AiPromptKind.SCORER) {
+            return content;
+        }
+        Optional<PromptContent.Section> live = scoringPrompts.find(version.getPromptKey())
+                .flatMap(document -> document.sections().stream()
+                        .filter(section -> LEVELS_SECTION_ID.equals(section.id())).findFirst())
+                .map(PromptSeeder::sentToModel);
+        if (live.isEmpty()) {
+            return content;
+        }
+        return new PromptContent(content.title(), content.intro(), content.sections().stream()
+                .map(section -> LEVELS_SECTION_ID.equals(section.id())
+                        ? new PromptContent.Section(section.id(), section.title(), live.get().blocks()) : section)
+                .toList());
     }
 
     /** The criteria as the Changes and History tabs compare them: one "name: question" line each, without keys. */

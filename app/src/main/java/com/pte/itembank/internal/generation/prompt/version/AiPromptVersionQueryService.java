@@ -50,8 +50,9 @@ public class AiPromptVersionQueryService {
                 PromptProposals.openProposal(all, live).map(mapper::toResponse).orElse(null),
                 all.stream().filter(version -> ACCEPTED.contains(version.getStatus())).map(mapper::toSummary)
                         .toList(),
-                // A split prompt's locked sections are system sections, which the editor never receives.
-                PromptSections.split(kind, promptKey) ? List.of() : PromptLocks.lockedSectionIds(kind, promptKey));
+                // A split prompt's locked sections are system sections; only those it shows read-only are named.
+                PromptSections.split(kind, promptKey) ? PromptSections.shownLockedIds(kind)
+                        : PromptLocks.lockedSectionIds(kind, promptKey));
     }
 
     /**

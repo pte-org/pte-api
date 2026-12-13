@@ -35,7 +35,8 @@ final class PromptVersionTestKit {
 
     final List<AiPromptVersion> rows = new ArrayList<>(PromptTestRegistry.seededVersions());
     final AiPromptVersionRepository repository = mock(AiPromptVersionRepository.class);
-    final PromptVersionMapper mapper = new PromptVersionMapper(CODEC, new PromptUserNames(mock(IdentityService.class)));
+    final PromptVersionMapper mapper = new PromptVersionMapper(CODEC, new PromptUserNames(mock(IdentityService.class)),
+            mock(com.pte.itembank.ScoringPromptSource.class));
     final AiPromptVersionCommandService commands;
 
     PromptVersionTestKit() {

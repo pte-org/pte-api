@@ -37,6 +37,11 @@ public final class PromptSections {
             "task-requirements", "checklist-answers");
     private static final Set<String> SCORER_EXPERT = Set.of("role", "listen", "notes", "feedback");
     private static final Set<String> SCORER_SYSTEM = Set.of("levels", "guard");
+    /**
+     * System sections an editor still reads, never changes: a scoring prompt's levels come from the rubric version
+     * (shown as its traits, with the way to the rubric page). The guard stays hidden.
+     */
+    private static final Set<String> SCORER_SHOWN = Set.of("levels");
 
     private static final Map<AiPromptKind, Set<String>> EXPERT = Map.of(AiPromptKind.GENERATOR, WRITER_EXPERT,
             AiPromptKind.SHARED, SHARED_EXPERT, AiPromptKind.SCORER, SCORER_EXPERT);
@@ -83,9 +88,19 @@ public final class PromptSections {
         }
         // The reviewer checklist is exchanged as name/question rows (ChecklistRows), never as its keyed lines.
         return new PromptContent(content.title(), content.intro(), content.sections().stream()
-                .filter(section -> isExpert(kind, promptKey, section))
+                .filter(section -> isExpert(kind, promptKey, section) || isShownLocked(kind, section.id()))
                 .filter(section -> kind != AiPromptKind.REVIEWER || !ChecklistRows.SECTION_ID.equals(section.id()))
                 .toList());
+    }
+
+    /** A system section the editor is shown read-only; what an edit sends for it is ignored. */
+    public static boolean isShownLocked(AiPromptKind kind, String sectionId) {
+        return kind == AiPromptKind.SCORER && SCORER_SHOWN.contains(sectionId);
+    }
+
+    /** Ids of the sections the editor shows read-only, for the workspace of a split prompt. */
+    public static List<String> shownLockedIds(AiPromptKind kind) {
+        return kind == AiPromptKind.SCORER ? List.of("levels") : List.of();
     }
 
     /** The pipeline step that reads this prompt's expert sections. */
