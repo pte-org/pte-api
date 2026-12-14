@@ -11,7 +11,7 @@ import com.pte.scoring.internal.exception.examiner.InvalidExaminerScoreException
 import com.pte.scoring.internal.rubric.service.ResolvedRubric;
 import com.pte.scoring.internal.rubric.speech.ReadAloudContent;
 import com.pte.scoring.internal.service.objective.AnswerContentReader;
-import com.pte.scoring.internal.vendor.gemini.FormCheck;
+import com.pte.scoring.internal.vendor.llm.FormCheck;
 import com.pte.scoring.rubric.*;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;

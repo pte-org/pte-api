@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Gemini {@code responseSchema} of a rubric-scored task: one field per AI_LLM trait (never Form), then feedback,
+ * The model {@code responseSchema} of a rubric-scored task: one field per AI_LLM trait (never Form), then feedback,
  * any task-specific string lists, then the language errors. Every field is required.
  *
- * <p>Schema variant (b), INTEGER with {@code minimum}/{@code maximum}, chosen by the Gemini REST responseSchema
+ * <p>Schema variant (b), INTEGER with {@code minimum}/{@code maximum}, chosen by the model REST responseSchema
  * documentation ({@code enum} is documented for STRING only; INTEGER supports {@code minimum}/{@code maximum}); the
- * real-Gemini smoke ({@code RubricSchemaSmokeSpikeTest}) was not executed when this was chosen (no key). The schema
+ * real-model smoke ({@code RubricSchemaSmokeSpikeTest}) was not executed when this was chosen (no key). The schema
  * is a request to the model, not a guarantee: {@link TraitScoreReader} still validates every value in Java.
  */
 public final class RubricSchemaBuilder {

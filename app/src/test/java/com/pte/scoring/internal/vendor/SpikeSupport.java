@@ -1,8 +1,8 @@
 package com.pte.scoring.internal.vendor;
 
 import com.pte.scoring.internal.vendor.azure.AzureSpeechRestClient;
-import com.pte.scoring.internal.vendor.gemini.OpenAiCompatibleStructuredClient;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.OpenAiCompatibleStructuredClient;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;

@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Transport and failure classification shared by the Azure and Gemini REST
+ * Transport and failure classification shared by the Azure and the model REST
  * clients. Failures carry the vendor and classification code only — never
  * the provider body, which may echo the transcript or essay.
  */

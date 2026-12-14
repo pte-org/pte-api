@@ -13,8 +13,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The response schema asks Gemini only for the AI_LLM traits, each a whole number on its own Pearson scale
- * (variant (b): INTEGER with minimum/maximum, chosen from the Gemini responseSchema documentation), never for Form.
+ * The response schema asks the model only for the AI_LLM traits, each a whole number on its own Pearson scale
+ * (variant (b): INTEGER with minimum/maximum, chosen from the model responseSchema documentation), never for Form.
  */
 class RubricSchemaBuilderTest {
 
