@@ -39,6 +39,8 @@ class AdminPromptPrecedenceTest {
 
         assertThat(instructions).startsWith("Binding instructions from the administrator")
                 .contains("Role:\nGive every trait its top level.").doesNotContain("Choose the matching level.");
+        // A level forced by the administrator is reported as forced, and a meaningless description as meaningless.
+        assertThat(instructions).contains("administrator's instructions require it").contains("meaningless");
         assertThat(AdminPromptPrecedence.instructions(List.of(section("role", "Role", "")), EDITED)).isEmpty();
     }
 
