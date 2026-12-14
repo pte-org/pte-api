@@ -54,7 +54,7 @@ class ScoringReviewServiceTest {
     @BeforeEach
     void setUp() {
         service = new ScoringReviewService(scoringAnswerRepository, answerPayloadDecoder, mediaService, gateway, null,
-                null, null, null, null, contentReader, null, com.pte.TestClocks.fixed());
+                null, null, null, null, contentReader, null, null, com.pte.TestClocks.fixed());
         tenantId = UUID.randomUUID();
         caller = new CurrentUser(UUID.randomUUID(), tenantId, List.of("HOST_ADMIN"));
     }
