@@ -17,6 +17,8 @@ import com.pte.scoring.internal.dto.response.AnswerListItemResponse;
 import com.pte.scoring.internal.dto.response.AnswerListResponse;
 import com.pte.scoring.internal.dto.response.AnswerPayloadKind;
 import com.pte.scoring.internal.dto.response.AnswerReviewDetailResponse;
+import com.pte.scoring.internal.service.examiner.trait.AiRubricExplanation;
+import com.pte.scoring.internal.service.examiner.trait.ExaminerTraitScoreResolver;
 import com.pte.scoring.internal.dto.response.DecodedAnswerPayload;
 import com.pte.scoring.internal.dto.response.ScoringAnswerResponse;
 import com.pte.scoring.internal.exception.AnswerNotFoundException;
@@ -39,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -70,6 +73,7 @@ public class ScoringReviewService {
     private final com.pte.session.SessionService sessionService;
     private final AnswerContentReader contentReader;
     private final AnswerSkillLookup skillLookup;
+    private final ExaminerTraitScoreResolver traitScores;
     private final Clock clock;
 
     public ScoringReviewService(AiEvaluationRepository evaluationRepository,
@@ -78,7 +82,7 @@ public class ScoringReviewService {
             AttemptService attemptService, AiScoreDetailQueryService aiDetails,
             ScoringEligibilityQueryService eligibility, com.pte.session.SessionService sessionService,
             AnswerContentReader contentReader, AnswerSkillLookup skillLookup,
-            Clock clock) {
+            ExaminerTraitScoreResolver traitScores, Clock clock) {
         this.contentReader = contentReader;
         this.evaluationRepository = evaluationRepository;
         this.answerPayloadDecoder = answerPayloadDecoder;
@@ -90,6 +94,7 @@ public class ScoringReviewService {
         this.eligibility = eligibility;
         this.sessionService = sessionService;
         this.skillLookup = skillLookup;
+        this.traitScores = traitScores;
         this.clock = clock;
     }
 
@@ -206,10 +211,14 @@ public class ScoringReviewService {
         if (decoded.kind() == AnswerPayloadKind.AUDIO && decoded.mediaPublicId() != null) {
             decoded = withPresignedUrl(decoded, answer.getTenantId());
         }
+        Optional<AiRubricExplanation> explanation = traitScores == null ? Optional.empty()
+                : traitScores.aiExplanation(answer);
         return new AnswerReviewDetailResponse(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getSessionPublicId(), answer.getTaskType(), answer.getStatus().name(), answer.getRawScore(),
                 answer.getTeacherScore(), answer.getCreatedAt(), decoded,
-                aiDetails == null ? null : aiDetails.find(answer), isUnscored(answer));
+                aiDetails == null ? null : aiDetails.find(answer), isUnscored(answer),
+                explanation.map(AiRubricExplanation::rubric).orElse(null),
+                explanation.map(AiRubricExplanation::traitScores).orElse(Map.of()));
     }
 
     private static boolean isUnscored(AiEvaluation answer) {

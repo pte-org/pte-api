@@ -1,9 +1,12 @@
 package com.pte.itembank.internal.generation.controller;
 
+import com.pte.itembank.internal.generation.batch.BatchCancelService;
+import com.pte.itembank.internal.generation.batch.BatchChildCancelService;
 import com.pte.itembank.internal.generation.batch.BatchDraftDeletionService;
 import com.pte.itembank.internal.generation.batch.BatchQuestionsQueryService;
 import com.pte.itembank.internal.generation.batch.QuestionGenerationBatchQueryService;
 import com.pte.itembank.internal.generation.batch.QuestionGenerationBatchService;
+import com.pte.itembank.internal.generation.batch.dto.BatchCancelRequest;
 import com.pte.itembank.internal.generation.batch.dto.BatchDraftDeleteRequest;
 import com.pte.itembank.internal.generation.batch.dto.BatchDraftDeleteResponse;
 import com.pte.itembank.internal.generation.batch.dto.BatchQuestionResponse;
@@ -40,15 +43,21 @@ public class QuestionGenerationBatchController {
     private final QuestionGenerationBatchQueryService queryService;
     private final BatchDraftDeletionService draftDeletion;
     private final BatchQuestionsQueryService questionsQuery;
+    private final BatchCancelService cancelService;
+    private final BatchChildCancelService childCancel;
 
     public QuestionGenerationBatchController(QuestionGenerationBatchService batchService,
                                              QuestionGenerationBatchQueryService queryService,
                                              BatchDraftDeletionService draftDeletion,
-                                             BatchQuestionsQueryService questionsQuery) {
+                                             BatchQuestionsQueryService questionsQuery,
+                                             BatchCancelService cancelService,
+                                             BatchChildCancelService childCancel) {
         this.batchService = batchService;
         this.queryService = queryService;
         this.draftDeletion = draftDeletion;
         this.questionsQuery = questionsQuery;
+        this.cancelService = cancelService;
+        this.childCancel = childCancel;
     }
 
     @PostMapping
@@ -75,8 +84,18 @@ public class QuestionGenerationBatchController {
     }
 
     @PostMapping("/{publicId}/cancel")
-    public ApiResponse<GenerationBatchResponse> cancel(@PathVariable UUID publicId) {
-        return ApiResponse.success(batchService.cancel(publicId, currentUser()));
+    public ApiResponse<GenerationBatchResponse> cancel(@PathVariable UUID publicId,
+            @Valid @RequestBody(required = false) BatchCancelRequest request) {
+        return ApiResponse.success(request == null ? batchService.cancel(publicId, currentUser())
+                : cancelService.cancel(publicId, request, currentUser()));
+    }
+
+    /** One question (child job) of the batch; the rest of the batch goes on. */
+    @PostMapping("/{publicId}/jobs/{jobPublicId}/cancel")
+    public ApiResponse<GenerationBatchResponse> cancelChild(@PathVariable UUID publicId, @PathVariable UUID jobPublicId,
+            @Valid @RequestBody(required = false) BatchCancelRequest request) {
+        BatchCancelRequest body = request == null ? new BatchCancelRequest(null) : request;
+        return ApiResponse.success(childCancel.cancel(publicId, jobPublicId, body, currentUser()));
     }
 
     @PostMapping("/{publicId}/drafts/delete")

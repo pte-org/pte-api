@@ -177,6 +177,26 @@ class LiveJobTest {
     }
 
     @Test
+    void aJobHeldAtAStepIsKeptForADayForAReload() {
+        LiveJob job = new LiveJob(T0);
+        job.hold();
+
+        assertThat(job.isFinished()).isFalse();
+        assertThat(job.isExpired(T0.plus(Duration.ofHours(2)))).isFalse();
+        assertThat(job.isExpired(T0.plus(Duration.ofHours(25)))).isTrue();
+    }
+
+    @Test
+    void aHeldJobRunsOnAsTheSameRunAtContinue() {
+        LiveJob job = new LiveJob(T0);
+        job.hold();
+
+        job.stage(0, "REVIEWING", T0.plus(Duration.ofMinutes(1)));
+
+        assertThat(job.isHeld()).isFalse();
+    }
+
+    @Test
     void aWatchedJobIsNeverDroppedWhileItRuns() {
         LiveJob job = new LiveJob(T0);
         job.attach(new RecordingEmitter());

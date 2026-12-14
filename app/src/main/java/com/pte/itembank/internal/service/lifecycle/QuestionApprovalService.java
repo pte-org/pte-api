@@ -75,7 +75,7 @@ public class QuestionApprovalService {
             throw new InvalidQuestionStatusTransitionException();
         }
         validationHelper.validate(question);
-        mediaValidator.validate(question, caller);
+        mediaValidator.validateForReview(question, caller);
         archiveSupersededQuestion(question);
         question.setRejectionReason(null);
         question.setCurrent(true);
@@ -121,7 +121,7 @@ public class QuestionApprovalService {
             throw new QuestionValidationException(ItembankConstants.CEFR_LEVEL_REQUIRED);
         }
         validationHelper.validate(question);
-        mediaValidator.validate(question, caller);
+        mediaValidator.validateForReview(question, caller);
         archiveSupersededQuestion(question);
         question.setRejectionReason(null);
         question.setCurrent(true);

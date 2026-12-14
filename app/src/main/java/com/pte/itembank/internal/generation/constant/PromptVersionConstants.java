@@ -81,7 +81,8 @@ public final class PromptVersionConstants {
     /** Fields of the generator reply the parser requires, so the shared block must keep asking for them. */
     public static final List<String> SHARED_REQUIRED_PHRASES = List.of("answerHintVi", "answerHintEn");
     /** The data block the reviewer receives the student hints in, so the reviewer prompt must keep judging it. */
-    public static final List<String> REVIEWER_REQUIRED_PHRASES = List.of("STUDENT HINTS", "HIDDEN SCORING DATA");
+    public static final List<String> REVIEWER_REQUIRED_PHRASES = List.of("STUDENT HINTS", "HIDDEN SCORING DATA",
+            "{taskRequirements}", "EVERY item of the review checklist");
     /** The chart writer must scale the data to the level the person chose. */
     public static final List<String> DESCRIBE_IMAGE_REQUIRED_PHRASES = List.of("DIFFICULTY BY CEFR LEVEL");
 
@@ -95,6 +96,14 @@ public final class PromptVersionConstants {
     public static final String PROBLEM_TOO_LONG = "A block or the whole prompt is too long.";
     public static final String PROBLEM_MISSING_TOKEN = "The shared block must keep the token ";
     public static final String PROBLEM_MISSING_PHRASE = "This prompt must keep its required instruction about ";
+    /** Generic on purpose: the system parts of a prompt are never named or quoted to an editor. */
+    public static final String PROBLEM_SYSTEM_SECTION =
+            "This change reaches a part of the prompt the system manages. Edit only the sections shown.";
+    public static final String PROBLEM_CHECKLIST_TOO_MANY = "A checklist can have at most 20 criteria.";
+    public static final String PROBLEM_CHECKLIST_ROW = "Every criterion needs a name (up to 80 characters, without "
+            + "brackets or colons) and a question (up to 500 characters).";
+    public static final String BASE_CHANGED_MESSAGE =
+            "The prompt in use changed while you were editing. Reload the page and make your change again.";
     public static final String PROBLEM_LOCKED_SECTION = "This section is used by the system and cannot be changed: ";
     public static final String PROBLEM_OUTPUT_FIELDS =
             "Only the example values of the reply can be changed; keep its text and field names in: ";

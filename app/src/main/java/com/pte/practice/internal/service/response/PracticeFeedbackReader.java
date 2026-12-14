@@ -12,14 +12,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads the student-facing feedback out of a stored AI score detail. Only the fields meant for the student are read
- * (never the transcript alignment numbers or the provider's raw scores); a detail written before this feedback
- * existed, or an unreadable one, gives null and the answer still shows its score.
+ * Reads the student-facing feedback out of a stored AI score detail. Only the fields meant for the student are read:
+ * reasons, quoted evidence, tips, word marks and what a machine-scored level rests on (never the prompt, the
+ * transcript alignment or the provider's other raw numbers); a detail written before this feedback existed, or an
+ * unreadable one, gives null and the answer still shows its score.
  */
 public final class PracticeFeedbackReader {
 
     private static final String TRAIT_RATIONALES = "traitRationales";
     private static final String REASON = "reason";
+    private static final String EVIDENCE = "evidence";
     private static final String TIPS = "tips";
     private static final String WORD_MARKS = "wordMarks";
     private static final String FORM_CHECK = "formCheck";
@@ -41,13 +43,18 @@ public final class PracticeFeedbackReader {
         if (detail == null || !detail.isObject()) {
             return null;
         }
-        Map<String, String> reasons = withFormReason(reasons(detail.path(TRAIT_RATIONALES)), detail.path(FORM_CHECK));
+        Map<String, String> reasons = withFormReason(texts(detail.path(TRAIT_RATIONALES), REASON),
+                detail.path(FORM_CHECK));
         List<String> tips = strings(detail.path(TIPS));
         List<PracticeAnswerFeedback.WordMark> marks = wordMarks(detail.path(WORD_MARKS));
-        if (reasons.isEmpty() && tips.isEmpty() && marks.isEmpty()) {
+        Map<String, String> evidence = texts(detail.path(TRAIT_RATIONALES), EVIDENCE);
+        Map<String, PracticeAnswerFeedback.SpeechMeasure> measures = PracticeMeasureReader.speechMeasures(detail);
+        PracticeAnswerFeedback.ContentCount content = PracticeMeasureReader.contentCount(detail);
+        if (reasons.isEmpty() && tips.isEmpty() && marks.isEmpty() && evidence.isEmpty() && measures.isEmpty()
+                && content == null) {
             return null;
         }
-        return new PracticeAnswerFeedback(reasons, tips, marks);
+        return new PracticeAnswerFeedback(reasons, tips, marks, evidence, measures, content);
     }
 
     /**
@@ -90,17 +97,17 @@ public final class PracticeFeedbackReader {
         return PracticeConstants.FORM_REASON_LENGTH.formatted(words);
     }
 
-    private static Map<String, String> reasons(JsonNode rationales) {
-        Map<String, String> reasons = new LinkedHashMap<>();
+    private static Map<String, String> texts(JsonNode rationales, String field) {
+        Map<String, String> texts = new LinkedHashMap<>();
         if (rationales.isObject()) {
             for (Map.Entry<String, JsonNode> trait : rationales.properties()) {
-                String reason = trait.getValue().path(REASON).asText("").strip();
-                if (!reason.isEmpty()) {
-                    reasons.put(trait.getKey(), reason);
+                String text = trait.getValue().path(field).asText("").strip();
+                if (!text.isEmpty()) {
+                    texts.put(trait.getKey(), text);
                 }
             }
         }
-        return reasons;
+        return texts;
     }
 
     private static List<String> strings(JsonNode array) {

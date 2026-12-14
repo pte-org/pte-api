@@ -57,7 +57,7 @@ class ScoringPromptCatalogServiceTest {
     }
 
     @Test
-    void aWritingTaskShowsWhatGeminiIsSentAndMatchesTheScorersSystemPrompt() {
+    void aWritingTaskShowsWhatModelIsSentAndMatchesTheScorersSystemPrompt() {
         PromptDocument essay = document("WRITE_ESSAY");
 
         assertThat(essay.sections()).extracting(PromptDocument.Section::id)
@@ -84,7 +84,7 @@ class ScoringPromptCatalogServiceTest {
     }
 
     @Test
-    void aSpeakingTaskMixesAzureAndGeminiAndExplainsWhatTheAiMustNotScore() {
+    void aSpeakingTaskMixesAzureAndModelAndExplainsWhatTheAiMustNotScore() {
         PromptDocument retell = document("RE_TELL_LECTURE");
 
         assertThat(blocksOf(retell, "notes").get(0).items()).contains(RubricPromptBuilder.SPEECH_IS_MEASURED);

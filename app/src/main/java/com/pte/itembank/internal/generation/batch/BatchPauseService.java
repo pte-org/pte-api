@@ -20,7 +20,8 @@ import java.util.UUID;
 
 /**
  * Pauses and resumes a batch. A pause stops at once: children queued but not claimed wait again, and every running
- * child is interrupted (its worker hands it back to waiting, its unfinished question starting over later). The batch
+ * child is interrupted (its worker hands it back to waiting; its question goes on later from its last finished step,
+ * the step cut short is done again). The batch
  * is PAUSING until none of its children holds a lease, then PAUSED. Both sides lock the batch row first, then the
  * jobs, like the cancel and the worker, so they cannot deadlock. A paused batch stays open (one open batch each).
  */

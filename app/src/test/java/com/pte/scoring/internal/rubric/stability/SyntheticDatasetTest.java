@@ -6,7 +6,7 @@ import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
 import com.pte.scoring.internal.rubric.stability.SyntheticDataset.SpeakingSample;
 import com.pte.scoring.internal.rubric.stability.SyntheticDataset.TtsEntry;
 import com.pte.scoring.internal.rubric.stability.SyntheticDataset.WritingSample;
-import com.pte.scoring.internal.vendor.gemini.FormCheck;
+import com.pte.scoring.internal.vendor.llm.FormCheck;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TaskRubric;

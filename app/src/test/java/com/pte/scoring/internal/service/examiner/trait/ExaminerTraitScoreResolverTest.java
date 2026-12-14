@@ -7,7 +7,7 @@ import com.pte.scoring.domain.enums.*;
 import com.pte.scoring.internal.rubric.service.ResolvedRubric;
 import com.pte.scoring.internal.rubric.service.RubricVersionFixtures;
 import com.pte.scoring.internal.service.objective.AnswerContentReader;
-import com.pte.scoring.internal.vendor.gemini.FormCheck;
+import com.pte.scoring.internal.vendor.llm.FormCheck;
 import com.pte.scoring.rubric.*;
 import com.pte.scoring.support.EvaluationFixtures;
 import org.junit.jupiter.api.Test;

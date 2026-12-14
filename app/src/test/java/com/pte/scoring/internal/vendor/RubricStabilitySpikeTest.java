@@ -15,17 +15,17 @@ import com.pte.scoring.internal.vendor.audio.AudioChunk;
 import com.pte.scoring.internal.vendor.azure.AzureSpeechAssessor;
 import com.pte.scoring.internal.vendor.azure.SpeechAssessment;
 import com.pte.scoring.internal.vendor.azure.SpeechSegmentResult;
-import com.pte.scoring.internal.vendor.gemini.PromptImageLoader;
-import com.pte.scoring.internal.vendor.gemini.scorer.DescribeImageScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.RespondToSituationScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.RetellLectureScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeGroupDiscussionScorer;
+import com.pte.scoring.internal.vendor.llm.PromptImageLoader;
+import com.pte.scoring.internal.vendor.llm.scorer.DescribeImageScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.RespondToSituationScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.RetellLectureScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeGroupDiscussionScorer;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.support.SpeakingRubrics;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeSpokenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeWrittenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeSpokenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeWrittenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.TaskRubric;
@@ -59,10 +59,10 @@ import static org.mockito.Mockito.when;
 
 /**
  * Phase 4 stability spike (plan quang-scoring-rubric-transparency): every synthetic writing sample is scored
- * {@link StabilityMetrics#RUNS} times by the real writing scorer (real Gemini, catalog rubric), and the share of LLM
+ * {@link StabilityMetrics#RUNS} times by the real writing scorer (real the model, catalog rubric), and the share of LLM
  * trait scores whose spread across the runs is at most one level must reach 90%. Form is coded, so it is not
  * measured. Phase 5 adds the speaking transcripts: the real DI, RL, RTS and SGD scorers score CONTENT 0-6 from each
- * synthetic transcript (the Azure step is replaced by a stub that returns the transcript, so only Gemini is measured;
+ * synthetic transcript (the Azure step is replaced by a stub that returns the transcript, so only the model is measured;
  * Describe Image therefore uses its reference-description fallback), against the same 90% gate.
  *
  * <p>Runs only with {@code SCORING_AI_SPIKE=true} and the {@code AI_GATEWAY_*} variables; it spends gateway quota

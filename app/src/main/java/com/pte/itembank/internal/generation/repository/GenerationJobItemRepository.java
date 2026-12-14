@@ -47,14 +47,14 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
 
     /** A question written into the form and not saved: the item is done, with no question in the bank. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update " + ITEM + " i set i.stage = " + STAGE + ".READY, i.failureCode = null, i.failureNote = null, "
+    @Query("update " + ITEM + " i set i.stage = " + STAGE + ".READY, i.failureCode = null, i.failureNote = null, i.checkpoint = null, "
             + "i.updatedAt = :now where i.jobId = :jobId and i.itemIndex = :index" + OPEN_STAGES + LEASED)
     int markReady(@Param("jobId") Long jobId, @Param("index") int index, @Param("workerId") String workerId,
                   @Param("now") Instant now);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update " + ITEM + " i set i.stage = " + STAGE + ".SAVED, i.questionPublicId = :questionPublicId, "
-            + "i.failureCode = null, i.failureNote = null, i.updatedAt = :now "
+            + "i.failureCode = null, i.failureNote = null, i.checkpoint = null, i.updatedAt = :now "
             + "where i.jobId = :jobId and i.itemIndex = :index and i.stage <> " + STAGE + ".SAVED" + LEASED)
     int markSaved(@Param("jobId") Long jobId, @Param("index") int index,
                   @Param("questionPublicId") UUID questionPublicId, @Param("workerId") String workerId,
@@ -71,7 +71,29 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
     int failOpen(@Param("jobId") Long jobId, @Param("code") String code, @Param("workerId") String workerId,
                  @Param("now") Instant now);
 
-    /** A paused job's unfinished questions start over when it runs again: back to QUEUED. */
+    /** Keeps what the question has finished, while this worker still holds the job. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + ITEM + " i set i.checkpoint = :checkpoint, i.updatedAt = :now where i.jobId = :jobId "
+            + "and i.itemIndex = :index" + OPEN_STAGES + LEASED)
+    int saveCheckpoint(@Param("jobId") Long jobId, @Param("index") int index, @Param("checkpoint") String checkpoint,
+                       @Param("workerId") String workerId, @Param("now") Instant now);
+
+    /**
+     * Questions that ended without being saved (cancelled or failed) but still hold a checkpoint: their kept media is
+     * removed and the checkpoint cleared by the sweep. Rows are id, requester, checkpoint.
+     */
+    @Query("select i.id, j.requestedByUserPublicId, i.checkpoint from " + ITEM + " i, " + JOB + " j where j.id = "
+            + "i.jobId and i.checkpoint is not null and i.stage in (" + STAGE + ".CANCELLED, " + STAGE + ".FAILED)")
+    List<Object[]> findEndedWithCheckpoint(org.springframework.data.domain.Pageable page);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + ITEM + " i set i.checkpoint = null where i.id = :id")
+    int clearCheckpoint(@Param("id") Long id);
+
+    @Query("select i.checkpoint from " + ITEM + " i where i.jobId = :jobId and i.itemIndex = :index")
+    String findCheckpoint(@Param("jobId") Long jobId, @Param("index") int index);
+
+    /** A paused job's unfinished questions wait again (QUEUED); what they finished is kept to go on from. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update " + ITEM + " i set i.stage = " + STAGE + ".QUEUED, i.updatedAt = :now "
             + "where i.jobId = :jobId" + OPEN_STAGES)
@@ -99,4 +121,16 @@ public interface GenerationJobItemRepository extends JpaRepository<QuestionGener
     @Query("select i.questionPublicId from " + ITEM + " i where i.questionPublicId is not null and i.jobId in "
             + "(select j.id from " + JOB + " j where j.batchId = :batchId)")
     List<UUID> findSavedQuestionPublicIdsByBatch(@Param("batchId") Long batchId);
+
+    /** A cancel after the server finished: the saved items whose question was discarded count as cancelled. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update " + ITEM + " i set i.stage = " + STAGE + ".CANCELLED, i.updatedAt = :now "
+            + "where i.questionPublicId in :questionIds and i.jobId in (select j.id from " + JOB
+            + " j where j.batchId = :batchId)")
+    int cancelSavedByQuestions(@Param("batchId") Long batchId, @Param("questionIds") Collection<UUID> questionIds,
+                               @Param("now") Instant now);
+
+    /** The saved questions of one job, for a cancel of that job alone. */
+    @Query("select i.questionPublicId from " + ITEM + " i where i.jobId = :jobId and i.questionPublicId is not null")
+    List<UUID> findSavedQuestionPublicIdsByJob(@Param("jobId") Long jobId);
 }

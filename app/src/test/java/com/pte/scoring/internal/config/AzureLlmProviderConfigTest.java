@@ -1,0 +1,143 @@
+package com.pte.scoring.internal.config;
+
+import com.pte.shared.ai.AiCallMonitor;
+import com.pte.shared.ai.AiConnections;
+import java.util.Optional;
+import com.pte.media.MediaService;
+import com.pte.scoring.internal.constant.ScoringConstants;
+import com.pte.scoring.internal.vendor.AiAnswerScorer;
+import com.pte.scoring.internal.vendor.SpeechScoringClient;
+import com.pte.scoring.internal.vendor.azure.AzureSpeechAssessor;
+import com.pte.scoring.internal.vendor.azure.AzureSpeechRestClient;
+import com.pte.scoring.internal.vendor.azure.ReadAloudScorer;
+import com.pte.scoring.internal.vendor.azure.RepeatSentenceScorer;
+import com.pte.scoring.internal.vendor.azure.ShortQuestionScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.DescribeImageScorer;
+import com.pte.scoring.internal.vendor.llm.PromptImageLoader;
+import com.pte.scoring.internal.vendor.llm.scorer.RespondToSituationScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.RetellLectureScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeGroupDiscussionScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeSpokenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeWrittenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.StoredPromptModelClient;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.itembank.PromptTexts;
+import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
+import com.pte.scoring.internal.vendor.stub.StubEssayScoringClient;
+import com.pte.scoring.internal.vendor.stub.StubSpeechScoringClient;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
+class AzureLlmProviderConfigTest {
+
+    private static final String[] COMPLETE_SETTINGS = {
+            "scoring.ai.provider=azure-gemini",
+            "scoring.ai.azure.speech-key=test-azure-key",
+            "scoring.ai.azure.speech-region=southeastasia",
+            "scoring.ai.gateway.base-url=https://gateway.example/v1",
+            "scoring.ai.gateway.api-key=test-gateway-key",
+            "scoring.ai.gateway.model=Capstone"
+    };
+
+    private final ApplicationContextRunner runner = new ApplicationContextRunner()
+            .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+            .withBean(Clock.class, Clock::systemUTC)
+            .withBean(MediaService.class, () -> mock(MediaService.class))
+            .withBean(PromptTexts.class, () -> mock(PromptTexts.class))
+            .withBean(AiConnections.class, () -> feature -> Optional.empty())
+            .withBean(AiCallMonitor.class, () -> (feature, outcome, code) -> { })
+            .withUserConfiguration(AiProviderConfig.class, AzureLlmProviderConfig.class,
+                    StubSpeechScoringClient.class, StubEssayScoringClient.class, SpeechAudioLoader.class,
+                    ReadAloudScorer.class, RepeatSentenceScorer.class, ShortQuestionScorer.class,
+                    PromptImageLoader.class, RetellLectureScorer.class, DescribeImageScorer.class,
+                    RespondToSituationScorer.class, SummarizeGroupDiscussionScorer.class,
+                    SummarizeWrittenTextScorer.class, WriteEssayScorer.class, SummarizeSpokenTextScorer.class);
+
+    @Test
+    void defaultProviderKeepsTheStubAndCreatesNoVendorClientsOrScorers() {
+        runner.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(StubSpeechScoringClient.class);
+            assertThat(context).doesNotHaveBean(AzureSpeechRestClient.class);
+            assertThat(context).doesNotHaveBean(StructuredModelClient.class);
+            assertThat(context).doesNotHaveBean(AiAnswerScorer.class);
+        });
+    }
+
+    @Test
+    void completeSettingsCreateTheVendorClientsAndEveryAzureAndGatewayScorer() {
+        runner.withPropertyValues(COMPLETE_SETTINGS).run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
+            // The vendor client is wrapped so every call goes out with the stored prompt in use.
+            assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
+            // The legacy stub stays as the fallback for the task types no scorer claims.
+            assertThat(context).getBean(SpeechScoringClient.class).isInstanceOf(StubSpeechScoringClient.class);
+            assertThat(context.getBeansOfType(AiAnswerScorer.class).values())
+                    .flatExtracting(AiAnswerScorer::taskTypes)
+                    .containsExactlyInAnyOrder(ScoringConstants.TASK_TYPE_READ_ALOUD,
+                            ScoringConstants.TASK_TYPE_REPEAT_SENTENCE,
+                            ScoringConstants.TASK_TYPE_ANSWER_SHORT_QUESTION,
+                            ScoringConstants.TASK_TYPE_RE_TELL_LECTURE,
+                            ScoringConstants.TASK_TYPE_DESCRIBE_IMAGE,
+                            ScoringConstants.TASK_TYPE_RESPOND_TO_A_SITUATION,
+                            ScoringConstants.TASK_TYPE_SUMMARIZE_GROUP_DISCUSSION,
+                            ScoringConstants.TASK_TYPE_SUMMARIZE_WRITTEN_TEXT,
+                            ScoringConstants.TASK_TYPE_WRITE_ESSAY,
+                            ScoringConstants.TASK_TYPE_SUMMARIZE_SPOKEN_TEXT);
+        });
+    }
+
+    @Test
+    void nothingIsRequiredAtStartupBecauseTheProvidersComeFromTheAdminPage() {
+        runner.withPropertyValues("scoring.ai.provider=azure-gemini").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(AzureSpeechAssessor.class);
+            assertThat(context).getBean(StructuredModelClient.class).isInstanceOf(StoredPromptModelClient.class);
+        });
+    }
+
+    @Test
+    void anOldTextVendorSettingIsIgnoredAndTheGatewayStillReadsTheText() {
+        runner.withPropertyValues(COMPLETE_SETTINGS)
+                .withPropertyValues("scoring.ai.text-vendor=gemini")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).getBean(StructuredModelClient.class)
+                            .isInstanceOf(StoredPromptModelClient.class);
+                    assertThat(context.getBeansOfType(AiAnswerScorer.class)).hasSize(10);
+                });
+    }
+
+    @Test
+    void timeoutAboveSixtySecondsIsRejected() {
+        runner.withPropertyValues(COMPLETE_SETTINGS)
+                .withPropertyValues("scoring.ai.azure.timeout-ms=90000")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void unknownProviderIsRejectedWithTheSupportedValues() {
+        runner.withPropertyValues("scoring.ai.provider=bogus").run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(failureMessages(context.getStartupFailure())).contains("azure-gemini");
+        });
+    }
+
+    private static String failureMessages(Throwable failure) {
+        List<String> messages = new ArrayList<>();
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            messages.add(String.valueOf(current.getMessage()));
+        }
+        return String.join("\n", messages);
+    }
+}

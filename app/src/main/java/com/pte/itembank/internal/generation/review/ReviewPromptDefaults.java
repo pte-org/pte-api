@@ -35,6 +35,10 @@ public final class ReviewPromptDefaults {
                 section("judging", "What you are judging", Block.list("", ReviewPromptContent.JUDGING)),
                 section("student-hints", "Student hints", Block.list("", ReviewPromptContent.STUDENT_HINTS)),
                 section("hidden-data", "Hidden scoring data", Block.list("", ReviewPromptContent.HIDDEN_DATA)),
+                section("task-requirements", "Requirements of this task type",
+                        Block.text("", String.join("\n\n", ReviewPromptContent.TASK_REQUIREMENTS))),
+                section("checklist-answers", "Answering the checklist",
+                        Block.list("", ReviewPromptContent.CHECKLIST_ANSWERS)),
                 section("output", "Output", Block.text("", ReviewPromptContent.OUTPUT_INSTRUCTION),
                         Block.fields("", ReviewPromptContent.OUTPUT_FIELDS))));
     }

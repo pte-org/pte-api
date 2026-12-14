@@ -111,8 +111,9 @@ public class CloudinaryMediaService implements PracticeResponseMediaValidator {
         return mediaReader.durationSeconds(mediaPublicIds);
     }
 
-    public void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {
-        uploadVerifier.validateAuthoringMedia(mediaPublicId, assetKind, caller);
+    public void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller,
+                                       UUID authorPublicId) {
+        uploadVerifier.validateAuthoringMedia(mediaPublicId, assetKind, caller, authorPublicId);
     }
 
     /** Validates that an uploaded recording still belongs to the live practice item. */

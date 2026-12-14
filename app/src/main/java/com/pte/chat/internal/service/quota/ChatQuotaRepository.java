@@ -14,7 +14,7 @@ import java.util.UUID;
  * The daily counter, changed only by single statements. The upsert is what makes the quota safe under
  * concurrency: the first message of a day inserts the row, later ones update it, and the WHERE clause refuses
  * the update once the limit is reached, so the database returns no row and the caller reads that as "exhausted".
- * Each call runs in its own short transaction and is never held open across the Gemini call.
+ * Each call runs in its own short transaction and is never held open across the model call.
  */
 @Repository
 @ConditionalOnProperty(name = ChatConstants.PROPERTY_ENABLED, havingValue = "true")

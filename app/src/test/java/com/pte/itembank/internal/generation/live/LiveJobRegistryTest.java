@@ -29,6 +29,17 @@ class LiveJobRegistryTest {
     }
 
     @Test
+    void aJobHeldAtAStepGoesOnWithTheSameLiveStateAtContinue() {
+        GenerationLiveFeed feed = new GenerationLiveFeed(registry);
+        LiveJob held = registry.open(jobId);
+        feed.jobHeld(jobId);
+        feed.jobEnded(jobId);
+
+        assertThat(held.isFinished()).isFalse();
+        assertThat(registry.start(jobId)).isSameAs(held);
+    }
+
+    @Test
     void aJobStillRunningKeepsItsLiveState() {
         LiveJob running = registry.open(jobId);
 

@@ -38,7 +38,7 @@ public class PassageValidator {
         int passageWordCount = AudioCommonValidator.wordCount(draft.passage());
         LengthRules swtRules = LengthRules.forTask("SUMMARIZE_WRITTEN_TEXT");
         if (!swtRules.contains(passageWordCount)) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "PASSAGE_LENGTH_INVALID",
                     String.format("SWT passage should be %d–%d words; found %d.",
                             swtRules.minWords(), swtRules.maxWords(), passageWordCount)));
@@ -50,7 +50,7 @@ public class PassageValidator {
                     "NO_KEY_POINTS",
                     "SWT must have key points for the summary."));
         } else if (draft.keyPoints().size() < MIN_KEY_POINTS || draft.keyPoints().size() > MAX_KEY_POINTS) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "KEY_POINTS_COUNT_INVALID",
                     "SWT should have 3-4 key points; found " + draft.keyPoints().size() + "."));
         }
@@ -80,7 +80,7 @@ public class PassageValidator {
         int promptWordCount = AudioCommonValidator.wordCount(draft.essayPrompt());
         LengthRules weRules = LengthRules.forTask("WRITE_ESSAY");
         if (!weRules.contains(promptWordCount)) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "PROMPT_LENGTH_INVALID",
                     String.format("Essay prompt should be %d–%d words; found %d.",
                             weRules.minWords(), weRules.maxWords(), promptWordCount)));
@@ -97,7 +97,7 @@ public class PassageValidator {
         }
 
         if (!hasKeyword) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "NO_ARGUMENT_KEYWORD",
                     "Essay prompt should include argumentative keywords (e.g., agree, discuss, advantages)."));
         }
@@ -133,7 +133,7 @@ public class PassageValidator {
         int passageWordCount = AudioCommonValidator.wordCount(draft.passage());
         LengthRules raRules = LengthRules.forTask("READ_ALOUD");
         if (!raRules.contains(passageWordCount)) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "PASSAGE_LENGTH_INVALID",
                     String.format("Read Aloud passage should be %d–%d words; found %d.",
                             raRules.minWords(), raRules.maxWords(), passageWordCount)));
@@ -141,13 +141,13 @@ public class PassageValidator {
 
         // Check for numbers and abbreviations
         if (containsNumbers(draft.passage())) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "CONTAINS_NUMBERS",
                     "Read Aloud passage should not contain numbers; write them as words."));
         }
 
         if (containsAbbreviations(draft.passage())) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "CONTAINS_ABBREVIATIONS",
                     "Read Aloud passage should avoid abbreviations."));
         }

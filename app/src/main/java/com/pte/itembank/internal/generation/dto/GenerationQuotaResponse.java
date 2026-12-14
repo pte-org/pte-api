@@ -11,5 +11,7 @@ package com.pte.itembank.internal.generation.dto;
  */
 public record GenerationQuotaResponse(long usedToday, int dailyLimit, Integer remaining, boolean unlimited,
                                       QuotaScope scope, int maxItemsPerBatch, boolean pictureEnabled,
-                                      boolean generationEnabled, long usedTodayGlobal) {
+                                      boolean generationEnabled, long usedTodayGlobal,
+                                      /* Provider calls one question may make, and the writing rounds they allow. */
+                                      int maxCallsPerItem, int maxRounds) {
 }

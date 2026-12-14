@@ -54,7 +54,7 @@ public final class TraitScoreCollector {
             lastViolation = reading.violations();
         }
         throw new AiProviderException(AiFailureReason.PROVIDER_RESPONSE_INVALID,
-                String.format(ScoringConstants.GEMINI_FIELD_INVALID, lastViolation.getFirst()));
+                String.format(ScoringConstants.AI_FIELD_INVALID, lastViolation.getFirst()));
     }
 
     private static Map<String, Object> attempts(int count, List<Map<String, Object>> violations) {

@@ -24,6 +24,11 @@ final class LiveJob {
     private final List<SseEmitter> watchers = new ArrayList<>();
     private Instant lastActivity;
     private Instant finishedAt;
+    /**
+     * Waits for Continue (step by step). The job is not over: its stream stays open and the same state goes on at
+     * Continue, so the screen reads the run on as one run. Kept far longer than an idle job, for a reload.
+     */
+    private boolean held;
 
     LiveJob(Instant now) {
         lastActivity = now;
@@ -75,6 +80,14 @@ final class LiveJob {
         item(check.index()).check(check);
         touch(now);
         send(GenerationLiveConstants.EVENT_CHECK, check);
+    }
+
+    synchronized void hold() {
+        held = true;
+    }
+
+    synchronized boolean isHeld() {
+        return held;
     }
 
     synchronized void itemEnded(int index, Instant now) {
@@ -134,6 +147,10 @@ final class LiveJob {
         if (finishedAt != null) {
             return Duration.between(finishedAt, now).toMillis() > finishedRetentionMs;
         }
+        if (held) {
+            return watchers.isEmpty()
+                    && Duration.between(lastActivity, now).toMillis() > GenerationLiveConstants.HELD_RETENTION_MS;
+        }
         return watchers.isEmpty() && Duration.between(lastActivity, now).toMillis() > idleRetentionMs;
     }
 
@@ -145,6 +162,7 @@ final class LiveJob {
     private void touch(Instant now) {
         lastActivity = now;
         finishedAt = null;
+        held = false;
     }
 
     private void send(String name, Object payload) {

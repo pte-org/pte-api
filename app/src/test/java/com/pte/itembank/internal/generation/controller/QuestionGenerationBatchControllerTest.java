@@ -1,10 +1,13 @@
 package com.pte.itembank.internal.generation.controller;
 
 import com.pte.itembank.domain.enums.CefrLevel;
+import com.pte.itembank.internal.generation.batch.BatchCancelService;
+import com.pte.itembank.internal.generation.batch.BatchChildCancelService;
 import com.pte.itembank.internal.generation.batch.BatchDraftDeletionService;
 import com.pte.itembank.internal.generation.batch.BatchQuestionsQueryService;
 import com.pte.itembank.internal.generation.batch.QuestionGenerationBatchQueryService;
 import com.pte.itembank.internal.generation.batch.QuestionGenerationBatchService;
+import com.pte.itembank.internal.generation.batch.dto.BatchCancelRequest;
 import com.pte.itembank.internal.generation.batch.dto.BatchDraftDeleteResponse;
 import com.pte.itembank.internal.generation.batch.dto.GenerationBatchChildResponse;
 import com.pte.itembank.internal.generation.batch.dto.BatchQuestionResponse;
@@ -56,6 +59,8 @@ class QuestionGenerationBatchControllerTest {
     private final QuestionGenerationBatchQueryService queryService = mock(QuestionGenerationBatchQueryService.class);
     private final BatchDraftDeletionService draftDeletion = mock(BatchDraftDeletionService.class);
     private final BatchQuestionsQueryService questionsQuery = mock(BatchQuestionsQueryService.class);
+    private final BatchCancelService cancelService = mock(BatchCancelService.class);
+    private final BatchChildCancelService childCancel = mock(BatchChildCancelService.class);
     private final CurrentUser staff = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_STAFF"));
     private MockedStatic<CurrentUserContext> context;
     private MockMvc mvc;
@@ -65,7 +70,7 @@ class QuestionGenerationBatchControllerTest {
         context = Mockito.mockStatic(CurrentUserContext.class);
         context.when(CurrentUserContext::required).thenReturn(staff);
         mvc = MockMvcBuilders.standaloneSetup(new QuestionGenerationBatchController(batchService, queryService,
-                        draftDeletion, questionsQuery))
+                        draftDeletion, questionsQuery, cancelService, childCancel))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -81,7 +86,7 @@ class QuestionGenerationBatchControllerTest {
                 Instant.parse("2026-11-17T10:00:00Z"), null, null,
                 List.of(new BatchRow("READ_ALOUD", CefrLevel.B2, 25, List.of("climate"), ImageKind.AUTO)),
                 List.of(new GenerationBatchChildResponse(child, 0, 0, "READ_ALOUD", "climate", 10, "QUEUED", 0, 0,
-                        null, null, null)), null, null);
+                        null, null, null, null)), null, null, false);
     }
 
     @Test
@@ -191,6 +196,33 @@ class QuestionGenerationBatchControllerTest {
                 .andExpect(jsonPath("$.data.items[0].questionPublicId").value(question.toString()))
                 .andExpect(jsonPath("$.data.items[0].result").value("skipped_not_draft"))
                 .andExpect(jsonPath("$.data.items[0].code").value("QUESTION_DELETE_NOT_ALLOWED"));
+    }
+
+    @Test
+    void cancelWithTheUnshownQuestionsGoesToTheCancelService() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID question = UUID.randomUUID();
+        when(cancelService.cancel(id, new BatchCancelRequest(List.of(question)), staff))
+                .thenReturn(batch(id, "CANCELLED"));
+
+        mvc.perform(post(BASE + "/{id}/cancel", id).contentType("application/json")
+                        .content("{\"discardQuestionIds\":[\"" + question + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancelOneQuestionOfTheBatchGoesToTheChildCancel() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID job = UUID.randomUUID();
+        UUID question = UUID.randomUUID();
+        when(childCancel.cancel(id, job, new BatchCancelRequest(List.of(question)), staff))
+                .thenReturn(batch(id, "RUNNING"));
+
+        mvc.perform(post(BASE + "/{id}/jobs/{job}/cancel", id, job).contentType("application/json")
+                        .content("{\"discardQuestionIds\":[\"" + question + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("RUNNING"));
     }
 
     @Test

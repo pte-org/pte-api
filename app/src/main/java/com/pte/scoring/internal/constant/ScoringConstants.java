@@ -89,7 +89,7 @@ public final class ScoringConstants {
     public static final String AI_SOURCE_TEXT_EMPTY = "The item has no source text to score against";
     public static final String DESCRIBE_IMAGE_SOURCE_MISSING =
             "Describe Image has neither a usable image nor a reference description";
-    public static final String GEMINI_FIELD_INVALID = "Gemini response field %s is missing or out of range";
+    public static final String AI_FIELD_INVALID = "AI response field %s is missing or out of range";
     public static final String AI_MEDIAN_RUNS_INCOMPLETE =
             "Median of three needs three complete trait sets with the same traits";
     /**

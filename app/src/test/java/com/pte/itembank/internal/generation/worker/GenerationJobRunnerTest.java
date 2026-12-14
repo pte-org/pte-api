@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.worker;
 
+import com.pte.itembank.internal.generation.live.GenerationLiveFeed;
+import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldException;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
@@ -35,11 +37,13 @@ class GenerationJobRunnerTest {
     private final JobLeaseService leases = mock(JobLeaseService.class);
     private final GenerationItemStateService itemState = mock(GenerationItemStateService.class);
     private final GenerationPipeline pipeline = mock(GenerationPipeline.class);
+    private final GenerationLiveFeed liveFeed = mock(GenerationLiveFeed.class);
+    private static final String HELD_STAGE = "0:WRITTEN";
     private final GenerationCallerResolver callers = mock(GenerationCallerResolver.class);
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
     private final AiCapabilityGate aiCapabilityGate = mock(AiCapabilityGate.class);
     private final GenerationJobRunner runner = new GenerationJobRunner(leases, itemState, pipeline, callers,
-            properties, aiCapabilityGate);
+            properties, aiCapabilityGate, liveFeed);
     private final JobClaim claim = new JobClaim(5L, UUID.randomUUID(), UUID.randomUUID(), "MC_READING_SINGLE",
             CefrLevel.B2, QuestionPool.PRACTICE, null, "worker-1");
     private final CurrentUser admin = new CurrentUser(claim.requesterId(), null, List.of("PLATFORM_ADMIN"));
@@ -179,6 +183,18 @@ class GenerationJobRunnerTest {
         verify(pipeline, never()).runItem(eq(claim), eq(admin), eq(1), any());
         verify(itemState).failOpen(claim, "GENERATION_PROVIDER_AUTH");
         verify(leases).finish(claim, JobStatus.FAILED, "GENERATION_PROVIDER_AUTH");
+    }
+
+    @Test
+    void aJobHeldAtAStepKeepsWhatItsWatchersSaw() {
+        when(itemState.pendingIndexes(5L)).thenReturn(List.of(0));
+        when(pipeline.runItem(eq(claim), eq(admin), anyInt(), any()))
+                .thenThrow(new GenerationHeldException(HELD_STAGE));
+        when(leases.hold(claim, HELD_STAGE)).thenReturn(true);
+
+        runner.run(claim);
+
+        verify(liveFeed).jobHeld(claim.jobPublicId());
     }
 
     @Test

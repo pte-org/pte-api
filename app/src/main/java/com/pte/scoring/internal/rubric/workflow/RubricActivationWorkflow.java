@@ -62,8 +62,7 @@ public class RubricActivationWorkflow {
                 || !Objects.equals(diff.diffDigest(), request.confirmedDiffDigest())) {
             throw new RubricVersionException(HttpStatus.CONFLICT, RubricConstants.RUBRIC_DIFF_STALE);
         }
-        var activated = lifecycle.activate(id, caller.userId(), JsonMapper.builder().build().writeValueAsString(diff.changes()),
-                request.reason());
+        var activated = lifecycle.activate(id, caller.userId(), JsonMapper.builder().build().writeValueAsString(diff.changes()));
         auditLogService.record(caller, RubricConstants.RUBRIC_AUDIT_AGGREGATE, id.toString(),
                 RubricConstants.RUBRIC_AUDIT_ACTIVATE, RubricConstants.RUBRIC_AUDIT_ACTIVATE_SUMMARY);
         return activated;

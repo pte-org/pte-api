@@ -85,12 +85,14 @@ public final class QuestionMapper {
                             .collect(java.util.stream.Collectors.toMap(
                                     Map.Entry::getKey,
                                     e -> new GenerationMetaResponse.CheckResultResponse(e.getValue().ok(), e.getValue().note(),
-                                            e.getValue().estimated())));
+                                            e.getValue().estimated(), !Boolean.FALSE.equals(e.getValue().applicable()))));
                 }
                 reviewResponse = new GenerationMetaResponse.ReviewVerdictResponse(
                         dto.review().verdict(),
                         checksResponse,
-                        dto.review().fixSuggestion());
+                        dto.review().fixSuggestion(),
+                        dto.review().requirements(),
+                        Boolean.TRUE.equals(dto.review().skipped()));
             }
             return new GenerationMetaResponse(
                     dto.schema(),

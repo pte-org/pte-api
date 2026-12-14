@@ -5,6 +5,7 @@ import com.pte.itembank.internal.generation.constant.GenerationLiveConstants;
 import com.pte.itembank.internal.generation.live.GenerationLiveContext;
 import com.pte.itembank.internal.generation.live.LiveEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -15,16 +16,32 @@ final class ReviewChecks {
     private ReviewChecks() {
     }
 
-    /** The review prompt is put together: both prompts, the task type, the level, the hints and any earlier fix. */
+    /**
+     * The review prompt is put together: both prompts, the task type, the level, the hints, any earlier fix, the
+     * criteria and the requirements the reviewer answers, so the live view can list them before it answers.
+     */
     static void prompt(String taskTypeKey, CefrLevel cefrLevel, String systemPrompt, String userPrompt,
-                       boolean withHints, boolean withFix) {
-        report(GenerationLiveConstants.CHECK_REVIEW_PROMPT, GenerationLiveConstants.CHECK_PASSED, List.of(
+                       boolean withHints, boolean withFix, List<String> checklist, Map<String, String> requirements) {
+        List<LiveEvent.CheckDetail> details = new ArrayList<>(List.of(
                 count(GenerationLiveConstants.DETAIL_SYSTEM_PROMPT, systemPrompt.length()),
                 count(GenerationLiveConstants.DETAIL_TASK_PROMPT, userPrompt.length()),
                 text(GenerationLiveConstants.DETAIL_TASK_TYPE, taskTypeKey),
                 text(GenerationLiveConstants.DETAIL_CEFR, String.valueOf(cefrLevel)),
                 text(GenerationLiveConstants.DETAIL_WITH_HINTS, String.valueOf(withHints)),
-                text(GenerationLiveConstants.DETAIL_WITH_FIX, String.valueOf(withFix))));
+                text(GenerationLiveConstants.DETAIL_WITH_FIX, String.valueOf(withFix)),
+                text(GenerationLiveConstants.DETAIL_CHECKLIST, String.join(",", checklist))));
+        requirements.forEach((key, line) ->
+                details.add(text(GenerationLiveConstants.DETAIL_REQUIREMENT_PREFIX + key, line)));
+        report(GenerationLiveConstants.CHECK_REVIEW_PROMPT, GenerationLiveConstants.CHECK_PASSED, details);
+    }
+
+    /** The reviewer prompt has no criterion left, so the question is kept without a review. */
+    static void notReviewed(String taskTypeKey, CefrLevel cefrLevel) {
+        report(GenerationLiveConstants.CHECK_REVIEW_PROMPT, GenerationLiveConstants.CHECK_PASSED, List.of(
+                text(GenerationLiveConstants.DETAIL_TASK_TYPE, taskTypeKey),
+                text(GenerationLiveConstants.DETAIL_CEFR, String.valueOf(cefrLevel)),
+                text(GenerationLiveConstants.DETAIL_CHECKLIST, ""),
+                text(GenerationLiveConstants.DETAIL_NOT_REVIEWED, "true")));
     }
 
     static void reviewing() {

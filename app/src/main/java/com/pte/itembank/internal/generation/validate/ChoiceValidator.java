@@ -27,7 +27,7 @@ public class ChoiceValidator {
         // Check option count
         int optionCount = draft.options().size();
         if (optionCount < MIN_OPTIONS_SINGLE || optionCount > MAX_OPTIONS_SINGLE) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "OPTION_COUNT_INVALID",
                     "Single-choice must have 4-5 options."));
         }
@@ -67,7 +67,7 @@ public class ChoiceValidator {
         // Check option count
         int optionCount = draft.options().size();
         if (optionCount < MIN_OPTIONS_MULTIPLE || optionCount > MAX_OPTIONS_MULTIPLE) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "OPTION_COUNT_INVALID",
                     "Multiple-choice must have 5-7 options."));
         }

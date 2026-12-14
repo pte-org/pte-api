@@ -20,9 +20,9 @@ import com.pte.scoring.internal.service.objective.AnswerContentReader;
 import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.internal.vendor.stub.StubSpeechScoringClient;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
@@ -175,8 +175,8 @@ class SchemaViolationRescoreDatabaseTest {
         return answerRepository.findByAnswerPublicId(answer.getAnswerPublicId()).orElseThrow();
     }
 
-    private static GeminiResponse response(String json) {
-        return new GeminiResponse(JSON.readTree(json), "gemini-test");
+    private static ModelResponse response(String json) {
+        return new ModelResponse(JSON.readTree(json), "gemini-test");
     }
 
     /** 250 words in ten-word sentences: Form 2. */
