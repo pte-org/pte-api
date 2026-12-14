@@ -67,11 +67,11 @@ try {
     $ErrorActionPreference = 'Continue'
     try {
         Write-Host "Generating identity JWT signing key..."
-        & $openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $identityKey -quiet 2>$null
+        & $openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $identityKey 2>$null
         if ($LASTEXITCODE -ne 0) { throw "openssl failed generating the identity key." }
 
         Write-Host "Generating attempt answer-encryption keypair..."
-        & $openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $attemptPriv -quiet 2>$null
+        & $openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $attemptPriv 2>$null
         if ($LASTEXITCODE -ne 0) { throw "openssl failed generating the attempt private key." }
         & $openssl rsa -pubout -in $attemptPriv -out $attemptPub 2>$null
         if ($LASTEXITCODE -ne 0) { throw "openssl failed deriving the attempt public key." }

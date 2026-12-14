@@ -1,0 +1,82 @@
+# Local-only override:
+#   1. Points `postgres` at a fresh, disposable volume instead of the
+#      long-lived `pte_postgres_data` (which predates the ScoreTemplate/
+#      billing/exam-generation schema work and is not guaranteed to be
+#      Flyway-compatible with the current migration set).
+#   2. Adds tenant-web/vendor-web, built from the sibling pte-web checkout via
+#      the same web.Dockerfile the hosted-demo overlay uses, pointed at this
+#      stack's Nginx edge (http://localhost:8080, already the apps' own
+#      NEXT_PUBLIC_API_BASE_URL default and already in the base file's
+#      CORS_ALLOWED_ORIGINS default).
+#   3. Adds web-practice (sibling pte-practice checkout, practice.Dockerfile) on
+#      http://localhost:3014 and allows that origin in CORS_ALLOWED_ORIGINS.
+#
+# Not part of the documented compose chain — add it only for a throwaway
+# local test run:
+#
+#   docker compose --env-file .env \
+#     -f docker-compose.yml -f docker-compose.services.yml -f docker-compose.local-test.yml \
+#     up --build
+#
+# Delete freely with `docker compose ... down -v` when done; nothing here is shared state.
+volumes:
+  pte_postgres_data:
+    name: pte_postgres_data_localtest
+
+services:
+  # pte-practice runs on :3014 (same port as its `next dev`), so the browser calls
+  # the API cross-origin from there; the base file's CORS default only lists 3000/3001.
+  app:
+    environment:
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3014
+      # The practice endpoints are @ConditionalOnProperty and default-off in the base
+      # file; without these the sign-in call hits a 404 ("No static resource").
+      PRACTICE_WEB_ENABLED: "true"
+      PRACTICE_EMAIL_AUTH_ENABLED: "true"
+      # Practice session mutations fail closed (403 PRACTICE_NOT_ENTITLED) while this is off.
+      PRACTICE_STRICT_ENTITLEMENT_ENABLED: "true"
+
+  web-tenant:
+    build:
+      context: ../pte-web
+      dockerfile: ../pte-api/deploy/web.Dockerfile
+      args:
+        APP: tenant-web
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+        NEXT_PUBLIC_PROCTOR_UI_ENABLED: "true"
+    container_name: pte-web-tenant
+    ports:
+      - "3000:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [pte-network]
+
+  web-vendor:
+    build:
+      context: ../pte-web
+      dockerfile: ../pte-api/deploy/web.Dockerfile
+      args:
+        APP: vendor-web
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+    container_name: pte-web-vendor
+    ports:
+      - "3001:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [pte-network]
+
+  web-practice:
+    build:
+      context: ../pte-practice
+      dockerfile: ../pte-api/deploy/practice.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+    container_name: pte-web-practice
+    ports:
+      - "3014:3000"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [pte-network]
