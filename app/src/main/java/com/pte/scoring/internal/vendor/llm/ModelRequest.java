@@ -16,6 +16,8 @@ public record ModelRequest(String systemInstruction, String userText, Map<String
                             List<ModelImage> images, ModelAudio audio, String promptKey,
                             List<PromptDocument.Section> lockedSections) {
 
+    private static final String PARAGRAPH = "\n\n";
+
     public ModelRequest {
         images = images == null ? List.of() : List.copyOf(images);
         lockedSections = lockedSections == null ? List.of() : List.copyOf(lockedSections);
@@ -35,6 +37,12 @@ public record ModelRequest(String systemInstruction, String userText, Map<String
     /** The same call with another system instruction (the stored prompt in use). */
     public ModelRequest withSystemInstruction(String instruction) {
         return new ModelRequest(instruction, userText, responseSchema, images, audio, promptKey, lockedSections);
+    }
+
+    /** The same call with {@code text} added after the user message. */
+    public ModelRequest withUserTextAppended(String text) {
+        return new ModelRequest(systemInstruction, userText + PARAGRAPH + text, responseSchema, images, audio,
+                promptKey, lockedSections);
     }
 
     /** The same call with the locked parts of the stored prompt taken from {@code document}. */

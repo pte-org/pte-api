@@ -17,6 +17,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Reads the chatbot's and the AI scorers' prompts in use, and first stores the chatbot's for the chat module. */
 @Service
@@ -57,12 +59,30 @@ public class PromptTextsService implements PromptTexts {
         List<String> locked = PromptLocks.lockedSectionIds(kind.get(), key);
         return versions.findByKindAndPromptKeyAndStatus(kind.get(), key, AiPromptStatus.ACTIVE).map(version -> {
             PromptContent stored = codec.read(version.getContent());
-            List<PromptContent.Section> sections = stored.sections().stream()
-                    .map(section -> replaced(section, locked, lockedSections)).toList();
+            Set<String> edited = editedSections(kind.get(), key, stored, locked);
+            List<PromptContent.Section> sections = AdminPromptPrecedence.apply(stored.sections().stream()
+                    .map(section -> replaced(section, locked, lockedSections)).toList(), edited);
             PromptContent sent = new PromptContent(stored.title(), stored.intro(), sections);
             return new ActivePrompt(PromptTextAssembler.assembleWithoutTitle(sent), version.getVersionNo(),
-                    version.getPublicId());
+                    version.getPublicId(), AdminPromptPrecedence.instructions(stored.sections(), edited));
         });
+    }
+
+    /**
+     * The editable sections whose text differs from the seeded first version of this prompt: what an administrator
+     * wrote. A prompt with no first version on record has none, so nothing is marked as the administrator's.
+     */
+    private Set<String> editedSections(AiPromptKind kind, String key, PromptContent stored, List<String> locked) {
+        Optional<PromptContent> seeded = versions.findByKindAndPromptKeyOrderByVersionNoDesc(kind, key).stream()
+                .filter(version -> version.getVersionNo() == 1).findFirst().map(version -> codec.read(version.getContent()));
+        if (seeded.isEmpty()) {
+            return Set.of();
+        }
+        return stored.sections().stream()
+                .filter(section -> !locked.contains(section.id()))
+                .filter(section -> seeded.get().sections().stream().noneMatch(section::equals))
+                .map(PromptContent.Section::id)
+                .collect(Collectors.toSet());
     }
 
     /** A locked section takes the caller's blocks, written as the seeder writes them; its stored title stays. */

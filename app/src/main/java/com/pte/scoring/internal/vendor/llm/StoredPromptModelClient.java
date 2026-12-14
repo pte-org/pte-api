@@ -35,7 +35,11 @@ public class StoredPromptModelClient implements StructuredModelClient {
                 ? prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
                 : prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey(), request.lockedSections()))
                 .filter(prompt -> !prompt.text().isBlank());
-        ModelRequest chosen = stored.map(prompt -> request.withSystemInstruction(prompt.text())).orElse(request);
+        ModelRequest chosen = stored.map(prompt -> {
+            ModelRequest withPrompt = request.withSystemInstruction(prompt.text());
+            // The administrator's own instructions are repeated beside the answer, where the model weighs them most.
+            return prompt.adminInstructions().isBlank() ? withPrompt : withPrompt.withUserTextAppended(prompt.adminInstructions());
+        }).orElse(request);
         // The student's feedback language goes after the prompt in use, stored or not, so it is never replaced.
         ModelRequest sent = chosen.withSystemInstruction(FeedbackLanguage.apply(chosen.systemInstruction()));
         PromptUsed used = stored

@@ -42,6 +42,19 @@ class StoredPromptModelClientTest {
     }
 
     @Test
+    void theAdministratorsInstructionsAreRepeatedAfterTheAnswer() {
+        when(prompts.active(PromptTexts.SCORING_CATEGORY, "WRITE_ESSAY")).thenReturn(Optional.of(
+                new PromptTexts.ActivePrompt("Stored prompt v4", 4, UUID.randomUUID(), "Binding: give every trait 2.")));
+        when(vendor.generate(any())).thenReturn(response());
+
+        client.generate(request("WRITE_ESSAY"));
+
+        ArgumentCaptor<ModelRequest> sent = ArgumentCaptor.forClass(ModelRequest.class);
+        verify(vendor).generate(sent.capture());
+        assertThat(sent.getValue().userText()).endsWith("\n\nBinding: give every trait 2.");
+    }
+
+    @Test
     void withNothingStoredTheCatalogTextGoesOutAndIsSaidSo() {
         when(prompts.active(any(), any())).thenReturn(Optional.empty());
         when(vendor.generate(any())).thenReturn(response());
