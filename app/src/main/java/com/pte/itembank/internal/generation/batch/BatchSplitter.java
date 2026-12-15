@@ -3,14 +3,14 @@ package com.pte.itembank.internal.generation.batch;
 import com.pte.itembank.internal.generation.domain.BatchRow;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Splits batch rows into child jobs. Pure: no Spring, no database. A row's questions are spread over its topics as
- * evenly as possible (25 over three topics → 9/8/8), then each topic group is cut into as many even jobs as the batch
- * runs at once, so the group fills every parallel run (60 over 3 runs → 20/20/20; 10 → 4/3/3; 2 → 1/1). Run order
- * ({@code seq}) is continuous across rows, in row order.
+ * Splits batch rows into child jobs. Pure: no Spring, no database. Each topic line is one question, in order: the
+ * row's first questions take one topic each, topics beyond the count are dropped, and questions beyond the topics
+ * get none, so the model picks their topic. Those topic-free questions are cut into as many even jobs as the batch
+ * runs at once (60 over 3 runs → 20/20/20; 10 → 4/3/3; 2 → 1/1). Run order ({@code seq}) is continuous across rows,
+ * in row order.
  */
 public final class BatchSplitter {
 
@@ -27,15 +27,14 @@ public final class BatchSplitter {
         List<ChildPlan> children = new ArrayList<>();
         for (int rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
             BatchRow row = rows.get(rowIndex);
-            List<String> topics = row.topicHints().isEmpty()
-                    ? Collections.singletonList(null) : row.topicHints();
-            for (int topic = 0; topic < topics.size(); topic++) {
-                int groupCount = evenShare(row.count(), topics.size(), topic);
-                int parts = Math.min(groupCount, lanes);
-                for (int part = 0; part < parts; part++) {
-                    children.add(new ChildPlan(rowIndex, children.size(), topics.get(topic),
-                            evenShare(groupCount, parts, part)));
-                }
+            int named = Math.min(row.count(), row.topicHints().size());
+            for (int topic = 0; topic < named; topic++) {
+                children.add(new ChildPlan(rowIndex, children.size(), row.topicHints().get(topic), 1));
+            }
+            int free = row.count() - named;
+            int parts = Math.min(free, lanes);
+            for (int part = 0; part < parts; part++) {
+                children.add(new ChildPlan(rowIndex, children.size(), null, evenShare(free, parts, part)));
             }
         }
         return children;
