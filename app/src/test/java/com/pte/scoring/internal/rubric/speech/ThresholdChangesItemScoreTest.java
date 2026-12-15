@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * End to end from Azure's raw numbers to the item score: the same recording scores lower under a version whose
- * "Azure score >=" thresholds are stricter, with no change to weights, texts or the Azure call.
+ * "Azure score >=" thresholds are stricter, with no change to the formula, texts or the Azure call.
  */
 class ThresholdChangesItemScoreTest {
 
@@ -50,7 +50,7 @@ class ThresholdChangesItemScoreTest {
 
     private static EffectiveRubric rubric(Map<String, List<Integer>> thresholds) {
         RubricParameters base = CATALOG.defaultParameters(RS);
-        return new EffectiveRubric(CATALOG.find(RS).orElseThrow(), new RubricParameters(base.traitWeights(),
+        return new EffectiveRubric(CATALOG.find(RS).orElseThrow(), new RubricParameters(
                 base.formBands(), base.gateEnabled(), TABLE, Map.of(), thresholds));
     }
 }
