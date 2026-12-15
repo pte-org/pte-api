@@ -76,7 +76,7 @@ class RubricVersionCommandServiceTest {
 
     @Test void oversizedParametersNeverReachPersistenceOnCreateOrUpdate() {
         var row = f.add(RubricVersionStatus.DRAFT);
-        var oversized = JSON.createObjectNode().put("unknown", "x".repeat(70000));
+        var oversized = JSON.createObjectNode().put("unknown", "x".repeat(140000));
         int before = f.rows.size();
         assertThatThrownBy(() -> f.commands.createDraft(new RubricWriteRequest(oversized, null), staff))
                 .hasMessage("RUBRIC_PARAMETERS_TOO_LARGE");

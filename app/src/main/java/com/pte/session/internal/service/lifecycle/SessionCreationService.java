@@ -1,5 +1,6 @@
 package com.pte.session.internal.service.lifecycle;
 
+import com.pte.assessment.ActiveRubricVersionPin;
 import com.pte.assessment.AssessmentService;
 import com.pte.assessment.dto.response.SnapshotResponse;
 import com.pte.billing.SubscriptionView;
@@ -10,6 +11,7 @@ import com.pte.session.internal.dto.request.CreateSessionRequest;
 import com.pte.session.internal.dto.response.SessionResponse;
 import com.pte.session.internal.exception.capacity.SessionCapacityInvalidException;
 import com.pte.session.internal.exception.capacity.SessionCapacityRequiredException;
+import com.pte.session.internal.exception.draft.ExamRubricNotActiveException;
 import com.pte.session.internal.mapper.SessionMapper;
 import com.pte.session.internal.policy.SessionPolicyResolver;
 import com.pte.session.internal.repository.ExamSessionRepository;
@@ -32,13 +34,14 @@ public class SessionCreationService {
     private final SessionAccess access;
     private final SessionSubscriptionRules subscriptions;
     private final TenancyService tenancyService;
+    private final ActiveRubricVersionPin activeRubricVersionPin;
 
     public SessionCreationService(ExamSessionRepository sessionRepository,
             AssessmentService assessmentService,
             SessionCodeGenerator sessionCodeGenerator,
             SessionAccess access,
             SessionSubscriptionRules subscriptions) {
-        this(sessionRepository, assessmentService, sessionCodeGenerator, access, subscriptions, null);
+        this(sessionRepository, assessmentService, sessionCodeGenerator, access, subscriptions, null, null);
     }
 
     @Autowired
@@ -47,13 +50,15 @@ public class SessionCreationService {
             SessionCodeGenerator sessionCodeGenerator,
             SessionAccess access,
             SessionSubscriptionRules subscriptions,
-            TenancyService tenancyService) {
+            TenancyService tenancyService,
+            ActiveRubricVersionPin activeRubricVersionPin) {
         this.sessionRepository = sessionRepository;
         this.assessmentService = assessmentService;
         this.sessionCodeGenerator = sessionCodeGenerator;
         this.access = access;
         this.subscriptions = subscriptions;
         this.tenancyService = tenancyService;
+        this.activeRubricVersionPin = activeRubricVersionPin;
     }
 
     @Transactional
@@ -84,6 +89,7 @@ public class SessionCreationService {
         session.setSubscriptionId(subscription.publicId());
         session.setLicenseKey(subscription.licenseKey());
         session.setExamVersionPublicId(snapshot.publicId());
+        session.setRubricVersionPublicId(activeRubric());
         session.setExamDefinitionPublicId(snapshot.examDefinitionPublicId());
         session.setExamDefinitionVersion(snapshot.examDefinitionVersion());
         session.setOpensAt(request.opensAt());
@@ -104,6 +110,14 @@ public class SessionCreationService {
         } catch (DataIntegrityViolationException ex) {
             throw subscriptions.translateOverlap(ex);
         }
+    }
+
+    /** The rubric active when the exam is generated; absent only in the compatibility constructor, which pins nothing. */
+    private UUID activeRubric() {
+        if (activeRubricVersionPin == null) {
+            return null;
+        }
+        return activeRubricVersionPin.activeRubricVersionPublicId().orElseThrow(ExamRubricNotActiveException::new);
     }
 
     private void assertTenantActive(UUID tenantId) {

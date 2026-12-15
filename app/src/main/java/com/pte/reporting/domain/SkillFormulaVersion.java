@@ -1,7 +1,7 @@
 package com.pte.reporting.domain;
 
-import com.pte.reporting.ScoreRounding;
 import com.pte.shared.domain.BaseEntity;
+import com.pte.shared.formula.ScoreRounding;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

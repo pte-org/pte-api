@@ -30,11 +30,12 @@ class AttemptSummaryQueryServiceTest {
     @Mock
     private ExamContentService contentService;
 
+    private final com.pte.session.SessionService sessions = org.mockito.Mockito.mock(com.pte.session.SessionService.class);
     private AttemptSummaryQueryService service;
 
     @BeforeEach
     void setUp() {
-        service = new AttemptSummaryQueryService(attemptRepository, contentService);
+        service = new AttemptSummaryQueryService(attemptRepository, contentService, sessions);
     }
 
     @Test
@@ -171,6 +172,10 @@ class AttemptSummaryQueryServiceTest {
         attempt.setExamVersionPublicId(examVersionId);
         attempt.setExamDefinitionPublicId(examDefinitionId);
         attempt.setExamDefinitionVersion(7);
+        UUID sessionPublicId = UUID.randomUUID();
+        UUID examRubricPin = UUID.randomUUID();
+        attempt.setSessionPublicId(sessionPublicId);
+        when(sessions.rubricVersionOf(sessionPublicId)).thenReturn(Optional.of(examRubricPin));
 
         when(attemptRepository.findByPublicId(attemptPublicId)).thenReturn(Optional.of(attempt));
         when(contentService.outline(examVersionId)).thenReturn(List.of(outline(0, "SPEAKING"),
@@ -181,6 +186,7 @@ class AttemptSummaryQueryServiceTest {
         assertThat(context.examDefinitionPublicId()).isEqualTo(examDefinitionId);
         assertThat(context.examDefinitionVersion()).isEqualTo(7);
         assertThat(context.testedSections()).containsExactlyInAnyOrder("SPEAKING", "READING");
+        assertThat(context.rubricVersionPublicId()).isEqualTo(examRubricPin);
     }
 
     @Test

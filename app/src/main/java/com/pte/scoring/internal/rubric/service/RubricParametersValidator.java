@@ -2,6 +2,7 @@ package com.pte.scoring.internal.rubric.service;
 
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
+import com.pte.scoring.internal.rubric.formula.ItemFormulaCheck;
 import com.pte.scoring.rubric.FormBand;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricParameters;
@@ -23,9 +24,9 @@ import java.util.stream.Collectors;
  * Checks a rubric version's parameters before they are stored: size limit, strict shape (codec), a supported Azure
  * band-mapping table, and the same structure as the code catalog (exactly the catalog's task types, trait keys and
  * gate keys; every trait scale equal to the one its level rules give, per-word marker included, see
- * {@link LevelParametersValidator}; Form bands exactly where the catalog has a Form rule). Weights are integers 0-10, every catalog gate weighs
- * more than 0, each trait-scored task's weights sum above 0, and Form bands are well-formed, do not overlap, stay
- * within the Form scale and include its maximum band.
+ * {@link LevelParametersValidator}; Form bands exactly where the catalog has a Form rule). Form bands are
+ * well-formed, do not overlap, stay within the Form scale and include its maximum band. An item formula must pass
+ * {@link ItemFormulaCheck}.
  *
  * <p>catalog_version rule: a version declaring a catalog_version other than the code's is accepted only because its
  * structure still matches the code catalog (descriptions are always shown from code); any structural difference is
@@ -71,18 +72,18 @@ public class RubricParametersValidator {
 
     private static void validateTask(TaskRubric task, RubricParameters parameters, Map<String, TraitScale> scales) {
         Set<String> traitKeys = task.traits().stream().map(TraitDefinition::key).collect(Collectors.toSet());
-        requireKnownAndComplete(parameters.traitWeights().keySet(), traitKeys, RubricConstants.RUBRIC_TRAIT_UNKNOWN);
         requireKnownAndComplete(scales.keySet(), traitKeys, RubricConstants.RUBRIC_TRAIT_UNKNOWN);
         LevelParametersValidator.validate(task, parameters, scales);
         requireKnownAndComplete(parameters.gateEnabled().keySet(), task.gateTraits(),
                 RubricConstants.RUBRIC_GATE_UNKNOWN);
-        validateWeights(task, parameters);
         if ((task.formRule() == null) != (parameters.formBands() == null)) {
             throw invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
         }
         if (parameters.formBands() != null) {
             validateFormBands(parameters.formBands(), formScaleMax(task));
         }
+        // Last: the combinations it tries come from the maxima, bands and gates checked above.
+        ItemFormulaCheck.require(task, parameters);
     }
 
     private static void requireKnownAndComplete(Set<String> given, Set<String> expected, String unknownCode) {
@@ -91,23 +92,6 @@ public class RubricParametersValidator {
         }
         if (!given.containsAll(expected)) {
             throw invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
-        }
-    }
-
-    private static void validateWeights(TaskRubric task, RubricParameters parameters) {
-        int sum = 0;
-        for (Map.Entry<String, Integer> entry : parameters.traitWeights().entrySet()) {
-            int weight = entry.getValue();
-            if (weight < RubricConstants.MIN_TRAIT_WEIGHT || weight > RubricConstants.MAX_TRAIT_WEIGHT) {
-                throw invalid(RubricConstants.RUBRIC_WEIGHT_INVALID);
-            }
-            if (weight == 0 && task.gateTraits().contains(entry.getKey())) {
-                throw invalid(RubricConstants.RUBRIC_GATE_WEIGHT_ZERO);
-            }
-            sum += weight;
-        }
-        if (!task.isObjective() && sum == 0) {
-            throw invalid(RubricConstants.RUBRIC_WEIGHT_SUM_ZERO);
         }
     }
 

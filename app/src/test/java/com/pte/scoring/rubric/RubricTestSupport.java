@@ -25,33 +25,13 @@ final class RubricTestSupport {
         return new EffectiveRubric(task(taskType), CATALOG.defaultParameters(taskType));
     }
 
-    /** Default parameters with the given weights replaced. */
-    static EffectiveRubric withWeights(String taskType, Map<String, Integer> overrides) {
-        RubricParameters defaults = CATALOG.defaultParameters(taskType);
-        Map<String, Integer> weights = new HashMap<>(defaults.traitWeights());
-        weights.putAll(overrides);
-        return new EffectiveRubric(task(taskType),
-                new RubricParameters(weights, defaults.formBands(), defaults.gateEnabled(),
-                        defaults.azureMappingVersion()));
-    }
-
-    /** Default parameters without the weight of one trait. */
-    static EffectiveRubric withoutWeight(String taskType, String traitKey) {
-        RubricParameters defaults = CATALOG.defaultParameters(taskType);
-        Map<String, Integer> weights = new HashMap<>(defaults.traitWeights());
-        weights.remove(traitKey);
-        return new EffectiveRubric(task(taskType),
-                new RubricParameters(weights, defaults.formBands(), defaults.gateEnabled(),
-                        defaults.azureMappingVersion()));
-    }
-
     /** Default parameters with every gate trait of the task switched on or off. */
     static EffectiveRubric withGates(String taskType, boolean enabled) {
         RubricParameters defaults = CATALOG.defaultParameters(taskType);
         Map<String, Boolean> gates = new HashMap<>();
         task(taskType).gateTraits().forEach(key -> gates.put(key, enabled));
         return new EffectiveRubric(task(taskType),
-                new RubricParameters(defaults.traitWeights(), defaults.formBands(), gates,
+                new RubricParameters(defaults.formBands(), gates,
                         defaults.azureMappingVersion()));
     }
 

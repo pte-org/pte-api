@@ -25,6 +25,6 @@ public final class SpeakingRubrics {
     public static EffectiveRubric withMapping(String taskType, String mappingVersion) {
         RubricParameters defaults = CATALOG.defaultParameters(taskType);
         return new EffectiveRubric(CATALOG.find(taskType).orElseThrow(), new RubricParameters(
-                defaults.traitWeights(), defaults.formBands(), defaults.gateEnabled(), mappingVersion));
+                defaults.formBands(), defaults.gateEnabled(), mappingVersion));
     }
 }

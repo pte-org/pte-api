@@ -66,7 +66,7 @@ class LockedSectionsParityTest {
         for (int level = 0; level <= 7; level++) {
             content.add("Edited level " + level);
         }
-        EffectiveRubric edited = new EffectiveRubric(task, new RubricParameters(defaults.traitWeights(),
+        EffectiveRubric edited = new EffectiveRubric(task, new RubricParameters(
                 defaults.formBands(), defaults.gateEnabled(), "1", Map.of(RubricTraits.CONTENT, content), Map.of()));
         stub(ScoringPromptCatalogService.document(task));
 

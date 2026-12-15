@@ -38,7 +38,7 @@ class ExamDefinitionApprovalMarkTest {
         ExamDefinitionValidator validator = mock(ExamDefinitionValidator.class);
         workflow = new ExamDefinitionApprovalWorkflow(repository, validator, null, null, null, clock);
         commands = new ExamDefinitionCommandService(repository, validator, mock(ExamDefinitionItemMapper.class),
-                null, null, mock(RubricVersionPinning.class), null);
+                null, null, null);
     }
 
     @Test

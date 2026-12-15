@@ -1,5 +1,6 @@
 package com.pte.scoring.internal.rubric.controller;
 
+import com.pte.scoring.internal.rubric.formula.ItemFormulaCheckService;
 import com.pte.scoring.internal.rubric.service.RubricSimulationService;
 import com.pte.shared.exception.GlobalExceptionHandler;
 import com.pte.shared.security.ResourceServerJwt;
@@ -25,6 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RubricSimulationControllerTest {
     @Configuration @EnableMethodSecurity static class SecurityConfig { }
     private final RubricSimulationService service = mock(RubricSimulationService.class);
+    private final ItemFormulaCheckService checks = mock(ItemFormulaCheckService.class);
+    private static final String CHECK_PATH = "/api/v1/scoring-rubrics/item-formula/check";
+    private static final String CHECK_BODY = "{\"taskType\":\"DESCRIBE_IMAGE\",\"taskParameters\":{}}";
     private AnnotationConfigApplicationContext context;
     private MockMvc mvc;
     private static final String PATH = "/api/v1/scoring-rubrics/simulations";
@@ -33,7 +37,7 @@ class RubricSimulationControllerTest {
     @BeforeEach void setup() {
         context = new AnnotationConfigApplicationContext();
         context.register(SecurityConfig.class);
-        context.registerBean(RubricSimulationController.class, () -> new RubricSimulationController(service));
+        context.registerBean(RubricSimulationController.class, () -> new RubricSimulationController(service, checks));
         context.refresh();
         mvc = MockMvcBuilders.standaloneSetup(context.getBean(RubricSimulationController.class))
                 .setControllerAdvice(new GlobalExceptionHandler(), new RubricSimulationBodyAdvice()).build();
@@ -63,6 +67,33 @@ class RubricSimulationControllerTest {
         mvc.perform(post(PATH).contentType("application/json").content(BODY + " ".repeat(65536)))
                 .andExpect(status().isPayloadTooLarge());
         verifyNoInteractions(service);
+    }
+    @ParameterizedTest @ValueSource(strings = {"PLATFORM_ADMIN", "ACADEMIC_MANAGER", "ACADEMIC_STAFF", "PLATFORM_AUTHOR"})
+    void vendorRolesCanCheckAFormula(String role) throws Exception {
+        authenticate(role);
+        mvc.perform(post(CHECK_PATH).contentType("application/json").content(CHECK_BODY)).andExpect(status().isOk());
+        verify(checks).check(argThat(request -> request.blocks() == null));
+    }
+    @Test void aFormulaCheckCarriesThePointsToTry() throws Exception {
+        authenticate("ACADEMIC_STAFF");
+        String body = "{\"taskType\":\"DESCRIBE_IMAGE\",\"blocks\":null,\"taskParameters\":{},"
+                + "\"sample\":{\"traitScores\":{\"CONTENT\":3},\"wordCount\":null}}";
+        mvc.perform(post(CHECK_PATH).contentType("application/json").content(body)).andExpect(status().isOk());
+        verify(checks).check(argThat(request -> request.sample().traitScores().get("CONTENT") == 3));
+    }
+    @ParameterizedTest @ValueSource(strings = {"HOST_ADMIN", "EXAMINER", "STUDENT", "PROCTOR", "PLATFORM_MANAGER"})
+    void tenantAndOtherRolesCannotCheckAFormula(String role) throws Exception {
+        authenticate(role);
+        mvc.perform(post(CHECK_PATH).contentType("application/json").content(CHECK_BODY))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(checks);
+    }
+    @Test void aFormulaCheckMayBeAsLargeAsStoredParametersAndNoLarger() throws Exception {
+        authenticate("ACADEMIC_STAFF");
+        mvc.perform(post(CHECK_PATH).contentType("application/json").content(CHECK_BODY + " ".repeat(65536)))
+                .andExpect(status().isOk());
+        mvc.perform(post(CHECK_PATH).contentType("application/json").content(CHECK_BODY + " ".repeat(131072)))
+                .andExpect(status().isPayloadTooLarge());
     }
     private void authenticate(String role) {
         var jwt = Jwt.withTokenValue("test").header("alg", "RS256").subject(UUID.randomUUID().toString())

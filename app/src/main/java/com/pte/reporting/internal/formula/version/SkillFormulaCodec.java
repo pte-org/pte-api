@@ -1,10 +1,10 @@
 package com.pte.reporting.internal.formula.version;
 
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormula;
-import com.pte.reporting.internal.formula.FormulaBlock;
 import com.pte.reporting.internal.formula.FormulaCompiler;
 import com.pte.reporting.internal.formula.FormulaConstants;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;

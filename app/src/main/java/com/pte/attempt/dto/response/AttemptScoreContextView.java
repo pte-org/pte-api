@@ -14,12 +14,20 @@ import java.util.UUID;
  *
  * <p>{@code expectedItemsByTaskType} counts the exam's items per task type (keys as stored on the exam items),
  * so a question the student left blank can be scored 0. Empty when the caller only knows the tested sections.
+ *
+ * <p>{@code rubricVersionPublicId} is the rubric version pinned on the attempt's exam when its paper was generated;
+ * null for an exam made before that pin existed.
  */
 public record AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,
-        Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType) {
+        Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType, UUID rubricVersionPublicId) {
 
     public AttemptScoreContextView {
         expectedItemsByTaskType = expectedItemsByTaskType == null ? Map.of() : Map.copyOf(expectedItemsByTaskType);
+    }
+
+    public AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,
+            Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType) {
+        this(examDefinitionPublicId, examDefinitionVersion, testedSections, expectedItemsByTaskType, null);
     }
 
     public AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,

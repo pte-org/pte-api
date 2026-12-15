@@ -1,8 +1,8 @@
 package com.pte.reporting.internal.formula.dto;
 
-import com.pte.reporting.ScoreRounding;
-import com.pte.reporting.internal.formula.FormulaBlock;
 import com.pte.reporting.internal.formula.FormulaConstants;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

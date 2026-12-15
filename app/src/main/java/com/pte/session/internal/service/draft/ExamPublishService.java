@@ -4,6 +4,7 @@ import com.pte.session.internal.service.ExamSessionAccess;
 import com.pte.session.internal.service.SessionLifecycleService;
 import com.pte.session.internal.service.audience.AudienceResolver;
 import com.pte.session.internal.service.enrollment.EnrollmentService;
+import com.pte.assessment.ActiveRubricVersionPin;
 import com.pte.assessment.AssessmentService;
 import com.pte.assessment.dto.response.SnapshotResponse;
 import com.pte.billing.BillingService;
@@ -28,6 +29,7 @@ import com.pte.session.internal.exception.draft.ExamDraftConfigurationException;
 import com.pte.session.internal.exception.draft.ExamDraftNotEditableException;
 import com.pte.session.internal.exception.audience.ExamAudienceConflictException;
 import com.pte.session.internal.exception.draft.ExamPublishBlockedException;
+import com.pte.session.internal.exception.draft.ExamRubricNotActiveException;
 import com.pte.session.internal.exception.draft.GenerationNotReadyException;
 import com.pte.session.internal.exception.lifecycle.SessionNotCancellableException;
 import com.pte.session.internal.exception.capacity.SessionTimeConflictException;
@@ -58,6 +60,7 @@ public class ExamPublishService {
     private final SessionLifecycleService sessionLifecycleService;
     private final EnrollmentService enrollmentService;
     private final AssessmentService assessmentService;
+    private final ActiveRubricVersionPin activeRubricVersionPin;
     private final BillingService billingService;
     private final AudienceResolver resolver;
     private final ExamRegistrationRepository registrationRepository;
@@ -71,6 +74,7 @@ public class ExamPublishService {
             SessionLifecycleService sessionLifecycleService,
             EnrollmentService enrollmentService,
             AssessmentService assessmentService,
+            ActiveRubricVersionPin activeRubricVersionPin,
             BillingService billingService,
             AudienceResolver resolver,
             ExamRegistrationRepository registrationRepository,
@@ -82,6 +86,7 @@ public class ExamPublishService {
         this.sessionLifecycleService = sessionLifecycleService;
         this.enrollmentService = enrollmentService;
         this.assessmentService = assessmentService;
+        this.activeRubricVersionPin = activeRubricVersionPin;
         this.billingService = billingService;
         this.resolver = resolver;
         this.registrationRepository = registrationRepository;
@@ -124,10 +129,14 @@ public class ExamPublishService {
         if (!preflight.ready()) {
             throw new ExamPublishBlockedException(preflight);
         }
+        // The exam is marked with the rubric active now, whatever the template it was built from was pinned to.
+        UUID rubricVersion = activeRubricVersionPin.activeRubricVersionPublicId()
+                .orElseThrow(ExamRubricNotActiveException::new);
         SnapshotResponse exam = assessmentService.generateDeterministic(session.getName(),
                 session.getExamDefinitionPublicId(), secureRandom.nextLong(), caller, session.getSelectedSkills(),
                 SessionMapper.cefrTargetsOf(session), session.isAvoidRepeatedQuestions());
         session.setExamVersionPublicId(exam.publicId());
+        session.setRubricVersionPublicId(rubricVersion);
         session.setStatus(SessionStatus.READY);
         sessionRepository.save(session);
         access.recordExamAudit(caller, session, SessionConstants.EVENT_EXAM_GENERATED, session.getName());

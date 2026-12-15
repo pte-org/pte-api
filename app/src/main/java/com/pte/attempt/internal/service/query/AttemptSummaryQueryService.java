@@ -7,6 +7,7 @@ import com.pte.attempt.dto.response.AttemptScoreContextView;
 import com.pte.attempt.dto.response.AttemptSummaryView;
 import com.pte.attempt.internal.exception.AttemptNotFoundException;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;
+import com.pte.session.SessionService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +27,13 @@ public class AttemptSummaryQueryService {
 
     private final ExamAttemptRepository attemptRepository;
     private final ExamContentService contentService;
+    private final SessionService sessions;
 
-    public AttemptSummaryQueryService(ExamAttemptRepository attemptRepository, ExamContentService contentService) {
+    public AttemptSummaryQueryService(ExamAttemptRepository attemptRepository, ExamContentService contentService,
+            SessionService sessions) {
         this.attemptRepository = attemptRepository;
         this.contentService = contentService;
+        this.sessions = sessions;
     }
 
     /** Throws if the attempt doesn't exist or hasn't reached SUBMITTED — no tenant filter, the trusted caller checks that itself against the returned tenantId. */
@@ -81,7 +85,8 @@ public class AttemptSummaryQueryService {
                 .filter(item -> item.taskType() != null)
                 .collect(Collectors.toMap(ExamContentService.ExamItemOutline::taskType, item -> 1, Integer::sum));
         return new AttemptScoreContextView(attempt.getExamDefinitionPublicId(), attempt.getExamDefinitionVersion(),
-                testedSections, expectedItemsByTaskType);
+                testedSections, expectedItemsByTaskType,
+                sessions.rubricVersionOf(attempt.getSessionPublicId()).orElse(null));
     }
 
     private static AttemptSummaryView toView(ExamAttempt attempt) {

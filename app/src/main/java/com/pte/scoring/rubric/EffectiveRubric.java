@@ -14,9 +14,6 @@ import java.util.List;
 public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
 
     public EffectiveRubric {
-        if (!task.isObjective()) {
-            validateWeights(task, parameters);
-        }
         validateFormBands(task, parameters);
         validateGateKeys(task, parameters);
         validateLevelTexts(task, parameters);
@@ -77,10 +74,6 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
         return parameters.levelThresholds().getOrDefault(traitKey, List.of());
     }
 
-    public int weightOf(String traitKey) {
-        return parameters.traitWeights().get(traitKey);
-    }
-
     /** A gate is on unless the parameters switch it off explicitly. */
     public boolean isGateEnabled(String traitKey) {
         return isGateOn(task, parameters, traitKey);
@@ -133,36 +126,11 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
 
     private static void validateGateKeys(TaskRubric task, RubricParameters parameters) {
         if (!task.gateTraits().containsAll(parameters.gateEnabled().keySet())) {
-            throw invalidWeight();
+            throw new RubricScoreException(RubricConstants.RUBRIC_GATE_UNKNOWN);
         }
     }
 
     private static RubricScoreException invalidBands() {
         return new RubricScoreException(RubricConstants.RUBRIC_FORM_BANDS_INVALID);
-    }
-
-    private static void validateWeights(TaskRubric task, RubricParameters parameters) {
-        if (parameters.traitWeights().size() != task.traits().size()) {
-            throw invalidWeight();
-        }
-        int sum = 0;
-        for (TraitDefinition trait : task.traits()) {
-            Integer weight = parameters.traitWeights().get(trait.key());
-            if (weight == null || weight < RubricConstants.MIN_TRAIT_WEIGHT
-                    || weight > RubricConstants.MAX_TRAIT_WEIGHT) {
-                throw invalidWeight();
-            }
-            if (task.gateTraits().contains(trait.key()) && weight == 0) {
-                throw invalidWeight();
-            }
-            sum += weight;
-        }
-        if (sum == 0) {
-            throw invalidWeight();
-        }
-    }
-
-    private static RubricScoreException invalidWeight() {
-        return new RubricScoreException(RubricConstants.RUBRIC_WEIGHT_INVALID);
     }
 }

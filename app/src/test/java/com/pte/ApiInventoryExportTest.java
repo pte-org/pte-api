@@ -79,6 +79,10 @@ class ApiInventoryExportTest {
                         "POST /api/v1/question-generation/batches/{publicId}/pause",
                         "POST /api/v1/question-generation/batches/{publicId}/resume",
                         "POST /api/v1/question-generation/batches/{publicId}/drafts/delete",
+                        "POST /api/v1/question-generation/batches/{publicId}/jobs/{jobPublicId}/cancel",
+                        "PUT /api/v1/question-generation/batches/{publicId}/step-by-step",
+                        "POST /api/v1/question-generation/jobs/{publicId}/continue",
+                        "PUT /api/v1/question-generation/jobs/{publicId}/step-by-step",
                         "GET /api/v1/question-generation/voices",
                         "GET /api/v1/question-generation/voices/{voice}/sample");
         assertThat(endpoints).filteredOn(endpoint -> String.valueOf(endpoint.get("path"))

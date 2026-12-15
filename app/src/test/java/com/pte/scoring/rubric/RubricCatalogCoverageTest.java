@@ -237,13 +237,9 @@ class RubricCatalogCoverageTest {
     }
 
     @Test
-    void defaultParametersWeighFixedTraitsByTheirMaximumAndPerWordTraitsByOne() {
+    void defaultParametersSwitchEveryGateOnAndNameNoAzureTable() {
         expectedTraits().forEach((type, expected) -> {
             RubricParameters parameters = CATALOG.defaultParameters(type);
-            expected.forEach((key, max) -> assertThat(parameters.traitWeights().get(key)).as(type + "/" + key)
-                    .isEqualTo(max == null ? 1 : max));
-            assertThat(parameters.traitWeights().keySet()).as(type).containsExactlyInAnyOrderElementsOf(
-                    expected.keySet());
             task(type).gateTraits().forEach(gate -> assertThat(parameters.gateEnabled().get(gate))
                     .as(type + "/" + gate).isTrue());
             assertThat(parameters.azureMappingVersion()).as(type).isNull();
@@ -264,10 +260,9 @@ class RubricCatalogCoverageTest {
         assertThat(RubricConstants.RUBRIC_TRAIT_OUT_OF_RANGE).isEqualTo("RUBRIC_TRAIT_OUT_OF_RANGE");
         assertThat(RubricConstants.RUBRIC_TRAIT_UNKNOWN).isEqualTo("RUBRIC_TRAIT_UNKNOWN");
         assertThat(RubricConstants.RUBRIC_WORD_COUNT_INVALID).isEqualTo("RUBRIC_WORD_COUNT_INVALID");
-        assertThat(RubricConstants.RUBRIC_WEIGHT_INVALID).isEqualTo("RUBRIC_WEIGHT_INVALID");
         assertThat(RubricConstants.RUBRIC_TASK_TYPE_UNKNOWN).isEqualTo("RUBRIC_TASK_TYPE_UNKNOWN");
         assertThat(RubricConstants.RUBRIC_TASK_TYPE_NOT_TRAIT_SCORED).isEqualTo("RUBRIC_TASK_TYPE_NOT_TRAIT_SCORED");
         assertThat(RubricConstants.MAX_TRAIT_SCORE_ENTRIES).isEqualTo(16);
-        assertThat(RubricConstants.MAX_PARAMETERS_JSON_BYTES).isEqualTo(65536);
+        assertThat(RubricConstants.MAX_PARAMETERS_JSON_BYTES).isEqualTo(131072);
     }
 }

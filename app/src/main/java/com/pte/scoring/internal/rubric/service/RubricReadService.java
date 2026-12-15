@@ -45,8 +45,7 @@ public class RubricReadService {
     public List<TaskTypeRubricResponse> listTaskTypes(UUID versionPublicId) {
         ScoringRubricVersion version = versionOrActive(versionPublicId);
         return resolver.effectiveRubrics(version).values().stream()
-                .map(rubric -> RubricResponseMapper.toTaskTypeResponse(rubric, version,
-                        catalog.defaultParameters(rubric.task().taskType()).traitWeights())).toList();
+                .map(rubric -> RubricResponseMapper.toTaskTypeResponse(rubric, version)).toList();
     }
 
     /** An unknown task type is a 404 before any version is read. */
@@ -56,8 +55,7 @@ public class RubricReadService {
             throw new RubricVersionException(HttpStatus.NOT_FOUND, RubricConstants.RUBRIC_TASK_TYPE_UNKNOWN);
         }
         ScoringRubricVersion version = versionOrActive(versionPublicId);
-        return RubricResponseMapper.toTaskTypeResponse(resolver.effectiveFor(version, taskType), version,
-                catalog.defaultParameters(taskType).traitWeights());
+        return RubricResponseMapper.toTaskTypeResponse(resolver.effectiveFor(version, taskType), version);
     }
 
     @Transactional(readOnly = true)

@@ -22,6 +22,7 @@ import com.pte.session.dto.response.AttendanceRowView;
 import com.pte.session.dto.response.SessionGradingView;
 import com.pte.session.dto.response.SessionPublicationView;
 import com.pte.session.internal.service.SessionGradingService;
+import com.pte.session.internal.service.SessionRubricPinQuery;
 import com.pte.session.internal.service.attendance.SessionAttendanceOperations;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Service;
@@ -50,16 +51,18 @@ public class SessionService {
     private final ProctorMonitoringQueryService proctorMonitoring;
     private final SessionAttendanceOperations attendance;
     private final SessionGradingService grading;
+    private final SessionRubricPinQuery rubricPins;
 
     public SessionService(EntitlementService entitlementService, SessionLifecycleService sessionLifecycleService,
             SessionStaffAssignmentQueryService staffAssignments, ProctorMonitoringQueryService proctorMonitoring,
-            SessionAttendanceOperations attendance, SessionGradingService grading) {
+            SessionAttendanceOperations attendance, SessionGradingService grading, SessionRubricPinQuery rubricPins) {
         this.entitlementService = entitlementService;
         this.sessionLifecycleService = sessionLifecycleService;
         this.staffAssignments = staffAssignments;
         this.proctorMonitoring = proctorMonitoring;
         this.attendance = attendance;
         this.grading = grading;
+        this.rubricPins = rubricPins;
     }
 
     /** Throws if the student isn't enrolled, or the session isn't OPEN or is outside its opensAt/closesAt window — never returns a false/empty result for "not entitled". */
@@ -278,5 +281,10 @@ public class SessionService {
     public SessionPublicationView lockPublication(UUID sessionPublicId, UUID tenantId,
             UUID publicationPublicId, Instant lockedAt) {
         return grading.lockPublication(sessionPublicId, tenantId, publicationPublicId, lockedAt);
+    }
+
+    /** The rubric version the exam is marked with; empty for a session made before the pin, which falls back to its template. */
+    public Optional<UUID> rubricVersionOf(UUID sessionPublicId) {
+        return rubricPins.rubricVersionOf(sessionPublicId);
     }
 }

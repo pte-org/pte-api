@@ -15,8 +15,6 @@ import static com.pte.scoring.rubric.RubricTestSupport.metrics;
 import static com.pte.scoring.rubric.RubricTestSupport.scores;
 import static com.pte.scoring.rubric.RubricTestSupport.set;
 import static com.pte.scoring.rubric.RubricTestSupport.withGates;
-import static com.pte.scoring.rubric.RubricTestSupport.withWeights;
-import static com.pte.scoring.rubric.RubricTestSupport.withoutWeight;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Pearson Score Guide worked examples run through the one pure scoring function. */
@@ -196,14 +194,13 @@ class RubricScorerGoldenTest {
     }
 
     @Test
-    void readAloudContributionCarriesTheWordCountAsMaxAndWeight() {
+    void readAloudContributionCarriesTheWordCountAsMax() {
         ScoreTrace trace = RubricScorer.score(effective(RA), readAloudScores(30, 20, 5, 5));
 
         TraitContribution content = trace.contributions().stream()
                 .filter(c -> RubricTraits.CONTENT.equals(c.key())).findFirst().orElseThrow();
         assertThat(content.max()).isEqualTo(30);
         assertThat(content.achieved()).isEqualTo(20);
-        assertThat(content.effectiveWeight()).isEqualByComparingTo("30");
     }
 
     @Test
@@ -283,66 +280,15 @@ class RubricScorerGoldenTest {
     }
 
     @Test
-    void defaultWeights_equalSumOfAchievedOverSumOfMaximum() {
+    void theScoreIsSumOfAchievedOverSumOfMaximum() {
         ScoreTrace trace = RubricScorer.score(effective(DI), set(diScores(3, 2, 5)));
 
         assertThat(trace.rawPercent()).isEqualByComparingTo("62.5"); // 10 / 16
     }
 
     @Test
-    void customWeights_changeTheMix() {
-        EffectiveRubric equal = withWeights(DI, Map.of(RubricTraits.CONTENT, 1, RubricTraits.PRONUNCIATION, 1,
-                RubricTraits.ORAL_FLUENCY, 1));
-
-        ScoreTrace trace = RubricScorer.score(equal, set(diScores(3, 5, 0)));
-
-        assertThat(trace.rawPercent()).isEqualByComparingTo("50"); // (0.5 + 1 + 0) / 3
-        assertThat(trace.itemScore()).isEqualTo(50);
-    }
-
-    @Test
-    void zeroWeightOnANonGateTrait_dropsItFromTheScore() {
-        EffectiveRubric noPronunciation = withWeights(DI, Map.of(RubricTraits.PRONUNCIATION, 0));
-
-        ScoreTrace trace = RubricScorer.score(noPronunciation, set(diScores(3, 0, 5)));
-
-        assertThat(trace.rawPercent().setScale(2, RoundingMode.HALF_UP)).isEqualByComparingTo("72.73"); // 8 / 11
-        assertThat(trace.itemScore()).isEqualTo(73);
-    }
-
-    @Test
-    void weightBoundaries_0And10AreAccepted() {
-        assertThat(withWeights(DI, Map.of(RubricTraits.CONTENT, 10, RubricTraits.PRONUNCIATION, 0))).isNotNull();
-    }
-
-    @Test
-    void weightOutsideZeroToTen_isRejected() {
-        assertRubricError(() -> withWeights(DI, Map.of(RubricTraits.PRONUNCIATION, 11)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
-        assertRubricError(() -> withWeights(DI, Map.of(RubricTraits.PRONUNCIATION, -1)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
-    }
-
-    @Test
-    void enabledGateTraitWithWeightZero_isRejected() {
-        assertRubricError(() -> withWeights(DI, Map.of(RubricTraits.CONTENT, 0)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
-    }
-
-    @Test
-    void totalWeightZero_isRejected() {
-        assertRubricError(() -> withWeights("ANSWER_SHORT_QUESTION", Map.of(RubricTraits.VOCABULARY, 0)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
-    }
-
-    @Test
-    void missingWeightForATrait_isRejected() {
-        assertRubricError(() -> withoutWeight(DI, RubricTraits.ORAL_FLUENCY), RubricConstants.RUBRIC_WEIGHT_INVALID);
-    }
-
-    @Test
     void objectiveTaskType_isNotTraitScored() {
-        // Built inside the call: an objective rubric has no traits, so constructing it must not fail on weights.
+        // Built inside the call: an objective rubric has no traits, so constructing it must not fail.
         assertRubricError(() -> RubricScorer.score(effective("MC_READING_SINGLE"), set(Map.of())),
                 RubricConstants.RUBRIC_TASK_TYPE_NOT_TRAIT_SCORED);
     }

@@ -3,8 +3,9 @@ package com.pte.reporting.internal.formula;
 import com.pte.reporting.FormulaResult;
 import com.pte.reporting.FormulaTerm;
 import com.pte.reporting.ScoreRange;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormula;
+import com.pte.shared.formula.FormulaExpression;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
