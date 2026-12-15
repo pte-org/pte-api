@@ -14,7 +14,6 @@ import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.TraitScoreSet;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,7 +76,7 @@ class DefaultsDoNotChangeEffectiveRubricTest {
                 org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class));
     }
 
-    /** Same structure and descriptions as the real catalog; every default weight halved-plus-one, Form bands moved. */
+    /** Same structure and descriptions as the real catalog; Form bands moved, another Azure table. */
     private record ChangedDefaultsCatalog(RubricCatalog delegate) implements RubricCatalog {
 
         @Override
@@ -98,10 +97,8 @@ class DefaultsDoNotChangeEffectiveRubricTest {
         @Override
         public RubricParameters defaultParameters(String taskType) {
             RubricParameters real = delegate.defaultParameters(taskType);
-            Map<String, Integer> weights = new HashMap<>();
-            real.traitWeights().forEach((key, weight) -> weights.put(key, weight / 2 + 1));
             List<FormBand> bands = real.formBands() == null ? null : List.of(new FormBand(1, 1000, 2));
-            return new RubricParameters(weights, bands, real.gateEnabled(), "2");
+            return new RubricParameters(bands, real.gateEnabled(), "2");
         }
     }
 }

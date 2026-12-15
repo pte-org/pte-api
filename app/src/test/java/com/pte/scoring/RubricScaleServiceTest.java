@@ -46,7 +46,7 @@ class RubricScaleServiceTest {
     void editedFormBandsChangeTheFormMaximum() {
         RubricParameters defaults = CATALOG.defaultParameters(WE);
         EffectiveRubric edited = new EffectiveRubric(CATALOG.find(WE).orElseThrow(), new RubricParameters(
-                defaults.traitWeights(), List.of(new FormBand(120, 380, 1)), defaults.gateEnabled(), null));
+                List.of(new FormBand(120, 380, 1)), defaults.gateEnabled(), null));
         when(resolver.resolve(VERSION, WE)).thenReturn(edited);
 
         assertThat(service.traitMaxima(VERSION, WE).orElseThrow()).containsEntry("FORM", 1);

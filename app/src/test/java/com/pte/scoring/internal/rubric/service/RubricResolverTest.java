@@ -53,16 +53,14 @@ class RubricResolverTest {
     private final RubricResolver resolver = new RubricResolver(versions, catalog, CODEC, examDefinitions);
 
     @Test
-    void weightsGatesAndBandsComeFromTheStoredRowNotFromCodeDefaults() {
+    void scalesGatesAndBandsComeFromTheStoredRowNotFromCodeDefaults() {
         String edited = editTask(DI, task -> {
-            child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 3);
             child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false);
         });
         ScoringRubricVersion stored = stored(RubricVersionStatus.ACTIVE, edited);
 
         EffectiveRubric rubric = resolver.resolve(stored.getPublicId(), DI);
 
-        assertThat(rubric.weightOf(RubricTraits.CONTENT)).isEqualTo(3);
         assertThat(rubric.isGateEnabled(RubricTraits.CONTENT)).isFalse();
         assertThat(rubric.parameters().azureMappingVersion()).isEqualTo("1");
         verify(catalog, never()).defaultParameters(anyString());
@@ -86,10 +84,10 @@ class RubricResolverTest {
     @Test
     void resolveActiveUsesTheActiveVersion() {
         ScoringRubricVersion active = version(RubricVersionStatus.ACTIVE,
-                editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 2)));
+                editTask(DI, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
         when(versions.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
 
-        assertThat(resolver.resolveActiveVersion(DI).rubric().weightOf(RubricTraits.CONTENT)).isEqualTo(2);
+        assertThat(resolver.resolveActiveVersion(DI).rubric().isGateEnabled(RubricTraits.CONTENT)).isFalse();
     }
 
     @Test
@@ -182,14 +180,14 @@ class RubricResolverTest {
     @Test
     void anExamDefinitionsPinnedVersionIsResolvedEvenWhenAnotherVersionIsActive() {
         ScoringRubricVersion pinned = stored(RubricVersionStatus.RETIRED,
-                editTask(WE, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.SPELLING, 1)));
+                editTask(WE, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
         UUID definition = UUID.randomUUID();
         when(examDefinitions.getByPublicId(definition)).thenReturn(definitionPinnedTo(pinned.getPublicId()));
 
         ResolvedRubric resolved = resolver.resolveForExamDefinition(definition, WE);
 
         assertThat(resolved.versionPublicId()).isEqualTo(pinned.getPublicId());
-        assertThat(resolved.rubric().weightOf(RubricTraits.SPELLING)).isEqualTo(1);
+        assertThat(resolved.rubric().isGateEnabled(RubricTraits.CONTENT)).isFalse();
         verify(versions, never()).findByStatus(any());
     }
 

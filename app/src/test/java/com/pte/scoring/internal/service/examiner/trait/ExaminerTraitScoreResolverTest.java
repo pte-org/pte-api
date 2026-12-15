@@ -50,6 +50,16 @@ class ExaminerTraitScoreResolverTest {
                 .hasMessage("EXAMINER_TRAIT_SCORE_MISMATCH");
     }
 
+    @Test void theExaminersTraitsAreScoredWithThePinnedFormula() {
+        var f = fixture("DESCRIBE_IMAGE");
+        var formula = List.of(com.pte.shared.formula.FormulaBlock.number("42"));
+        var rubric = new EffectiveRubric(f.rubric().task(), f.rubric().parameters()
+                .withItemFormula(formula, com.pte.shared.formula.ScoreRounding.HALF_UP));
+        when(reader.read(f.answer())).thenReturn(new ResolvedRubric(version, rubric));
+        var result = service.resolve(f.answer(), f.request(), null);
+        assertThat(result.itemScore()).isEqualTo(42);
+        assertThat(result.scoreTrace().formula()).isEqualTo(formula);
+    }
     @Test void nullAzureUsesOnlyMatchingPublishableAiAndRejectsOverrides() {
         var f = fixture("DESCRIBE_IMAGE");
         assertThat(service.resolve(f.answer(), f.request(), null).traits()).containsEntry("PRONUNCIATION", 3);

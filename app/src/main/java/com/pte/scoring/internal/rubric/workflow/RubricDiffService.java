@@ -4,13 +4,16 @@ import com.pte.scoring.domain.ScoringRubricVersion;
 import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
+import com.pte.scoring.internal.rubric.formula.ItemFormulaJson;
 import com.pte.scoring.internal.rubric.repository.ScoringRubricVersionRepository;
 import com.pte.scoring.internal.rubric.workflow.dto.RubricDiffResponse;
+import com.pte.shared.formula.FormulaBlock;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -47,9 +50,22 @@ public class RubricDiffService {
 
     private static Map<String, String> parameters(ScoringRubricVersion version) {
         Map<String, String> leaves = new TreeMap<>();
-        flatten("", JSON.readTree(version.getParameters()), leaves);
+        JsonNode root = JSON.readTree(version.getParameters());
+        root.path(RubricConstants.PARAM_TASK_TYPES).forEach(RubricDiffService::formulaAsOneValue);
+        flatten("", root, leaves);
+        // Older versions still carry weights that nothing reads; comparing them would list every one as removed.
+        leaves.keySet().removeIf(path -> path.contains("." + RubricConstants.PARAM_TRAIT_WEIGHTS));
         leaves.put("catalogVersion", String.valueOf(version.getCatalogVersion()));
         return leaves;
+    }
+
+    /** A formula is one decision: compared block by block it would read as a list of unrelated changes. */
+    private static void formulaAsOneValue(JsonNode task) {
+        JsonNode blocks = task.get(RubricConstants.PARAM_ITEM_FORMULA);
+        if (blocks != null) {
+            ((ObjectNode) task).put(RubricConstants.PARAM_ITEM_FORMULA,
+                    FormulaBlock.text(ItemFormulaJson.decode(blocks)));
+        }
     }
 
     private static void flatten(String path, JsonNode node, Map<String, String> leaves) {

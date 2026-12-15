@@ -9,4 +9,9 @@ public class RubricVersionException extends DomainException {
     public RubricVersionException(HttpStatus status, String code) {
         super(status, code);
     }
+
+    /** For a refusal whose response says what was refused. */
+    public RubricVersionException(HttpStatus status, String code, Object data) {
+        super(status, code, data);
+    }
 }

@@ -1,19 +1,28 @@
 package com.pte.scoring.rubric;
 
 import com.pte.scoring.internal.constant.RubricConstants;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.FormulaExpression;
+import com.pte.shared.formula.FormulaParser;
+import com.pte.shared.formula.Fraction;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The only function that turns trait scores into an item score. Order: validate every trait (present, known,
  * integer within its scale; never clamped), apply the gates (Score Guide p.8: Content or Form 0 means no points for
- * the response), then {@code Σ(weight × achieved / max) / Σ weight × 100}, rounded half-up. With the default
- * weights (each trait weighs its maximum) this equals Σ achieved / Σ maximum.
+ * the response), then the task type's formula, or {@code Σ achieved / Σ maximum × 100} when it has none, rounded the
+ * way the version says (half-up unless chosen).
+ *
+ * <p>A formula is checked before a version is stored, but not every combination can be tried. So scoring never fails
+ * because of one: a division by zero falls back to the default formula, and a result outside 0-100 is held at the end
+ * it passed.
  */
 public final class RubricScorer {
 
@@ -37,11 +46,30 @@ public final class RubricScorer {
                 gate = trait.key();
             }
         }
+        ScoreRounding rounding = rubric.parameters().itemRounding();
         if (gate != null) {
-            return new ScoreTrace(0, BigDecimal.ZERO, gate, contributions);
+            return new ScoreTrace(0, BigDecimal.ZERO, gate, contributions, null, rounding);
         }
-        Fraction fraction = weightedFraction(contributions);
-        return new ScoreTrace(fraction.roundedHalfUp(), fraction.toPercent(), null, contributions);
+        List<FormulaBlock> formula = rubric.parameters().itemFormula();
+        Optional<Fraction> own = ownValue(task, formula, contributions);
+        Fraction value = own.orElseGet(() -> ItemFormula.defaultValue(contributions));
+        return new ScoreTrace(itemScore(value, rounding), value.toDecimal(MATH), null, contributions,
+                own.isPresent() ? formula : null, rounding);
+    }
+
+    /** Empty when the task type has no formula, or this one gives no value for these points. */
+    private static Optional<Fraction> ownValue(TaskRubric task, List<FormulaBlock> formula,
+                                               List<TraitContribution> contributions) {
+        if (formula == null) {
+            return Optional.empty();
+        }
+        FormulaExpression expression = new FormulaParser(ItemFormula.vocabulary(task)).parse(formula);
+        return expression == null ? Optional.empty() : ItemFormula.value(expression, contributions);
+    }
+
+    private static int itemScore(Fraction value, ScoreRounding rounding) {
+        return value.round(rounding).max(BigInteger.ZERO)
+                .min(BigInteger.valueOf(RubricConstants.MAX_ITEM_SCORE)).intValueExact();
     }
 
     private static void rejectUnknownTraits(TaskRubric task, TraitScoreSet scores) {
@@ -62,41 +90,6 @@ public final class RubricScorer {
         if (achieved < 0 || achieved > max) {
             throw new RubricScoreException(RubricConstants.RUBRIC_TRAIT_OUT_OF_RANGE);
         }
-        BigDecimal weight = BigDecimal.valueOf(rubric.weightOf(trait.key()));
-        BigDecimal effectiveWeight = trait.scale().isPerWord() ? weight.multiply(BigDecimal.valueOf(max)) : weight;
-        BigDecimal weightedContribution = effectiveWeight.multiply(BigDecimal.valueOf(achieved))
-                .divide(BigDecimal.valueOf(max), MATH);
-        return new TraitContribution(trait.key(), achieved, max, effectiveWeight, weightedContribution);
-    }
-
-    /**
-     * Exact rational arithmetic: Σ(weight × achieved / max) is accumulated as one fraction of BigIntegers so that an
-     * item score landing exactly on x.5 is never pushed below it by an earlier rounded division.
-     */
-    private static Fraction weightedFraction(List<TraitContribution> contributions) {
-        BigInteger numerator = BigInteger.ZERO;
-        BigInteger denominator = BigInteger.ONE;
-        BigInteger totalWeight = BigInteger.ZERO;
-        for (TraitContribution contribution : contributions) {
-            BigInteger weight = contribution.effectiveWeight().toBigIntegerExact();
-            BigInteger max = BigInteger.valueOf(contribution.max());
-            numerator = numerator.multiply(max)
-                    .add(weight.multiply(BigInteger.valueOf(contribution.achieved())).multiply(denominator));
-            denominator = denominator.multiply(max);
-            totalWeight = totalWeight.add(weight);
-        }
-        return new Fraction(numerator.multiply(BigInteger.valueOf(100)), denominator.multiply(totalWeight));
-    }
-
-    private record Fraction(BigInteger numerator, BigInteger denominator) {
-
-        BigDecimal toPercent() {
-            return new BigDecimal(numerator).divide(new BigDecimal(denominator), MATH);
-        }
-
-        int roundedHalfUp() {
-            return new BigDecimal(numerator).divide(new BigDecimal(denominator), 0, RoundingMode.HALF_UP)
-                    .intValueExact();
-        }
+        return new TraitContribution(trait.key(), achieved, max);
     }
 }

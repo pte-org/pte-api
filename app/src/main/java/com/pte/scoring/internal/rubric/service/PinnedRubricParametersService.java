@@ -65,17 +65,15 @@ public class PinnedRubricParametersService {
 
     private static TaskTypeParametersView toTaskView(EffectiveRubric rubric) {
         TaskRubric task = rubric.task();
-        Map<String, Integer> weights = new LinkedHashMap<>();
         Map<String, Boolean> gates = new LinkedHashMap<>();
         for (TraitDefinition trait : task.traits()) {
-            weights.put(trait.key(), rubric.weightOf(trait.key()));
             if (task.gateTraits().contains(trait.key())) {
                 gates.put(trait.key(), rubric.isGateEnabled(trait.key()));
             }
         }
         FormRule formRule = rubric.effectiveFormRule();
         AzureMappingResponse azure = RubricResponseMapper.toAzureMapping(rubric);
-        return new TaskTypeParametersView(task.taskType(), weights, formRule == null ? null : formRule.bands(),
+        return new TaskTypeParametersView(task.taskType(), formRule == null ? null : formRule.bands(),
                 gates, azure == null ? null : azure.version(), azure == null ? null : azure.calibrated(),
                 azure == null ? null : azure.label());
     }

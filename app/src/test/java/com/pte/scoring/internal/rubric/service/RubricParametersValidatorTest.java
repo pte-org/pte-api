@@ -86,54 +86,28 @@ class RubricParametersValidatorTest {
 
     @Test
     void anUnknownTraitIsRejectedAndAMissingOneIsAStructureMismatch() {
-        rejects(editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.FORM, 1)),
-                RubricConstants.RUBRIC_TRAIT_UNKNOWN);
-        rejects(editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS)
+        rejects(scale(DI, RubricTraits.FORM, 1), RubricConstants.RUBRIC_TRAIT_UNKNOWN);
+        rejects(editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_SCALES)
                 .remove(RubricTraits.ORAL_FLUENCY)), RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 11, 100})
-    void weightsOutside0To10AreRejected(int weight) {
-        rejects(weight(DI, RubricTraits.PRONUNCIATION, weight), RubricConstants.RUBRIC_WEIGHT_INVALID);
-    }
-
+    /** Versions saved before trait weights were removed still carry them; whatever they say is ignored. */
     @Test
-    void weightsAtTheBoundsAreAccepted() {
-        validator.validate(weight(DI, RubricTraits.PRONUNCIATION, 0), CATALOG_VERSION);
-        validator.validate(weight(DI, RubricTraits.PRONUNCIATION, 10), CATALOG_VERSION);
-    }
+    void weightsStoredByOlderVersionsAreIgnored() {
+        String older = editTask(DI, task -> task.putObject(RubricConstants.PARAM_TRAIT_WEIGHTS)
+                .put(RubricTraits.CONTENT, 0).put("GONE", 99));
 
-    @Test
-    void aNonIntegerWeightIsMalformed() {
-        rejects(editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS)
-                .put(RubricTraits.CONTENT, 2.5)), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
-    }
+        StoredRubricParameters decoded = validator.validate(older, CATALOG_VERSION);
 
-    @Test
-    void aCatalogGateMustKeepPositiveWeightEvenWhenDisabled() {
-        rejects(weight(DI, RubricTraits.CONTENT, 0), RubricConstants.RUBRIC_GATE_WEIGHT_ZERO);
-
-        rejects(editTask(DI, task -> {
-            child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 0);
-            child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false);
-        }), RubricConstants.RUBRIC_GATE_WEIGHT_ZERO);
+        assertThat(CODEC.encode(decoded)).isEqualTo(defaultsJson());
     }
 
     @Test
     void oversizedTraitMapsAreRejectedBeforeTheyAreStored() {
         rejects(editTask(DI, task -> {
-            ObjectNode weights = child(task, RubricConstants.PARAM_TRAIT_WEIGHTS);
-            for (int i = 0; i <= RubricConstants.MAX_TRAIT_SCORE_ENTRIES; i++) weights.put("EXTRA_" + i, 1);
+            ObjectNode scales = child(task, RubricConstants.PARAM_TRAIT_SCALES);
+            for (int i = 0; i <= RubricConstants.MAX_TRAIT_SCORE_ENTRIES; i++) scales.put("EXTRA_" + i, 1);
         }), RubricConstants.RUBRIC_TRAIT_COUNT_INVALID);
-    }
-
-    @Test
-    void weightsSummingTo0AreRejected() {
-        rejects(editTask("REPEAT_SENTENCE", task -> {
-            ObjectNode weights = child(task, RubricConstants.PARAM_TRAIT_WEIGHTS);
-            weights.put(RubricTraits.CONTENT, 0).put(RubricTraits.PRONUNCIATION, 0).put(RubricTraits.ORAL_FLUENCY, 0);
-        }), RubricConstants.RUBRIC_WEIGHT_SUM_ZERO);
     }
 
     @Test
@@ -229,8 +203,7 @@ class RubricParametersValidatorTest {
 
     @Test
     void anotherCatalogVersionIsRejectedWhenTheStructureDiffers() {
-        String differentStructure = editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS)
-                .put(RubricTraits.GRAMMAR, 1));
+        String differentStructure = scale(DI, RubricTraits.GRAMMAR, 1);
 
         RubricVersionFixtures.assertRubricVersionError(
                 () -> validator.validate(differentStructure, CATALOG_VERSION + 1), HttpStatus.BAD_REQUEST,
@@ -241,10 +214,6 @@ class RubricParametersValidatorTest {
     void aCatalogVersionBelow1IsRejected() {
         RubricVersionFixtures.assertRubricVersionError(() -> validator.validate(defaultsJson(), 0),
                 HttpStatus.BAD_REQUEST, RubricConstants.RUBRIC_CATALOG_VERSION_INVALID);
-    }
-
-    private static String weight(String taskType, String trait, int weight) {
-        return editTask(taskType, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(trait, weight));
     }
 
     private static String scale(String taskType, String trait, int max) {

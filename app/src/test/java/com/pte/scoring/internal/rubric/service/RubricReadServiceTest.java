@@ -63,7 +63,6 @@ class RubricReadServiceTest {
         TraitDetailsResponse content = describeImage.traits().get(0);
         assertThat(content.key()).isEqualTo(RubricTraits.CONTENT);
         assertThat(content.maxScore()).isEqualTo(6);
-        assertThat(content.weight()).isEqualTo(6);
         assertThat(content.levels()).hasSize(7).allSatisfy(level -> assertThat(level.text()).isNotBlank());
         assertThat(describeImage.gates()).singleElement()
                 .satisfies(gate -> assertThat(gate.enabled()).isTrue());
@@ -117,16 +116,6 @@ class RubricReadServiceTest {
         assertThat(single.traits()).isEmpty();
         assertThat(single.objectiveRule().code()).isEqualTo(RubricConstants.OBJECTIVE_CORRECT_INCORRECT);
         assertThat(single.azureMapping()).isNull();
-    }
-
-    @Test
-    void weightsShownAreTheStoredOnesNotTheCodeDefaults() {
-        active(editTask("DESCRIBE_IMAGE",
-                task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 2)));
-
-        TaskTypeRubricResponse describeImage = service.getTaskType("DESCRIBE_IMAGE", null);
-
-        assertThat(describeImage.traits().get(0).weight()).isEqualTo(2);
     }
 
     /** Level-text feature: an untouched version shows the Pearson levels and default thresholds as its own. */

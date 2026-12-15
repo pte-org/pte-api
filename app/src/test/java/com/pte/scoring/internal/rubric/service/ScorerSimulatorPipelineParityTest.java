@@ -40,7 +40,6 @@ class ScorerSimulatorPipelineParityTest {
             var version = version(RubricVersionStatus.DRAFT, editTask(task, node -> {
                 child(node, "gateEnabled").put("CONTENT", gates);
                 if (child(node, "gateEnabled").has("FORM")) child(node, "gateEnabled").put("FORM", gates);
-                child(node, "traitWeights").put("CONTENT", 2);
             }));
             when(versions.findByPublicId(version.getPublicId())).thenReturn(Optional.of(version));
             EffectiveRubric rubric = resolver.effectiveFor(version, task);
