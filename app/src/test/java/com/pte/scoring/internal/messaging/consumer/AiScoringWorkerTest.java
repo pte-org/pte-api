@@ -27,9 +27,9 @@ import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.shared.exception.DomainException;
@@ -467,7 +467,7 @@ class AiScoringWorkerTest {
     @Test
     void worker_modelThatKeepsBreakingTheSchema_isAskedThreeTimesThenTheAnswerIsScoringFailed() {
         StructuredModelClient gemini = mock(StructuredModelClient.class);
-        when(gemini.generate(any())).thenReturn(new GeminiResponse(JsonMapper.builder().build().readTree(
+        when(gemini.generate(any())).thenReturn(new ModelResponse(JsonMapper.builder().build().readTree(
                 "{\"CONTENT\": 7, \"DEVELOPMENT_STRUCTURE_COHERENCE\": 3.5, \"GRAMMAR\": 2, "
                         + "\"GENERAL_LINGUISTIC_RANGE\": 4, \"VOCABULARY_RANGE\": 1, \"feedback\": \"\", "
                         + "\"errors\": []}"), "gemini-test"));

@@ -40,6 +40,8 @@ class GenerationQuotaGuardTest {
         when(limits.maxItemsPerUserPerDay()).thenReturn(user);
         when(limits.maxItemsPerDayGlobal()).thenReturn(global);
         when(limits.effectiveMaxItemsPerBatch()).thenReturn(batchCap);
+        when(limits.maxCallsPerItem()).thenReturn(15);
+        when(limits.maxRoundsPerItem()).thenReturn(3);
     }
 
     private void used(long byUser, long global) {
@@ -53,7 +55,7 @@ class GenerationQuotaGuardTest {
         used(400, 9000);
 
         assertThatCode(() -> guard.requireWithin(staff, 70)).doesNotThrowAnyException();
-        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, 500, false, false, 9000));
+        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, 500, false, false, 9000, 15, 3));
     }
 
     @Test

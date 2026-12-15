@@ -8,8 +8,8 @@ import com.pte.scoring.internal.rubric.repository.ScoringRubricVersionRepository
 import com.pte.scoring.internal.vendor.*;
 import com.pte.scoring.internal.vendor.audio.AudioChunk;
 import com.pte.scoring.internal.vendor.azure.*;
-import com.pte.scoring.internal.vendor.gemini.*;
-import com.pte.scoring.internal.vendor.gemini.scorer.*;
+import com.pte.scoring.internal.vendor.llm.*;
+import com.pte.scoring.internal.vendor.llm.scorer.*;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.TraitSource;
@@ -23,7 +23,7 @@ import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/** Actual production scorers with deterministic Gemini/Azure responses, compared with the sandbox API service. */
+/** Actual production scorers with deterministic LLM/Azure responses, compared with the sandbox API service. */
 class ScorerSimulatorPipelineParityTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class));
@@ -49,7 +49,7 @@ class ScorerSimulatorPipelineParityTest {
                     rubric.task().traits().stream().filter(trait -> trait.source() == TraitSource.AI_LLM)
                             .forEach(trait -> model.put(trait.key(), trait.key().equals("CONTENT") ? content : 1));
                     model.put("feedback", "Synthetic deterministic response.");
-                    when(gemini.generate(any())).thenReturn(new GeminiResponse(model, "test-model"));
+                    when(gemini.generate(any())).thenReturn(new ModelResponse(model, "test-model"));
                     String answer = "Synthetic " + "word ".repeat(words - 2) + "response.";
                     UUID tenant = UUID.randomUUID();
                     byte[] bytes = {1};

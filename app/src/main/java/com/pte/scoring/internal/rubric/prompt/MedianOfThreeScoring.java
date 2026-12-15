@@ -20,7 +20,7 @@ import java.util.Set;
  * A failed or missing run is never replaced by the median of the other two (that would be an average), so the
  * caller must treat the answer as failed, exactly as when a single call breaks the schema.
  *
- * <p>Not wired into a scorer yet: phase 4 could not measure stability (no Gemini key), and the switch belongs to
+ * <p>Not wired into a scorer yet: phase 4 could not measure stability (no the model key), and the switch belongs to
  * the result of that measurement.
  */
 public final class MedianOfThreeScoring {

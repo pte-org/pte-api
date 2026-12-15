@@ -3,9 +3,9 @@ package com.pte.scoring.internal.vendor;
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
-import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.ModelRequest;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
 import com.pte.scoring.rubric.TaskRubric;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -22,14 +22,14 @@ import static com.pte.scoring.internal.vendor.SpikeSupport.gatewayModelClient;
 import static com.pte.scoring.internal.vendor.SpikeSupport.JSON;
 
 /**
- * Phase 3 schema smoke (plan quang-scoring-rubric-transparency, MEDIUM-5): does real Gemini accept each of three
+ * Phase 3 schema smoke (plan quang-scoring-rubric-transparency, MEDIUM-5): does real the model accept each of three
  * {@code responseSchema} variants for one trait on a 0-6 scale (Write Essay Content), and does it answer with the
- * right type inside the range? Ten calls per variant on one synthetic essay. It spends Gemini quota, so it runs only
+ * right type inside the range? Ten calls per variant on one synthetic essay. It spends the model quota, so it runs only
  * with {@code SCORING_AI_SPIKE=true} and the {@code AI_GATEWAY_*} variables; run one method at a time. Prints counts
  * only, never the essay.
  *
  * <p>Not executed when the phase was implemented (no key on that machine): the production schema uses variant (b),
- * chosen from the Gemini REST responseSchema documentation ({@code enum} is documented for STRING only; INTEGER
+ * chosen from the model REST responseSchema documentation ({@code enum} is documented for STRING only; INTEGER
  * supports {@code minimum}/{@code maximum}). Java validation of every trait stays mandatory whatever this shows.
  */
 @EnabledIfEnvironmentVariable(named = "SCORING_AI_SPIKE", matches = "true")
@@ -80,7 +80,7 @@ class RubricSchemaSmokeSpikeTest {
         schema.put("type", "OBJECT");
         schema.put("properties", Map.of(FIELD, property));
         schema.put("required", List.of(FIELD));
-        GeminiRequest request = new GeminiRequest(system,
+        ModelRequest request = new ModelRequest(system,
                 "Essay prompt:\n\"\"\"\nShould cities ban cars?\n\"\"\"\nCandidate's essay:\n\"\"\"\n" + ESSAY
                         + "\n\"\"\"\n", schema, List.of());
         int accepted = 0;
@@ -90,7 +90,7 @@ class RubricSchemaSmokeSpikeTest {
         List<String> values = new ArrayList<>();
         for (int run = 0; run < RUNS; run++) {
             try {
-                GeminiResponse response = gemini.generate(request);
+                ModelResponse response = gemini.generate(request);
                 accepted++;
                 JsonNode value = response.content().get(FIELD);
                 values.add(String.valueOf(value));

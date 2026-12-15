@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -155,6 +156,24 @@ public class QuestionGenerationBatchService {
             batches.close(batchId, BatchStatus.CANCELLED, closingCode, now);
         }
         return true;
+    }
+
+    /**
+     * What a cancel leaves once the questions the screen had not shown yet are deleted ({@code discarded}): their
+     * items count as cancelled, a finished child holding one reads as cancelled, and a batch the server had already
+     * closed closes as cancelled, because the person still saw it running.
+     */
+    @Transactional
+    public void closeAsSeen(long batchId, Collection<UUID> discarded) {
+        Instant now = clock.instant();
+        batches.findByIdForUpdate(batchId);
+        if (!discarded.isEmpty()) {
+            items.cancelSavedByQuestions(batchId, discarded, now);
+            jobs.cancelFinishedWithCancelledItems(batchId);
+            jobs.findByBatchIdOrderByBatchSeqAsc(batchId).forEach(child -> jobs.refreshCounters(child.getId()));
+        }
+        batches.cancelClosed(batchId, now);
+        batches.refreshCounters(batchId, now);
     }
 
     /** One open saving unit per writer: an open batch, or an open job that saves to the bank (previews are exempt). */

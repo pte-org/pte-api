@@ -74,7 +74,7 @@ class ChatAiModelTypesTest {
     }
 
     @Test
-    void turnFactoriesSetTheGeminiRoles() {
+    void turnFactoriesSetTheModelRoles() {
         assertThat(ChatTurn.user("hi")).isEqualTo(new ChatTurn("user", "hi"));
         assertThat(ChatTurn.model("hello")).isEqualTo(new ChatTurn("model", "hello"));
     }

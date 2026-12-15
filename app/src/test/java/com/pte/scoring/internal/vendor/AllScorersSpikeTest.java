@@ -12,16 +12,16 @@ import com.pte.scoring.internal.vendor.azure.AzureSpeechAssessor;
 import com.pte.scoring.internal.vendor.azure.ReadAloudScorer;
 import com.pte.scoring.internal.vendor.azure.RepeatSentenceScorer;
 import com.pte.scoring.internal.vendor.azure.ShortQuestionScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.DescribeImageScorer;
-import com.pte.scoring.internal.vendor.gemini.GeminiImage;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.PromptImageLoader;
-import com.pte.scoring.internal.vendor.gemini.scorer.RespondToSituationScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.RetellLectureScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeGroupDiscussionScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeSpokenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeWrittenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.DescribeImageScorer;
+import com.pte.scoring.internal.vendor.llm.ModelImage;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.PromptImageLoader;
+import com.pte.scoring.internal.vendor.llm.scorer.RespondToSituationScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.RetellLectureScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeGroupDiscussionScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeSpokenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeWrittenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
@@ -51,7 +51,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase 6 spike: every real scorer against the real Azure Speech and Gemini
+ * Phase 6 spike: every real scorer against the real Azure Speech and LLM
  * APIs, fed the POC samples. It spends Azure credit, so it runs only when
  * {@code SCORING_AI_SPIKE=true}; run one method at a time. The answer
  * "payload" of a speaking request is the WAV file name under
@@ -125,7 +125,7 @@ class AllScorersSpikeTest {
     @Test
     void describeImage() {
         PromptImageLoader images = mock(PromptImageLoader.class);
-        when(images.load(any(), any())).thenReturn(new GeminiImage("image/jpeg",
+        when(images.load(any(), any())).thenReturn(new ModelImage("image/jpeg",
                 read(samples.resolve("advanced/describe_image.jpg"))));
         DescribeImageScorer scorer = new DescribeImageScorer(loader, assessor, gemini, JSON, images);
         for (String level : List.of("good", "mediocre", "bad")) {

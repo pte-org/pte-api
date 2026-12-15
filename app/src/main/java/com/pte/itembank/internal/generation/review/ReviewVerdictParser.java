@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.HashMap;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -15,6 +18,8 @@ import java.util.Map;
  * - If verdict is PASS but any check has ok=false, coerce to FAIL.
  * - If estimated CEFR differs 2+ bands from target, FAIL.
  * - If any required check is missing, FAIL.
+ * The checks are the criteria of the reviewer prompt in use and the requirements of the task prompt: a criterion an
+ * editor adds fails the question when the reviewer marks it not ok, and one an editor removed no longer counts.
  */
 @Component
 public class ReviewVerdictParser {
@@ -25,16 +30,29 @@ public class ReviewVerdictParser {
         this.objectMapper = new ObjectMapper();
     }
 
+    /** Reads a reply to the shipped checklist: the six built-in checks are required and every other one counts. */
     public ReviewVerdict parse(String jsonResponse, CefrLevel targetCefr) {
+        return parse(jsonResponse, targetCefr, null);
+    }
+
+    /**
+     * Reads a reply to the criteria in use: each of {@code expected} is required, and a check the reviewer adds that is
+     * not among them (a criterion an editor removed) is ignored. With {@code expected} null, the built-in checks are
+     * required and every check in the reply counts.
+     */
+    public ReviewVerdict parse(String jsonResponse, CefrLevel targetCefr, Collection<String> expected) {
         try {
             JsonNode root = objectMapper.readTree(jsonResponse);
 
             String verdict = root.path("verdict").asText("FAIL").toUpperCase();
-            Map<String, ReviewVerdict.CheckResult> checks = parseChecks(root.path("checks"));
+            Collection<String> required = expected != null ? expected
+                    : ReviewPromptContent.CHECKS.stream().map(ReviewPromptContent.Check::key).toList();
+            Map<String, ReviewVerdict.CheckResult> checks = parseChecks(root.path("checks"), required, expected == null);
             String fixSuggestion = root.path("fixSuggestion").asText("");
 
             // Fail-closed: if any check is missing or ok=false, make it FAIL
-            if (checks.size() < 6 || checks.values().stream().anyMatch(check -> !check.ok())) {
+            boolean missingRequired = required.stream().anyMatch(key -> !root.path("checks").has(key));
+            if (missingRequired || checks.values().stream().anyMatch(check -> !check.ok())) {
                 verdict = "FAIL";
             } else if (root.has("verdict")) {
                 // Every check passed: a FAIL then only asks for a harder item, which stays a note in fixSuggestion.
@@ -55,15 +73,21 @@ public class ReviewVerdictParser {
         }
     }
 
-    private Map<String, ReviewVerdict.CheckResult> parseChecks(JsonNode checksNode) {
-        Map<String, ReviewVerdict.CheckResult> checks = new HashMap<>();
-
-        for (String checkName : new String[]{"taskFidelity", "cefrFit", "answerKey", "scorability", "clarity", "safety"}) {
+    private Map<String, ReviewVerdict.CheckResult> parseChecks(JsonNode checksNode, Collection<String> required,
+                                                               boolean countOthers) {
+        Map<String, ReviewVerdict.CheckResult> checks = new LinkedHashMap<>();
+        Set<String> names = new LinkedHashSet<>(required);
+        if (countOthers) {
+            checksNode.propertyNames().forEach(names::add);
+        }
+        for (String checkName : names) {
             JsonNode checkNode = checksNode.path(checkName);
-            boolean ok = checkNode.path("ok").asBoolean(false);
+            // A line the reviewer cannot judge is reported as not applicable and does not decide the verdict.
+            boolean applicable = checkNode.path("applicable").asBoolean(true);
+            boolean ok = !applicable || checkNode.path("ok").asBoolean(false);
             String note = checkNode.path("note").asText("");
             String estimated = checkNode.path("estimated").asText(null);
-            checks.put(checkName, new ReviewVerdict.CheckResult(ok, note, estimated));
+            checks.put(checkName, new ReviewVerdict.CheckResult(ok, note, estimated, applicable));
         }
 
         return checks;

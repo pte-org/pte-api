@@ -80,6 +80,11 @@ class CloudinaryUploadVerifier {
     }
 
     void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {
+        validateAuthoringMedia(mediaPublicId, assetKind, caller, null);
+    }
+
+    /** A non-null {@code authorPublicId} is the reviewed item's author: their media is usable by the reviewer. */
+    void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller, UUID authorPublicId) {
         MediaAsset media = repository.findByPublicId(mediaPublicId).orElseThrow(MediaNotFoundException::new);
         if (media.getCloudinaryPublicId() == null || media.getStatus() != MediaStatus.UPLOADED) {
             throw new MediaNotYetUploadedException();
@@ -91,7 +96,9 @@ class CloudinaryUploadVerifier {
         if (!contentTypeAllowed || media.isAudioPrompt() != audio) {
             throw new UnsupportedContentTypeException();
         }
-        if (!caller.hasRole(SecurityRoles.PLATFORM_ADMIN) && !media.getOwnerPublicId().equals(caller.userId())) {
+        UUID owner = media.getOwnerPublicId();
+        boolean ownedByAuthor = owner.equals(caller.userId()) || owner.equals(authorPublicId);
+        if (!caller.hasRole(SecurityRoles.PLATFORM_ADMIN) && !ownedByAuthor) {
             accessGuard.deny(caller, MediaConstants.MEDIA_ASSET_OWNED_BY_ANOTHER_AUTHOR);
         }
     }

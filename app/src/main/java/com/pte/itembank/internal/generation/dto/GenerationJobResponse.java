@@ -11,7 +11,9 @@ public record GenerationJobResponse(
         UUID publicId, String taskType, String cefrLevel, String pool, String topicHint, int requestedCount,
         String status, int succeededCount, int failedCount, String failureCode, Instant createdAt,
         Instant startedAt, Instant finishedAt, List<GenerationItemResponse> items, String imageKind,
-        boolean saveQuestions, UUID batchPublicId, Integer batchSeq) {
+        boolean saveQuestions, UUID batchPublicId, Integer batchSeq,
+        /* Stops after each step and waits for Continue; heldStage is where it waits ("index:STAGE"), else null. */
+        boolean stepByStep, String heldStage) {
 
     /** Summary without items, for lists. */
     public static GenerationJobResponse from(QuestionGenerationJob job, UUID batchPublicId) {
@@ -32,6 +34,6 @@ public record GenerationJobResponse(
                 job.getStartedAt(), job.getFinishedAt(),
                 items.stream().map(GenerationItemResponse::from).toList(),
                 job.getImageKind() == null ? null : job.getImageKind().name(), job.isSaveQuestions(), batchPublicId,
-                job.getBatchSeq());
+                job.getBatchSeq(), job.isStepByStep(), job.getHeldStage());
     }
 }

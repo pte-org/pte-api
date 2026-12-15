@@ -50,6 +50,11 @@ public class PromptRegistry {
         return active(AiPromptKind.GENERATOR, taskTypeKey.toUpperCase(Locale.ROOT)).map(this::contentOf);
     }
 
+    /** The reviewer's prompt in use, as stored. */
+    public Optional<PromptContent> reviewerContent() {
+        return active(AiPromptKind.REVIEWER, QuestionGenerationConstants.PROMPT_KEY_REVIEWER).map(this::contentOf);
+    }
+
     /** The reviewer's prompt in use, as the text the model receives before the task type and traits are filled in. */
     public Optional<String> reviewerPrompt() {
         return active(AiPromptKind.REVIEWER, QuestionGenerationConstants.PROMPT_KEY_REVIEWER).map(this::contentOf)

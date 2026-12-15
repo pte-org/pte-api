@@ -35,6 +35,8 @@ public final class QuestionGenerationConstants {
             "You already have a generation job in progress.";
     public static final String GENERATION_JOB_NOT_FOUND_MESSAGE = "Generation job not found.";
     public static final String GENERATION_JOB_NOT_CANCELLABLE_MESSAGE = "This generation job already finished.";
+    public static final String GENERATION_STEP_UNKNOWN = "GENERATION_STEP_UNKNOWN";
+    public static final String GENERATION_STEP_UNKNOWN_MESSAGE = "The step must be WRITTEN, REVIEWED or MEDIA.";
 
     /** Provider failure codes (also stored as item failure codes). */
     public static final String GENERATION_PROVIDER_AUTH = "GENERATION_PROVIDER_AUTH";

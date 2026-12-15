@@ -40,12 +40,18 @@ public record GenerationMetaResponse(
     public record ReviewVerdictResponse(
         String verdict,
         Map<String, CheckResultResponse> checks,
-        String fixSuggestion) {
+        String fixSuggestion,
+        /** The task prompt's requirements judged as checks, check key to text; empty for older questions. */
+        Map<String, String> requirements,
+        /** True when the reviewer prompt had no criteria, so the question was kept without a review. */
+        boolean skipped) {
     }
 
     public record CheckResultResponse(
         boolean ok,
         String note,
-        String estimated) {
+        String estimated,
+        /** False for a criterion the reviewer could not judge. */
+        boolean applicable) {
     }
 }

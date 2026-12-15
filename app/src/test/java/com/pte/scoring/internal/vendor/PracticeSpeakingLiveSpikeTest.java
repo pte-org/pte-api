@@ -4,7 +4,7 @@ import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.vendor.azure.AzureSpeechAssessor;
 import com.pte.scoring.internal.vendor.azure.ReadAloudScorer;
 import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackWriter;
-import com.pte.scoring.internal.vendor.gemini.StoredPromptModelClient;
+import com.pte.scoring.internal.vendor.llm.StoredPromptModelClient;
 import com.pte.itembank.PromptTexts;
 import com.pte.scoring.internal.vendor.speech.SpeechAudioLoader;
 import com.pte.scoring.support.SpeakingRubrics;

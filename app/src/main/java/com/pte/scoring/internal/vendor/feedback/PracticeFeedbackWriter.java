@@ -6,10 +6,10 @@ import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.FeedbackLanguage;
-import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.PromptUsed;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.ModelRequest;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.PromptUsed;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.TraitDefinition;
@@ -59,11 +59,11 @@ public class PracticeFeedbackWriter {
                     : ScoringConstants.PRACTICE_NO_SPEECH_FEEDBACK_VI, readDetail(scored));
         }
         TaskRubric task = request.rubric().effectiveTask();
-        GeminiRequest call = new GeminiRequest(PracticeFeedbackPrompts.system(task), userText(request, scored),
+        ModelRequest call = new ModelRequest(PracticeFeedbackPrompts.system(task), userText(request, scored),
                 PracticeFeedbackPrompts.schema(task), List.of(), null, PracticeFeedbackPrompts.keyOf(task.taskType()))
                 .withLockedSectionsOf(PracticeFeedbackPrompts.document(task));
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            GeminiResponse response = model.generate(call);
+            ModelResponse response = model.generate(call);
             JsonNode content = response.content();
             String feedback = text(content, PracticeFeedbackPrompts.FEEDBACK);
             if (hasWords(feedback)) {

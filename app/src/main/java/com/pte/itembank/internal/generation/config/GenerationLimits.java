@@ -50,6 +50,11 @@ public class GenerationLimits {
         return value(QuestionGenerationLimit.CALLS_PER_ITEM, properties.getLimits().getMaxCallsPerItem());
     }
 
+    /** Rounds a question may be written in: its calls over the calls one round may need (the pipeline's rule). */
+    public int maxRoundsPerItem() {
+        return Math.max(1, maxCallsPerItem() / Math.max(1, properties.getLimits().getMaxCallsPerRound()));
+    }
+
     /** Hours a paused batch is kept before it is cancelled; 0 (unlimited) keeps it. */
     public int pausedBatchExpiryHours() {
         return value(QuestionGenerationLimit.PAUSED_BATCH_EXPIRY_HOURS,

@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * Score of a practice response. The record is owned by scoring so Practice can
- * consume Azure, Gemini or the objective scorer without importing vendor
+ * consume Azure, the model or the objective scorer without importing vendor
  * implementations or creating an exam attempt. Objective results carry no
  * transcript, detail or feedback. A rubric-scored result names its {@code
  * rubricVersionPublicId}; its {@code subScores} are then trait scores on that

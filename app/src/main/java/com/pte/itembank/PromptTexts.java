@@ -20,9 +20,18 @@ public interface PromptTexts {
     /**
      * A prompt in use: the text a model receives and which stored version it came from.
      *
-     * @param versionPublicId the stored version, so a score can name the exact prompt it was given
+     * @param versionPublicId   the stored version, so a score can name the exact prompt it was given
+     * @param adminInstructions what the administrator wrote in the prompt's editable sections, repeated beside the
+     *                          answer so it binds the model; empty when nothing was written there
      */
-    record ActivePrompt(String text, int versionNo, UUID versionPublicId) {
+    record ActivePrompt(String text, int versionNo, UUID versionPublicId, String adminInstructions) {
+        public ActivePrompt {
+            adminInstructions = adminInstructions == null ? "" : adminInstructions;
+        }
+
+        public ActivePrompt(String text, int versionNo, UUID versionPublicId) {
+            this(text, versionNo, versionPublicId, "");
+        }
     }
 
     /** One titled part of a prompt; a part with no title is the opening, before the first section. */

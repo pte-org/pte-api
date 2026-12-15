@@ -1,13 +1,20 @@
 package com.pte.itembank.internal.generation.review;
 
 import com.pte.itembank.GenerationRubricTraits;
+import com.pte.itembank.PromptDocument;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
+import com.pte.itembank.internal.generation.prompt.PictureSettings;
+import com.pte.itembank.internal.generation.prompt.PromptContent;
+import com.pte.itembank.internal.generation.prompt.PromptFieldsJson;
 import com.pte.itembank.internal.generation.prompt.PromptRegistry;
+import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -22,6 +29,9 @@ public class ReviewPromptBuilder {
 
     private static final String CONTEXT_FORMAT = "## Task Type%n%s%n%n## Scoring Rubric Traits%n%s%n%n%s";
     private static final String NO_TRAITS = "This task type has no scoring rubric traits.";
+    private static final String NO_REQUIREMENTS = "This task type has no further requirements.";
+    /** The reply example as the model receives it from the shipped Output section (an editor cannot change it). */
+    private static final String SHIPPED_REPLY_EXAMPLE = PromptFieldsJson.compose(ReviewPromptContent.OUTPUT_FIELDS);
 
     private final GenerationRubricTraits rubricTraits;
     private final PromptRegistry promptRegistry;
@@ -33,10 +43,54 @@ public class ReviewPromptBuilder {
 
     /**
      * Builds the system prompt for review from the prompt in use (the shipped one when none is stored), with the task
-     * type and its rubric traits filled in. It does NOT contain the generator's prompt or reasoning.
+     * type, its rubric traits and, where the prompt places {@code {taskRequirements}}, the requirements of the task
+     * type's prompt in use filled in. Every instruction is in the editable prompt; none is added behind it.
      */
     public String buildSystemPrompt(String taskTypeKey) {
-        return render(promptRegistry.reviewerPrompt().orElseGet(ReviewPromptDefaults::text), taskTypeKey);
+        return buildSystemPrompt(taskTypeKey, taskTypeKey);
+    }
+
+    /**
+     * As {@link #buildSystemPrompt(String)}, with the requirements taken from the writer prompt {@code promptKey}: a
+     * Describe Image picture is written from its own prompt, not the chart one.
+     */
+    public String buildSystemPrompt(String taskTypeKey, String promptKey) {
+        String prompt = render(promptRegistry.reviewerPrompt().orElseGet(ReviewPromptDefaults::text), taskTypeKey,
+                promptKey);
+        // The reply example names the criteria in use, so a removed built-in criterion is no longer asked for.
+        return withCriteria(prompt, checklistKeys());
+    }
+
+    /** The prompt with its reply example naming {@code keys} as the checks instead of the six built-in ones. */
+    static String withCriteria(String prompt, List<String> keys) {
+        if (keys.isEmpty()) {
+            return prompt;
+        }
+        List<String> fields = new java.util.ArrayList<>(ReviewPromptContent.OUTPUT_FIELDS);
+        fields.set(1, "checks: " + ReviewPromptContent.checksExample(keys));
+        return prompt.replace(SHIPPED_REPLY_EXAMPLE, PromptFieldsJson.compose(fields));
+    }
+
+    /** The criteria of the reviewer prompt in use, as the keys the reviewer answers with. */
+    public List<String> checklistKeys() {
+        return ReviewChecklist.keys(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
+    }
+
+    /** Each line of the Requirements section of the writer prompt {@code promptKey} in use, by check key. */
+    public Map<String, String> requirements(String promptKey) {
+        return ReviewRequirements.of(promptRegistry.generatorContent(promptKey).orElse(null));
+    }
+
+    /** The task type's prompt in use without its output fields: what every question of the type has to meet. */
+    private Optional<String> taskRequirements(String taskTypeKey) {
+        return promptRegistry.generatorContent(taskTypeKey)
+                .map(PictureSettings::withoutSettings)
+                .map(content -> new PromptContent(content.title(), content.intro(), content.sections().stream()
+                        .filter(section -> section.blocks().stream()
+                                .noneMatch(block -> block.type() == PromptDocument.BlockType.FIELDS))
+                        .toList()))
+                .map(PromptTextAssembler::assembleWithoutTitle)
+                .filter(text -> !text.isBlank());
     }
 
     /**
@@ -44,10 +98,17 @@ public class ReviewPromptBuilder {
      * {@code {taskType}} and {@code {rubricTraits}}, otherwise as a block in front of it.
      */
     public String render(String template, String taskTypeKey) {
+        return render(template, taskTypeKey, taskTypeKey);
+    }
+
+    /** As {@link #render(String, String)}, with {@code {taskRequirements}} filled from the writer prompt {@code promptKey}. */
+    public String render(String template, String taskTypeKey, String promptKey) {
         boolean placed = template.contains(ReviewPromptDefaults.TASK_TYPE_TOKEN)
                 || template.contains(ReviewPromptDefaults.RUBRIC_TRAITS_TOKEN);
         String traits = traitsText(taskTypeKey);
-        String filled = template.replace(ReviewPromptDefaults.TASK_TYPE_TOKEN, taskTypeKey)
+        String filled = template.replace(ReviewPromptContent.TASK_REQUIREMENTS_TOKEN,
+                        taskRequirements(promptKey).orElse(NO_REQUIREMENTS))
+                .replace(ReviewPromptDefaults.TASK_TYPE_TOKEN, taskTypeKey)
                 .replace(ReviewPromptDefaults.RUBRIC_TRAITS_TOKEN, traits);
         return placed ? filled : String.format(CONTEXT_FORMAT, taskTypeKey, traits, filled);
     }
@@ -114,6 +175,7 @@ public class ReviewPromptBuilder {
     }
 
     private static String neutralise(String json) {
-        return json.replace("<<<", "<<<").replace(">>>", ">>>");
+        // A run of three angle brackets would close or open a delimiter: break every such run with a space.
+        return json.replace("<<<", "<< <").replace(">>>", "> >>");
     }
 }

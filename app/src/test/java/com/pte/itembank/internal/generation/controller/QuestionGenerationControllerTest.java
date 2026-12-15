@@ -70,7 +70,7 @@ class QuestionGenerationControllerTest {
 
     private static GenerationJobResponse job(UUID id, String status) {
         return new GenerationJobResponse(id, "MC_READING_SINGLE", "B2", "PRACTICE", null, 3, status, 0, 0, null,
-                Instant.parse("2026-11-07T10:00:00Z"), null, null, List.of(), "AUTO", true, null, null);
+                Instant.parse("2026-11-07T10:00:00Z"), null, null, List.of(), "AUTO", true, null, null, false, null);
     }
 
     @Test
@@ -171,7 +171,7 @@ class QuestionGenerationControllerTest {
     void taskTypesAndQuotaAreExposedForTheForm() throws Exception {
         when(queryService.taskTypes(admin)).thenReturn(
                 List.of(new GenerationTaskTypeResponse("MC_READING_SINGLE", "READING", false, false, 45)));
-        when(queryService.quota(admin)).thenReturn(new GenerationQuotaResponse(12, 100, 88, false, QuotaScope.USER, 50, true, true, 140));
+        when(queryService.quota(admin)).thenReturn(new GenerationQuotaResponse(12, 100, 88, false, QuotaScope.USER, 50, true, true, 140, 15, 3));
 
         mvc.perform(get("/api/v1/question-generation/task-types"))
                 .andExpect(status().isOk())

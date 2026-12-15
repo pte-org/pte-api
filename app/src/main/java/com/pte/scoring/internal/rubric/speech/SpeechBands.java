@@ -23,6 +23,8 @@ public record SpeechBands(int pronunciation, int oralFluency, boolean prosodyUna
 
     public static final String SPEECH_DETAIL = "speech";
     public static final String PROSODY_UNAVAILABLE = "prosodyUnavailable";
+    public static final String PRONUNCIATION_THRESHOLDS = "pronunciation";
+    public static final String ORAL_FLUENCY_THRESHOLDS = "oralFluency";
 
     /** A speaking scorer needs the rubric the job resolved; without it the answer fails closed, before any audio. */
     public static EffectiveRubric requireRubric(AiScoringRequest request) {
@@ -66,9 +68,18 @@ public record SpeechBands(int pronunciation, int oralFluency, boolean prosodyUna
         Map<String, Object> table = new LinkedHashMap<>();
         table.put("version", mapping.version());
         table.put("calibrated", mapping.calibrated());
+        // The exact cut-offs used, so a reader can check the band against the measured score without the version.
+        table.put(PRONUNCIATION_THRESHOLDS, cutOffs(mapping.pronunciation()));
+        table.put(ORAL_FLUENCY_THRESHOLDS, cutOffs(mapping.oralFluency()));
         detail.put("azureBandMapping", table);
         return new SpeechBands(mapping.pronunciationBand(accuracy), mapping.oralFluencyBand(fluency, prosody),
                 prosody == null, detail);
+    }
+
+    private static List<Map<String, Object>> cutOffs(List<AzureBandThreshold> thresholds) {
+        return thresholds.stream()
+                .map(threshold -> Map.<String, Object>of("band", threshold.band(), "min", threshold.minAzureScore()))
+                .toList();
     }
 
     /** The three speaking traits in the Score Guide's order: Content, then the two machine-scored bands. */
