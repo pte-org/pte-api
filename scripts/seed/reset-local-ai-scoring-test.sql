@@ -9,6 +9,10 @@ WITH s AS (SELECT public_id FROM exam_sessions WHERE session_code='AI-SCORE-TEST
 DELETE FROM answer_evaluations WHERE session_public_id IN (SELECT public_id FROM s);
 WITH s AS (SELECT public_id FROM exam_sessions WHERE session_code='AI-SCORE-TEST')
 DELETE FROM grading_assignments WHERE session_public_id IN (SELECT public_id FROM s);
+-- The session is pinned to the scoring prompt versions it was first scored with; drop the pins so the next
+-- scoring takes the versions in use now.
+WITH s AS (SELECT public_id FROM exam_sessions WHERE session_code='AI-SCORE-TEST')
+DELETE FROM exam_session_prompt_pins WHERE session_public_id IN (SELECT public_id FROM s);
 WITH s AS (SELECT public_id FROM exam_sessions WHERE session_code='AI-SCORE-TEST')
 DELETE FROM exam_results WHERE session_public_id IN (SELECT public_id FROM s);
 UPDATE attempt_answers SET status='SUBMITTED', selected_evaluation_public_id=NULL, selected_score_source=NULL,
@@ -19,6 +23,15 @@ UPDATE exam_sessions SET grading_status=NULL, grading_marking_mode=NULL, grading
        grading_frozen_by_public_id=NULL, grading_completed_at=NULL, grading_preview_version=NULL,
        publication_locked_at=NULL, publication_public_id=NULL, updated_at=now()
 WHERE session_code='AI-SCORE-TEST';
+
+-- The exam scores with the rubric version pinned on its definition, not the ACTIVE one; re-pin it to the ACTIVE
+-- version so an activated rubric change is what the next scoring uses (practice always uses the ACTIVE version).
+-- Local only: the definition is shared with the other local sessions built from it.
+UPDATE exam_definitions d SET rubric_version_public_id =
+         (SELECT public_id FROM scoring_rubric_versions WHERE status='ACTIVE' AND NOT deleted), updated_at=now()
+WHERE d.public_id IN (SELECT v.exam_definition_public_id FROM exam_sessions s
+                      JOIN exam_versions v ON v.public_id=s.exam_version_public_id
+                      WHERE s.session_code='AI-SCORE-TEST');
 
 -- Practice: answers stay, scores go.
 UPDATE practice_responses SET scoring_status='NONE', scoring_attempts=0, scoring_redispatch_count=0,
