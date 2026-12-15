@@ -60,7 +60,8 @@ class AiScoringWorkerAiSwitchTest {
 
     private AiScoringWorker worker() {
         return new AiScoringWorker(repository, speech, essay, List.of(), persistence, Clock.fixed(NOW, ZoneOffset.UTC),
-                new AiProviderProperties(), contentReader, mock(RubricResolver.class), gate);
+                new AiProviderProperties(), contentReader, mock(RubricResolver.class), gate,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     private AiEvaluation dispatched(String taskType) {

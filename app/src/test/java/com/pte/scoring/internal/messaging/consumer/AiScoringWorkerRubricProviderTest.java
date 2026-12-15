@@ -68,7 +68,8 @@ class AiScoringWorkerRubricProviderTest {
         when(contentReader.one(answer.getAnswerPublicId(), answer.getTenantId())).thenReturn(Optional.of(view(answer)));
         AiScoringWorker worker = new AiScoringWorker(repository, clients.speech(), clients.essay(), List.of(),
                 persistence, Clock.fixed(NOW, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                rubricResolver, capability -> true);
+                rubricResolver, capability -> true,
+                (tenant, session, key) -> java.util.Optional.empty());
 
         worker.onAiScoringJob(new AiScoringJob(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getSessionPublicId(), answer.getTenantId(), scoringMethod, answer.getDispatchToken()));

@@ -99,7 +99,8 @@ abstract class LlmSpeakingScorer implements AiAnswerScorer {
         ModelRequest call = new ModelRequest(
                 LlmScorers.system(prepared.examiner() + "\n\n" + RubricPromptBuilder.rubricSection(task)),
                 prepared.userText().apply(transcript), RubricSchemaBuilder.speakingSchema(task, detailSchema()),
-                prepared.images(), null, task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task));
+                prepared.images(), null, task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task))
+                .withPinnedPrompt(request.promptVersionPublicId());
         CollectedTraits<ModelResponse> collected = TraitScoreCollector.collect(RubricPromptBuilder.llmTraits(task),
                 () -> gemini.generate(call), ModelResponse::content);
         detail.put(SCHEMA_ATTEMPTS, collected.attempts());

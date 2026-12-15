@@ -54,6 +54,17 @@ public interface PromptTexts {
         return active(category, key);
     }
 
+    /**
+     * Stored version {@code versionPublicId} of the prompt, built like {@link #active(String, String, List)}: the one
+     * an exam session was pinned to, which may have been retired since. Empty when that version is not one of the
+     * key's in-use or retired versions. The default finds it only while it is the version in use.
+     */
+    default Optional<ActivePrompt> version(String category, String key, UUID versionPublicId,
+                                           List<PromptDocument.Section> lockedSections) {
+        return active(category, key, lockedSections)
+                .filter(prompt -> versionPublicId.equals(prompt.versionPublicId()));
+    }
+
     /** Stores the shipped prompt when none exists yet; a prompt that exists is never changed. */
     void seedIfMissing(String category, String key, String title, List<Part> parts);
 }

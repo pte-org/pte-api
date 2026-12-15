@@ -101,7 +101,8 @@ abstract class LlmWritingScorer implements AiAnswerScorer {
                 LlmScorers.system(examiner + "\n\n" + RubricPromptBuilder.rubricSection(task)),
                 LlmScorers.quoted(sourceLabel, source) + "\n" + LlmScorers.quoted(answerLabel, shown)
                         + "\n" + ask, RubricSchemaBuilder.responseSchema(task, extraFields), List.of(), null,
-                task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task));
+                task.taskType()).withLockedSectionsOf(ScoringPromptCatalogService.document(task))
+                .withPinnedPrompt(request.promptVersionPublicId());
         CollectedTraits<ModelResponse> collected = TraitScoreCollector.collect(RubricPromptBuilder.llmTraits(task),
                 () -> gemini.generate(call), ModelResponse::content);
         detail.put(SCHEMA_ATTEMPTS, collected.attempts());

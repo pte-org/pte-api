@@ -111,7 +111,8 @@ class AiScoringPipelineDatabaseTest {
         when(aiCapabilityGate.isEnabled(any())).thenReturn(true);
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 java.util.List.of(), persistence, Clock.fixed(T0, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                mock(com.pte.scoring.internal.rubric.service.RubricResolver.class), aiCapabilityGate);
+                mock(com.pte.scoring.internal.rubric.service.RubricResolver.class), aiCapabilityGate,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     @Test

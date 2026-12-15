@@ -13,6 +13,7 @@ import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.internal.rubric.service.ResolvedRubric;
 import com.pte.scoring.internal.rubric.service.RubricResolver;
 import com.pte.scoring.internal.service.ai.AiScoringResultPersistenceService;
+import com.pte.scoring.internal.service.ai.ScoringPromptPins;
 import com.pte.scoring.internal.vendor.AiAnswerScorer;
 import com.pte.scoring.internal.vendor.AiJobBudget;
 import com.pte.scoring.internal.vendor.AiProviderException;
@@ -35,6 +36,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Consumes {@link AiScoringJob} from the RabbitMQ work queue. The job carries
@@ -76,15 +78,18 @@ public class AiScoringWorker {
     private final AnswerContentReader contentReader;
     private final RubricResolver rubricResolver;
     private final AiCapabilityGate aiCapabilityGate;
+    private final ScoringPromptPins promptPins;
 
     @Autowired
     public AiScoringWorker(AiEvaluationRepository scoringAnswerRepository, SpeechScoringClient speechScoringClient,
                            EssayScoringClient essayScoringClient, ObjectProvider<AiAnswerScorer> scorers,
                            AiScoringResultPersistenceService resultPersistenceService, Clock clock,
                            AiProviderProperties properties, AnswerContentReader contentReader,
-                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
+                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate,
+                           ScoringPromptPins promptPins) {
         this(scoringAnswerRepository, speechScoringClient, essayScoringClient, scorers.orderedStream().toList(),
-                resultPersistenceService, clock, properties, contentReader, rubricResolver, aiCapabilityGate);
+                resultPersistenceService, clock, properties, contentReader, rubricResolver, aiCapabilityGate,
+                promptPins);
     }
 
     /**
@@ -95,7 +100,8 @@ public class AiScoringWorker {
                            EssayScoringClient essayScoringClient, List<AiAnswerScorer> scorers,
                            AiScoringResultPersistenceService resultPersistenceService, Clock clock,
                            AiProviderProperties properties, AnswerContentReader contentReader,
-                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate) {
+                           RubricResolver rubricResolver, AiCapabilityGate aiCapabilityGate,
+                           ScoringPromptPins promptPins) {
         this.contentReader = contentReader;
         this.rubricResolver = rubricResolver;
         this.scoringAnswerRepository = scoringAnswerRepository;
@@ -106,6 +112,7 @@ public class AiScoringWorker {
         this.clock = clock;
         this.properties = properties;
         this.aiCapabilityGate = aiCapabilityGate;
+        this.promptPins = promptPins;
     }
 
     private static Map<String, AiAnswerScorer> byTaskType(List<AiAnswerScorer> scorers) {
@@ -198,10 +205,14 @@ public class AiScoringWorker {
                 throw new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE,
                         ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
             }
-            return scorer.score(request(answer, resolveRubric(evaluation, answer.taskType())));
+            ResolvedRubric rubric = resolveRubric(evaluation, answer.taskType());
+            // The scorers send the stored prompt keyed by task type; the whole session keeps one version of it.
+            UUID promptVersion = promptPins.pin(evaluation.getTenantId(), evaluation.getSessionPublicId(),
+                    answer.taskType()).orElse(null);
+            return scorer.score(request(answer, rubric, promptVersion));
         }
         if (scorer != null) {
-            return scorer.score(request(answer, null));
+            return scorer.score(request(answer, null, null));
         }
         return switch (scoringMethod) {
             case "AI_SPEECH" -> speechScoringClient.score(answer.payload(), answer.correctAnswerText(),
@@ -221,10 +232,10 @@ public class AiScoringWorker {
         }
     }
 
-    private static AiScoringRequest request(SubmittedAnswerView answer, ResolvedRubric rubric) {
+    private static AiScoringRequest request(SubmittedAnswerView answer, ResolvedRubric rubric, UUID promptVersion) {
         return new AiScoringRequest(answer.taskType(), answer.payload(), answer.promptText(),
                 answer.referenceAnswerText(), answer.correctAnswerText(), answer.imagePromptRef(),
                 answer.minWordCount(), answer.maxWordCount(), answer.tenantId(),
-                rubric == null ? null : rubric.rubric(), rubric == null ? null : rubric.versionPublicId());
+                rubric == null ? null : rubric.rubric(), rubric == null ? null : rubric.versionPublicId(), promptVersion);
     }
 }
