@@ -1,17 +1,18 @@
 package com.pte.reporting.internal.formula;
 
 import com.pte.reporting.FormulaTerm;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormula;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-import static com.pte.reporting.internal.formula.FormulaBlock.group;
-import static com.pte.reporting.internal.formula.FormulaBlock.number;
-import static com.pte.reporting.internal.formula.FormulaBlock.operator;
-import static com.pte.reporting.internal.formula.FormulaBlock.sum;
-import static com.pte.reporting.internal.formula.FormulaBlock.variable;
+import static com.pte.shared.formula.FormulaBlock.group;
+import static com.pte.shared.formula.FormulaBlock.number;
+import static com.pte.shared.formula.FormulaBlock.operator;
+import static com.pte.shared.formula.FormulaBlock.sum;
+import static com.pte.shared.formula.FormulaBlock.variable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Block lists shared by the formula tests. */

@@ -1,6 +1,9 @@
 package com.pte.reporting.internal.formula;
 
-import com.pte.reporting.ScoreRounding;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.FormulaError;
+import com.pte.shared.formula.FormulaSyntaxConstants;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -8,11 +11,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static com.pte.reporting.internal.formula.FormulaBlock.group;
-import static com.pte.reporting.internal.formula.FormulaBlock.number;
-import static com.pte.reporting.internal.formula.FormulaBlock.operator;
-import static com.pte.reporting.internal.formula.FormulaBlock.sum;
-import static com.pte.reporting.internal.formula.FormulaBlock.variable;
+import static com.pte.shared.formula.FormulaBlock.group;
+import static com.pte.shared.formula.FormulaBlock.number;
+import static com.pte.shared.formula.FormulaBlock.operator;
+import static com.pte.shared.formula.FormulaBlock.sum;
+import static com.pte.shared.formula.FormulaBlock.variable;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.compile;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.seeded;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.term;
@@ -37,42 +40,42 @@ class FormulaCompilerTest {
     @Test
     void variablesAreOnlyAllowedInsideASum() {
         assertThat(errors(number("10"), operator("+"), variable("avg")))
-                .containsExactly(new FormulaError("2", FormulaConstants.FORMULA_VARIABLE_OUTSIDE_SUM));
+                .containsExactly(new FormulaError("2", FormulaSyntaxConstants.FORMULA_VARIABLE_OUTSIDE_SUM));
         assertThat(errors(group(variable("w"))))
-                .containsExactly(new FormulaError("0.0", FormulaConstants.FORMULA_VARIABLE_OUTSIDE_SUM));
+                .containsExactly(new FormulaError("0.0", FormulaSyntaxConstants.FORMULA_VARIABLE_OUTSIDE_SUM));
         assertThat(errors(sum(group(variable("w"))))).isEmpty();
     }
 
     @Test
     void aSumCannotHoldAnotherSumEvenThroughBrackets() {
         assertThat(errors(sum(group(sum(variable("w"))))))
-                .containsExactly(new FormulaError("0.0.0", FormulaConstants.FORMULA_NESTED_SUM));
+                .containsExactly(new FormulaError("0.0.0", FormulaSyntaxConstants.FORMULA_NESTED_SUM));
         assertThat(errors(sum(variable("w")), operator("+"), sum(variable("avg")))).isEmpty();
     }
 
     @Test
     void operandsAndOperatorsMustAlternate() {
         assertThat(errors(operator("+"), number("1")))
-                .containsExactly(new FormulaError("0", FormulaConstants.FORMULA_OPERAND_EXPECTED));
+                .containsExactly(new FormulaError("0", FormulaSyntaxConstants.FORMULA_OPERAND_EXPECTED));
         assertThat(errors(number("1"), number("2")))
-                .containsExactly(new FormulaError("1", FormulaConstants.FORMULA_OPERATOR_EXPECTED));
+                .containsExactly(new FormulaError("1", FormulaSyntaxConstants.FORMULA_OPERATOR_EXPECTED));
         assertThat(errors(number("1"), operator("+")))
-                .containsExactly(new FormulaError("1", FormulaConstants.FORMULA_OPERAND_EXPECTED));
+                .containsExactly(new FormulaError("1", FormulaSyntaxConstants.FORMULA_OPERAND_EXPECTED));
     }
 
     @Test
     void emptyFormulaAndEmptyContainerAreRejected() {
         assertThat(FormulaCompiler.compile(List.of(), ScoreRounding.HALF_UP).errors())
-                .containsExactly(new FormulaError("", FormulaConstants.FORMULA_EMPTY));
+                .containsExactly(new FormulaError("", FormulaSyntaxConstants.FORMULA_EMPTY));
         assertThat(FormulaCompiler.compile(null, ScoreRounding.HALF_UP).valid()).isFalse();
-        assertThat(errors(group())).containsExactly(new FormulaError("0", FormulaConstants.FORMULA_EMPTY));
+        assertThat(errors(group())).containsExactly(new FormulaError("0", FormulaSyntaxConstants.FORMULA_EMPTY));
     }
 
     @Test
     void numbersArePlainAndBounded() {
         for (String bad : new String[] {"-1", "+1", "1e3", "", "abc", "1.", "0.00001", "1234567890123"}) {
             assertThat(errors(number(bad))).as(bad)
-                    .containsExactly(new FormulaError("0", FormulaConstants.FORMULA_NUMBER_INVALID));
+                    .containsExactly(new FormulaError("0", FormulaSyntaxConstants.FORMULA_NUMBER_INVALID));
         }
         assertThat(errors(number("999999999999"))).isEmpty();
         assertThat(errors(number("0.5000"))).isEmpty();
@@ -87,7 +90,7 @@ class FormulaCompilerTest {
                     .as(String.valueOf(bad)).isFalse();
         }
         assertThat(errors(number("1"), operator("%"), number("2")))
-                .containsExactly(new FormulaError("1", FormulaConstants.FORMULA_BLOCK_INVALID));
+                .containsExactly(new FormulaError("1", FormulaSyntaxConstants.FORMULA_BLOCK_INVALID));
     }
 
     @Test
@@ -95,15 +98,15 @@ class FormulaCompilerTest {
         FormulaBlock fourDeep = group(group(group(group(number("1")))));
         assertThat(errors(fourDeep)).isEmpty();
         assertThat(errors(group(fourDeep)))
-                .containsExactly(new FormulaError("0.0.0.0.0", FormulaConstants.FORMULA_TOO_DEEP));
+                .containsExactly(new FormulaError("0.0.0.0.0", FormulaSyntaxConstants.FORMULA_TOO_DEEP));
 
         List<FormulaBlock> long61 = new ArrayList<>(List.of(number("1")));
-        while (long61.size() < FormulaConstants.MAX_BLOCKS + 1) {
+        while (long61.size() < FormulaSyntaxConstants.MAX_BLOCKS + 1) {
             long61.add(operator("+"));
             long61.add(number("1"));
         }
         assertThat(FormulaCompiler.compile(long61, ScoreRounding.HALF_UP).errors())
-                .containsExactly(new FormulaError("", FormulaConstants.FORMULA_TOO_MANY_BLOCKS));
+                .containsExactly(new FormulaError("", FormulaSyntaxConstants.FORMULA_TOO_MANY_BLOCKS));
     }
 
     private static int score(FormulaBlock... blocks) {

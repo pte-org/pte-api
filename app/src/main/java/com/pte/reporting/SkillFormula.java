@@ -1,5 +1,7 @@
 package com.pte.reporting;
 
+import com.pte.shared.formula.ScoreRounding;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;

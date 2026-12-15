@@ -1,4 +1,4 @@
-package com.pte.reporting.internal.formula;
+package com.pte.shared.formula;
 
 /**
  * One reason a formula cannot be used. {@code blockPath} points at the block, as child indexes from the top level joined

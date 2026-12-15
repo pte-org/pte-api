@@ -1,6 +1,6 @@
 package com.pte.reporting.internal.formula.dto;
 
-import com.pte.reporting.internal.formula.FormulaError;
+import com.pte.shared.formula.FormulaError;
 
 import java.util.List;
 

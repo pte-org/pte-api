@@ -3,12 +3,12 @@ package com.pte.reporting.internal.service.explain;
 import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.internal.dto.request.ScoreSimulationRequest;
 import com.pte.reporting.internal.dto.response.ScoreSimulationResponse;
 import com.pte.reporting.internal.dto.response.SkillExplanationResponse;
 import com.pte.reporting.internal.exception.SimulationTemplateNotFoundException;
 import com.pte.reporting.internal.formula.TestFormulas;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

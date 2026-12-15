@@ -2,10 +2,10 @@ package com.pte.reporting.internal.formula.version;
 
 import com.pte.identity.IdentityService;
 import com.pte.identity.domain.User;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.domain.SkillFormulaVersion;
-import com.pte.reporting.internal.formula.FormulaBlock;
 import com.pte.reporting.internal.formula.dto.SkillFormulaVersionResponse;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
