@@ -21,7 +21,7 @@ class RubricSimulationServiceTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final ExamDefinitionService exams = mock(ExamDefinitionService.class);
     private final RubricSimulationService service = new RubricSimulationService(versions,
-            new RubricResolver(versions, CATALOG, CODEC, exams));
+            new RubricResolver(versions, CATALOG, CODEC, exams, org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     @Test
     void contentGateAndTraceComeFromTheScorerWithoutWritingOrReadingExamData() {

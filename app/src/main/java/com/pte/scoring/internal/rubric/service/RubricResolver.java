@@ -1,6 +1,7 @@
 package com.pte.scoring.internal.rubric.service;
 
 import com.pte.assessment.ExamDefinitionService;
+import com.pte.session.SessionService;
 import com.pte.scoring.domain.ScoringRubricVersion;
 import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
 import com.pte.scoring.internal.constant.RubricConstants;
@@ -28,11 +29,11 @@ import java.util.UUID;
  * (the expected scales are the catalog's, or the version's own where its level rules let it change them).
  *
  * <p>Scoring jobs resolve the rubric when the job executes, not when it is queued: a worker reads the version pinned
- * on the attempt's exam definition ({@link #resolveForExamDefinition}) at that moment, and practice, which has no exam
- * definition, uses the ACTIVE version ({@link #resolveActiveVersion}). A legacy exam definition without a pin, or an
- * answer row without an exam definition, also uses the ACTIVE version (the same rule phase 2 applies when cloning a
- * template with a null pin); a pin naming a version that cannot be read fails closed instead of falling back. There
- * is no separate deployment procedure for jobs in flight.
+ * on the exam the answer belongs to ({@link #resolveForExam}) at that moment, and practice, which has no exam,
+ * uses the ACTIVE version ({@link #resolveActiveVersion}). The exam is pinned when its paper is generated; an exam
+ * made before that pin existed uses the pin of its exam definition, and without either the ACTIVE version applies. A
+ * pin naming a version that cannot be read fails closed instead of falling back. There is no separate deployment
+ * procedure for jobs in flight.
  */
 @Service
 public class RubricResolver {
@@ -41,22 +42,34 @@ public class RubricResolver {
     private final RubricCatalog catalog;
     private final RubricParametersCodec codec;
     private final ExamDefinitionService examDefinitions;
+    private final SessionService sessions;
 
     public RubricResolver(ScoringRubricVersionRepository versionRepository, RubricCatalog catalog,
-                          RubricParametersCodec codec, ExamDefinitionService examDefinitions) {
+                          RubricParametersCodec codec, ExamDefinitionService examDefinitions,
+                          SessionService sessions) {
         this.versionRepository = versionRepository;
         this.catalog = catalog;
         this.codec = codec;
         this.examDefinitions = examDefinitions;
+        this.sessions = sessions;
     }
 
-    /** The rubric an exam answer is scored with: the version pinned on its exam definition, else the ACTIVE one. */
+    /** The rubric an exam answer is scored with: the version pinned by {@link #examPin}, else the ACTIVE one. */
     @Transactional(readOnly = true)
-    public ResolvedRubric resolveForExamDefinition(UUID examDefinitionPublicId, String taskType) {
-        UUID pinned = examDefinitionPublicId == null ? null
-                : examDefinitions.getByPublicId(examDefinitionPublicId).rubricVersionPublicId();
+    public ResolvedRubric resolveForExam(UUID sessionPublicId, UUID examDefinitionPublicId, String taskType) {
+        UUID pinned = examPin(sessionPublicId, examDefinitionPublicId);
         ScoringRubricVersion version = pinned == null ? loadActive() : load(pinned);
         return new ResolvedRubric(version.getPublicId(), effectiveFor(version, taskType));
+    }
+
+    /**
+     * The one place that orders the pins of an exam: its own pin (set when the paper was generated), else the pin of
+     * its exam definition (exams made before the exam pin existed), else null, which callers read as the ACTIVE version.
+     */
+    @Transactional(readOnly = true)
+    public UUID examPin(UUID sessionPublicId, UUID examDefinitionPublicId) {
+        return sessions.rubricVersionOf(sessionPublicId).orElseGet(() -> examDefinitionPublicId == null ? null
+                : examDefinitions.getByPublicId(examDefinitionPublicId).rubricVersionPublicId());
     }
 
     /** The rubric a practice answer is scored with: the ACTIVE version. */

@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 
 class ScorerSimulatorParityTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
-    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class));
+    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     private final RubricSimulationService simulator = new RubricSimulationService(versions, resolver);
 
     @ParameterizedTest

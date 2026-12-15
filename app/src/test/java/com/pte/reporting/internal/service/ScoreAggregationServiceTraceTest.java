@@ -132,6 +132,26 @@ class ScoreAggregationServiceTraceTest {
         assertThat(writing.score()).isEqualTo(55);
     }
 
+    @Test
+    void aReportRecordsTheExamsOwnRubricPinAndAnOlderExamTheTemplatesPin() {
+        UUID examPin = UUID.randomUUID();
+        UUID templatePin = UUID.randomUUID();
+        UUID olderAttempt = UUID.randomUUID();
+        when(attemptService.getScoreContexts(org.mockito.ArgumentMatchers.any())).thenReturn(Map.of(
+                ATTEMPT_ID, new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("WRITING"), Map.of(), examPin),
+                olderAttempt, new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("WRITING"), Map.of())));
+        when(definitions.getByPublicIds(org.mockito.ArgumentMatchers.any())).thenReturn(Map.of(TEMPLATE_ID,
+                new ExamDefinitionResponse(TEMPLATE_ID, "T", 1, "T", "ACTIVE", null,
+                        List.of(item("WRITE_ESSAY", null, bd(1), null)), null, null, null, null, null, null, null, null,
+                        null, List.of(), List.of(), templatePin)));
+
+        Map<UUID, ReportScoreAggregation> reports = service.aggregateBatchFromInputs(Set.of(ATTEMPT_ID, olderAttempt),
+                Map.of());
+
+        assertThat(reports.get(ATTEMPT_ID).rubricVersionPublicId()).isEqualTo(examPin);
+        assertThat(reports.get(olderAttempt).rubricVersionPublicId()).isEqualTo(templatePin);
+    }
+
     private void stub(Set<String> sections, Map<String, Integer> expected, ExamDefinitionItemResponse... items) {
         when(attemptService.getScoreContext(ATTEMPT_ID))
                 .thenReturn(new AttemptScoreContextView(TEMPLATE_ID, 1, sections, expected));

@@ -36,7 +36,7 @@ class PublishedItemScoreServiceTest {
 
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final PublishedItemScoreService service = new PublishedItemScoreService(versions,
-            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class)));
+            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     private void activate() {
         String parameters = editTask(DI, task -> {

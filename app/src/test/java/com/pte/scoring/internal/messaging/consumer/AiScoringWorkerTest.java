@@ -399,8 +399,8 @@ class AiScoringWorkerTest {
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
         EffectiveRubric pinned = rubric(ScoringConstants.TASK_TYPE_WRITE_ESSAY);
-        when(rubricResolver.resolveForExamDefinition(answer.getExamDefinitionPublicId(),
-                ScoringConstants.TASK_TYPE_WRITE_ESSAY)).thenReturn(new ResolvedRubric(PINNED_VERSION, pinned));
+        when(rubricResolver.resolveForExam(answer.getSessionPublicId(),
+                answer.getExamDefinitionPublicId(), ScoringConstants.TASK_TYPE_WRITE_ESSAY)).thenReturn(new ResolvedRubric(PINNED_VERSION, pinned));
 
         workerWith(List.of(scorer)).onAiScoringJob(job(answer, "AI_TEXT"));
 
@@ -438,7 +438,7 @@ class AiScoringWorkerTest {
         AiEvaluation answer = dispatched(ScoringConstants.TASK_TYPE_WRITE_ESSAY);
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
-        when(rubricResolver.resolveForExamDefinition(any(), any()))
+        when(rubricResolver.resolveForExam(any(), any(), any()))
                 .thenThrow(new DomainException(HttpStatus.NOT_FOUND, "RUBRIC_VERSION_NOT_FOUND") { });
 
         workerWith(List.of(scorer)).onAiScoringJob(job(answer, "AI_TEXT"));
@@ -475,7 +475,7 @@ class AiScoringWorkerTest {
         content(answer, "word word word word word word word word word word.", "Should cities ban cars?");
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
-        when(rubricResolver.resolveForExamDefinition(any(), any())).thenReturn(
+        when(rubricResolver.resolveForExam(any(), any(), any())).thenReturn(
                 new ResolvedRubric(PINNED_VERSION, rubric(ScoringConstants.TASK_TYPE_WRITE_ESSAY)));
 
         workerWith(List.of(new WriteEssayScorer(gemini, JsonMapper.builder().build())))

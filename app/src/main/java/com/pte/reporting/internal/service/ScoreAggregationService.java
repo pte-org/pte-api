@@ -108,9 +108,15 @@ public class ScoreAggregationService {
                     bases.computeIfAbsent(context.examDefinitionPublicId(),
                             id -> AggregationCore.basis(template.items(), formula)));
             results.put(attemptPublicId, new ReportScoreAggregation(context, toSummary(trace), trace,
-                    template.rubricVersionPublicId()));
+                    rubricOf(context, template)));
         }
         return Map.copyOf(results);
+    }
+
+    /** The exam's own pin; an exam made before it existed reports the pin of its template, which may also be null. */
+    private static UUID rubricOf(AttemptScoreContextView context, ExamDefinitionResponse template) {
+        return context.rubricVersionPublicId() != null ? context.rubricVersionPublicId()
+                : template.rubricVersionPublicId();
     }
 
     /** The reported summary is read off the trace, never computed a second way. */

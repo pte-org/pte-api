@@ -39,7 +39,7 @@ class RubricReadServiceTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricReadService service = new RubricReadService(versions, CATALOG,
             new RubricResolver(versions, CATALOG, CODEC,
-                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class)));
+                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     @Test
     void listsAll22TaskTypesOfTheActiveVersionWithItsNumbers() {
@@ -220,7 +220,7 @@ class RubricReadServiceTest {
     void aVersionNamesItsAuthorAndWhoLastChangedItAndFallsBackToTheAuthor() {
         RubricUserNames names = mock(RubricUserNames.class);
         RubricReadService withNames = new RubricReadService(versions, CATALOG,
-                new RubricResolver(versions, CATALOG, CODEC, mock(com.pte.assessment.ExamDefinitionService.class)), names);
+                new RubricResolver(versions, CATALOG, CODEC, mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)), names);
         ScoringRubricVersion edited = version(RubricVersionStatus.DRAFT, seedJson());
         java.util.UUID editor = java.util.UUID.randomUUID();
         edited.recordUpdater(editor);

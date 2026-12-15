@@ -34,7 +34,7 @@ class PinnedRubricParametersServiceTest {
 
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final PinnedRubricParametersService service = new PinnedRubricParametersService(versions,
-            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class)));
+            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     @ParameterizedTest
     @EnumSource(value = RubricVersionStatus.class, names = {"ACTIVE", "RETIRED"})

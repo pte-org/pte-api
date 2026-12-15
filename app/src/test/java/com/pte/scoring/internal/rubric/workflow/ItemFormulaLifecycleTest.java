@@ -39,7 +39,7 @@ class ItemFormulaLifecycleTest {
 
     private final RubricWorkflowFixture fixture = new RubricWorkflowFixture();
     private final RubricResolver resolver = new RubricResolver(fixture.versions, CATALOG, CODEC,
-            mock(ExamDefinitionService.class));
+            mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
 
     @Test
     void anActivatedFormulaIsWhatTheSimulatorAndTheScorerUse() {

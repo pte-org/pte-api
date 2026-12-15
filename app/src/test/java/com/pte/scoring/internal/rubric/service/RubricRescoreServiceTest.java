@@ -52,7 +52,7 @@ class RubricRescoreServiceTest {
 
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC,
-            mock(ExamDefinitionService.class));
+            mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     private final RubricRescoreService service = new RubricRescoreService(versions, resolver, CATALOG);
     private final ScoringRubricVersion pinned = stored(RubricVersionStatus.RETIRED, defaultsJson());
 

@@ -73,7 +73,7 @@ class DefaultsDoNotChangeEffectiveRubricTest {
         ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
         when(versions.findByPublicId(version.getPublicId())).thenReturn(Optional.of(version));
         return new RubricResolver(versions, catalog, CODEC,
-                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class));
+                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     }
 
     /** Same structure and descriptions as the real catalog; Form bands moved, another Azure table. */
