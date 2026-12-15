@@ -157,7 +157,8 @@ class LlmWritingScorersTest {
                 .contains("4: The source text is summarised comprehensively, demonstrating full comprehension.")
                 .doesNotContain(answer).doesNotContain(PASSAGE);
         assertThat(sent.userText()).contains("\"\"\"\n" + PASSAGE + "\n\"\"\"")
-                .contains("\"\"\"\n" + answer + "\n\"\"\"");
+                .contains("\"\"\"\n" + answer + "\n\"\"\"")
+                .endsWith(com.pte.itembank.PromptTexts.SCORING_HONEST_REASON);
         assertThat(sent.images()).isEmpty();
         assertThat(sent.responseSchema().get("required"))
                 .isEqualTo(List.of("CONTENT", "GRAMMAR", "VOCABULARY", "feedback", "traitRationales", "errors"));

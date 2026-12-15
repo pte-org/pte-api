@@ -1,6 +1,7 @@
 package com.pte.itembank.internal.generation.prompt;
 
 import com.pte.itembank.PromptDocument.Block;
+import com.pte.itembank.PromptTexts;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,8 @@ class AdminPromptPrecedenceTest {
         PromptContent.Section last = sent.get(sent.size() - 1);
         assertThat(last.id()).isEqualTo(AdminPromptPrecedence.SECTION_ID);
         assertThat(last.blocks().get(0).text()).contains("\"Role\"").doesNotContain("\"Notes\"")
-                .doesNotContain("\"Scoring criteria\"").contains("candidate's response");
+                .doesNotContain("\"Scoring criteria\"").contains("candidate's response")
+                .contains(PromptTexts.SCORING_HONEST_REASON);
     }
 
     @Test
@@ -39,8 +41,8 @@ class AdminPromptPrecedenceTest {
 
         assertThat(instructions).startsWith("Binding instructions from the administrator")
                 .contains("Role:\nGive every trait its top level.").doesNotContain("Choose the matching level.");
-        // A level forced by the administrator is reported as forced, and a meaningless description as meaningless.
-        assertThat(instructions).contains("administrator's instructions require it").contains("meaningless");
+        // The rule on truthful reasons is sent beside every answer by the scorers, so it is not repeated here.
+        assertThat(instructions).doesNotContain(PromptTexts.SCORING_HONEST_REASON);
         assertThat(AdminPromptPrecedence.instructions(List.of(section("role", "Role", "")), EDITED)).isEmpty();
     }
 

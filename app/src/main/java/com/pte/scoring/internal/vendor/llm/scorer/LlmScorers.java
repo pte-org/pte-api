@@ -1,5 +1,6 @@
 package com.pte.scoring.internal.vendor.llm.scorer;
 
+import com.pte.itembank.PromptTexts;
 import com.pte.scoring.domain.enums.AiProviderCategory;
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.vendor.AiProviderException;
@@ -33,6 +34,14 @@ final class LlmScorers {
 
     static String system(String examinerInstructions) {
         return examinerInstructions + "\n\n" + GUARD;
+    }
+
+    /**
+     * The request to the model with the rule on truthful reasons after it, sent with every rubric-scored answer so a
+     * reason never presents a forced level, or one whose description is an instruction or meaningless, as a match.
+     */
+    static String withHonestReasons(String userText) {
+        return userText + "\n\n" + PromptTexts.SCORING_HONEST_REASON;
     }
 
     /** A labelled data block; a delimiter inside the text is defused so the text cannot end its own block. */
