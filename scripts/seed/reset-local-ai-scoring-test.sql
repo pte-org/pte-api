@@ -32,6 +32,10 @@ UPDATE exam_definitions d SET rubric_version_public_id =
 WHERE d.public_id IN (SELECT v.exam_definition_public_id FROM exam_sessions s
                       JOIN exam_versions v ON v.public_id=s.exam_version_public_id
                       WHERE s.session_code='AI-SCORE-TEST');
+-- A rubric pinned on the session itself (V87) wins over the definition's, so re-pin that one as well.
+UPDATE exam_sessions SET rubric_version_public_id =
+         (SELECT public_id FROM scoring_rubric_versions WHERE status='ACTIVE' AND NOT deleted)
+WHERE session_code='AI-SCORE-TEST';
 
 -- Practice: answers stay, scores go.
 UPDATE practice_responses SET scoring_status='NONE', scoring_attempts=0, scoring_redispatch_count=0,
