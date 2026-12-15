@@ -7,7 +7,6 @@ import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.exception.AiPromptException;
 import com.pte.itembank.internal.generation.prompt.PromptContent;
 import com.pte.itembank.internal.generation.prompt.PromptFieldsJson;
-import com.pte.itembank.internal.generation.prompt.PictureSettings;
 import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -164,7 +163,6 @@ public class PromptContentValidator {
         String text = PromptTextAssembler.assemble(content);
         PromptRequirements.missingPhrases(kind, promptKey, text)
                 .forEach(phrase -> problems.add(PromptVersionConstants.PROBLEM_MISSING_PHRASE + phrase + "."));
-        problems.addAll(PictureSettings.problems(promptKey, content));
         if (text.length() > PromptVersionConstants.MAX_ASSEMBLED_LENGTH) {
             problems.add(PromptVersionConstants.PROBLEM_TOO_LONG);
         }

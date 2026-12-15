@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class GenerationLimits {
 
     private static final String PICTURE_SETTING_KEY = "ai_picture_generation_enabled";
+    private static final String IMAGE_FALLBACK_SETTING_KEY = "question_generation_image_fallback_to_chart";
 
     private final BillingSettingsService settings;
     private final QuestionGenerationProperties properties;
@@ -53,6 +54,16 @@ public class GenerationLimits {
     /** Rounds a question may be written in: its calls over the calls one round may need (the pipeline's rule). */
     public int maxRoundsPerItem() {
         return Math.max(1, maxCallsPerItem() / Math.max(1, properties.getLimits().getMaxCallsPerRound()));
+    }
+
+    /** Times an AI picture is painted (provider failures or image-review refusals) before giving up on it. */
+    public int maxImageAttempts() {
+        return value(QuestionGenerationLimit.IMAGE_ATTEMPTS, properties.getLlm().getImageMaxAttempts());
+    }
+
+    /** A picture that failed every attempt is made again as a chart at once; false fails it so the person is asked. */
+    public boolean imageFallbackToChart() {
+        return settings.aiSwitch(IMAGE_FALLBACK_SETTING_KEY, false);
     }
 
     /** Hours a paused batch is kept before it is cancelled; 0 (unlimited) keeps it. */
