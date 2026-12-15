@@ -2,6 +2,7 @@ package com.pte.scoring.internal.rubric.controller;
 
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
+import com.pte.scoring.internal.rubric.dto.ItemFormulaCheckRequest;
 import com.pte.scoring.internal.rubric.dto.RubricSimulationRequest;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
@@ -22,14 +23,17 @@ public class RubricSimulationBodyAdvice extends RequestBodyAdviceAdapter {
     @Override
     public boolean supports(MethodParameter parameter, Type targetType,
                             Class<? extends HttpMessageConverter<?>> converterType) {
-        return targetType == RubricSimulationRequest.class;
+        return targetType == RubricSimulationRequest.class || targetType == ItemFormulaCheckRequest.class;
     }
 
     @Override
     public HttpInputMessage beforeBodyRead(HttpInputMessage message, MethodParameter parameter, Type targetType,
                                           Class<? extends HttpMessageConverter<?>> converterType) throws IOException {
-        byte[] body = message.getBody().readNBytes(RubricConstants.MAX_SIMULATION_JSON_BYTES + 1);
-        if (body.length > RubricConstants.MAX_SIMULATION_JSON_BYTES) {
+        // A formula check carries a task type's level texts, which may be as large as stored parameters.
+        int limit = targetType == ItemFormulaCheckRequest.class ? RubricConstants.MAX_PARAMETERS_JSON_BYTES
+                : RubricConstants.MAX_SIMULATION_JSON_BYTES;
+        byte[] body = message.getBody().readNBytes(limit + 1);
+        if (body.length > limit) {
             throw new RubricVersionException(HttpStatus.PAYLOAD_TOO_LARGE, RubricConstants.RUBRIC_PARAMETERS_TOO_LARGE);
         }
         return new HttpInputMessage() {
