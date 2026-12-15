@@ -3,8 +3,8 @@ package com.pte.reporting.internal.formula;
 import com.pte.reporting.FormulaResult;
 import com.pte.reporting.FormulaTerm;
 import com.pte.reporting.ScoreRange;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormula;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -14,11 +14,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import static com.pte.reporting.internal.formula.FormulaBlock.group;
-import static com.pte.reporting.internal.formula.FormulaBlock.number;
-import static com.pte.reporting.internal.formula.FormulaBlock.operator;
-import static com.pte.reporting.internal.formula.FormulaBlock.sum;
-import static com.pte.reporting.internal.formula.FormulaBlock.variable;
+import static com.pte.shared.formula.FormulaBlock.group;
+import static com.pte.shared.formula.FormulaBlock.number;
+import static com.pte.shared.formula.FormulaBlock.operator;
+import static com.pte.shared.formula.FormulaBlock.sum;
+import static com.pte.shared.formula.FormulaBlock.variable;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.compile;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.ratio;
 import static com.pte.reporting.internal.formula.FormulaTestBlocks.seeded;

@@ -13,15 +13,25 @@ class RubricVersionDiffTest {
         var repo = mock(ScoringRubricVersionRepository.class);
         var active = version(RubricVersionStatus.ACTIVE, seedJson());
         var draft = version(RubricVersionStatus.DRAFT, editTask("DESCRIBE_IMAGE",
-                task -> child(task, "traitWeights").put("CONTENT", 4)));
+                task -> child(task, "traitScales").put("CONTENT", 4)));
         when(repo.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
         when(repo.findByPublicId(draft.getPublicId())).thenReturn(Optional.of(draft));
         var service = new RubricDiffService(repo);
         var diff = service.read(draft.getPublicId());
         assertThat(diff.changes()).singleElement().satisfies(change ->
-                assertThat(change.path()).isEqualTo("taskTypes.DESCRIBE_IMAGE.traitWeights.CONTENT"));
+                assertThat(change.path()).isEqualTo("taskTypes.DESCRIBE_IMAGE.traitScales.CONTENT"));
         assertThat(diff.diffDigest()).hasSize(64).isEqualTo(service.read(draft.getPublicId()).diffDigest());
         assertThat(diff.expectedActiveVersionPublicId()).isEqualTo(active.getPublicId());
+    }
+
+    /** The active version may predate the removal of weights; a new draft has none, and that is not a change. */
+    @Test void weightsLeftInAnOlderVersionAreNotReportedAsRemoved() {
+        var repo = mock(ScoringRubricVersionRepository.class);
+        var active = version(RubricVersionStatus.ACTIVE, seedJson());
+        var draft = version(RubricVersionStatus.DRAFT, CODEC.encode(CODEC.decode(seedJson())));
+        when(repo.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
+        when(repo.findByPublicId(draft.getPublicId())).thenReturn(Optional.of(draft));
+        assertThat(new RubricDiffService(repo).read(draft.getPublicId()).changes()).isEmpty();
     }
 
     @Test void digestCoversLockChangesAndDiffIncludesGatesFormAndAzureVersion() {

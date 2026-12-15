@@ -3,14 +3,14 @@ package com.pte.reporting.internal.formula.version;
 import com.pte.reporting.FormulaResult;
 import com.pte.reporting.FormulaTerm;
 import com.pte.reporting.ScoreRange;
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormula;
 import com.pte.reporting.SkillFormulaProvider;
-import com.pte.reporting.internal.formula.FormulaBlock;
 import com.pte.reporting.internal.formula.FormulaCompiler;
 import com.pte.reporting.internal.formula.dto.FormulaEvaluateRequest;
 import com.pte.reporting.internal.formula.dto.FormulaEvaluateResponse;
 import com.pte.reporting.internal.formula.dto.FormulaPreviewResponse;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;

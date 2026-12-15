@@ -2,9 +2,11 @@ package com.pte.scoring.internal.rubric.service;
 
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
+import com.pte.scoring.internal.rubric.formula.ItemFormulaJson;
 import com.pte.scoring.rubric.FormBand;
 import com.pte.scoring.rubric.RubricParameters;
 import com.pte.scoring.rubric.TraitScale;
+import com.pte.shared.formula.ScoreRounding;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -30,11 +32,12 @@ public class RubricParametersCodec {
 
     private static final List<String> ROOT_KEYS =
             List.of(RubricConstants.PARAM_AZURE_BAND_MAPPING_VERSION, RubricConstants.PARAM_TASK_TYPES);
-    private static final List<String> TASK_KEYS = List.of(RubricConstants.PARAM_TRAIT_WEIGHTS,
-            RubricConstants.PARAM_TRAIT_SCALES, RubricConstants.PARAM_FORM_BANDS, RubricConstants.PARAM_GATE_ENABLED);
-    /** Task keys a version writes only when it changed level texts or thresholds; older rows never have them. */
-    private static final List<String> OPTIONAL_TASK_KEYS =
-            List.of(RubricConstants.PARAM_LEVEL_TEXTS, RubricConstants.PARAM_LEVEL_THRESHOLDS);
+    private static final List<String> TASK_KEYS = List.of(RubricConstants.PARAM_TRAIT_SCALES,
+            RubricConstants.PARAM_FORM_BANDS, RubricConstants.PARAM_GATE_ENABLED);
+    /** Task keys a version writes only when it changed something from the default; older rows never have them. */
+    private static final List<String> OPTIONAL_TASK_KEYS = List.of(RubricConstants.PARAM_LEVEL_TEXTS,
+            RubricConstants.PARAM_LEVEL_THRESHOLDS, RubricConstants.PARAM_ITEM_FORMULA,
+            RubricConstants.PARAM_ITEM_ROUNDING, RubricConstants.PARAM_TRAIT_WEIGHTS);
     private static final List<String> BAND_KEYS = List.of(RubricConstants.PARAM_BAND_MIN_WORDS,
             RubricConstants.PARAM_BAND_MAX_WORDS, RubricConstants.PARAM_BAND_SCORE);
 
@@ -84,21 +87,36 @@ public class RubricParametersCodec {
         }
     }
 
+    /** One task type's entry on its own, as the formula check receives it; its trait scales are not read. */
+    public RubricParameters decodeTaskParameters(JsonNode task) {
+        return decodeTask(task, String.valueOf(RubricConstants.AZURE_BAND_MAPPING_VERSION_1));
+    }
+
     private RubricParameters decodeTask(JsonNode task, String azureVersion) {
         requireExactKeys(task, TASK_KEYS, OPTIONAL_TASK_KEYS);
-        Map<String, Integer> weights = new LinkedHashMap<>();
-        JsonNode weightsNode = task.get(RubricConstants.PARAM_TRAIT_WEIGHTS);
-        requireObject(weightsNode);
-        requireTraitLimit(weightsNode);
-        weightsNode.properties().forEach(entry -> weights.put(entry.getKey(), integer(entry.getValue())));
         Map<String, Boolean> gates = new LinkedHashMap<>();
         JsonNode gatesNode = task.get(RubricConstants.PARAM_GATE_ENABLED);
         requireObject(gatesNode);
         requireTraitLimit(gatesNode);
         gatesNode.properties().forEach(entry -> gates.put(entry.getKey(), bool(entry.getValue())));
-        return new RubricParameters(weights, decodeBands(task.get(RubricConstants.PARAM_FORM_BANDS)), gates,
+        return new RubricParameters(decodeBands(task.get(RubricConstants.PARAM_FORM_BANDS)), gates,
                 azureVersion, decodeLevelTexts(task.get(RubricConstants.PARAM_LEVEL_TEXTS)),
-                decodeThresholds(task.get(RubricConstants.PARAM_LEVEL_THRESHOLDS)));
+                decodeThresholds(task.get(RubricConstants.PARAM_LEVEL_THRESHOLDS)),
+                task.has(RubricConstants.PARAM_ITEM_FORMULA)
+                        ? ItemFormulaJson.decode(task.get(RubricConstants.PARAM_ITEM_FORMULA)) : null,
+                decodeRounding(task.get(RubricConstants.PARAM_ITEM_ROUNDING)));
+    }
+
+    private static ScoreRounding decodeRounding(JsonNode node) {
+        if (node == null) {
+            return null;
+        }
+        for (ScoreRounding rounding : ScoreRounding.values()) {
+            if (node.isString() && rounding.name().equals(node.asString())) {
+                return rounding;
+            }
+        }
+        throw invalid(RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
     }
 
     private static Map<String, List<String>> decodeLevelTexts(JsonNode node) {
@@ -187,8 +205,6 @@ public class RubricParametersCodec {
     }
 
     private void encodeTask(ObjectNode node, RubricParameters task, Map<String, TraitScale> traitScales) {
-        ObjectNode weights = node.putObject(RubricConstants.PARAM_TRAIT_WEIGHTS);
-        task.traitWeights().forEach(weights::put);
         ObjectNode scales = node.putObject(RubricConstants.PARAM_TRAIT_SCALES);
         traitScales.forEach((trait, scale) -> {
             if (scale.isPerWord()) {
@@ -216,6 +232,12 @@ public class RubricParametersCodec {
         if (!task.levelThresholds().isEmpty()) {
             ObjectNode thresholds = node.putObject(RubricConstants.PARAM_LEVEL_THRESHOLDS);
             task.levelThresholds().forEach((trait, values) -> values.forEach(thresholds.putArray(trait)::add));
+        }
+        if (task.itemFormula() != null) {
+            ItemFormulaJson.encode(node.putArray(RubricConstants.PARAM_ITEM_FORMULA), task.itemFormula());
+        }
+        if (task.itemRounding() != ScoreRounding.HALF_UP) {
+            node.put(RubricConstants.PARAM_ITEM_ROUNDING, task.itemRounding().name());
         }
     }
 

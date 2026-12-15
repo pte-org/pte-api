@@ -152,7 +152,7 @@ public final class ExplanationFixtureBuilder {
         ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
         when(versions.findByPublicId(pinned.getPublicId())).thenReturn(Optional.of(pinned));
         RubricResolver resolver = new RubricResolver(versions, RubricVersionFixtures.CATALOG,
-                RubricVersionFixtures.CODEC, mock(ExamDefinitionService.class));
+                RubricVersionFixtures.CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
         RubricTraceService traceService = new RubricTraceService(
                 new RubricRescoreService(versions, resolver, RubricVersionFixtures.CATALOG),
                 new PinnedRubricParametersService(versions, resolver));
@@ -203,7 +203,7 @@ public final class ExplanationFixtureBuilder {
 
     private EffectiveRubric rubricOf(String taskType) {
         return new RubricResolver(mock(ScoringRubricVersionRepository.class), RubricVersionFixtures.CATALOG,
-                RubricVersionFixtures.CODEC, mock(ExamDefinitionService.class)).effectiveFor(pinned, taskType);
+                RubricVersionFixtures.CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)).effectiveFor(pinned, taskType);
     }
 
     private static Integer wordCountFor(TaskRubric task, int n) {

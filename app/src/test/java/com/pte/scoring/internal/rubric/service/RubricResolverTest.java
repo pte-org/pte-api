@@ -15,6 +15,7 @@ import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.TraitDefinition;
 import com.pte.scoring.rubric.TraitScale;
+import com.pte.session.SessionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.node.ArrayNode;
@@ -50,19 +51,18 @@ class RubricResolverTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricCatalog catalog = spy(new RubricCatalogImpl());
     private final ExamDefinitionService examDefinitions = mock(ExamDefinitionService.class);
-    private final RubricResolver resolver = new RubricResolver(versions, catalog, CODEC, examDefinitions);
+    private final SessionService sessions = mock(SessionService.class);
+    private final RubricResolver resolver = new RubricResolver(versions, catalog, CODEC, examDefinitions, sessions);
 
     @Test
-    void weightsGatesAndBandsComeFromTheStoredRowNotFromCodeDefaults() {
+    void scalesGatesAndBandsComeFromTheStoredRowNotFromCodeDefaults() {
         String edited = editTask(DI, task -> {
-            child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 3);
             child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false);
         });
         ScoringRubricVersion stored = stored(RubricVersionStatus.ACTIVE, edited);
 
         EffectiveRubric rubric = resolver.resolve(stored.getPublicId(), DI);
 
-        assertThat(rubric.weightOf(RubricTraits.CONTENT)).isEqualTo(3);
         assertThat(rubric.isGateEnabled(RubricTraits.CONTENT)).isFalse();
         assertThat(rubric.parameters().azureMappingVersion()).isEqualTo("1");
         verify(catalog, never()).defaultParameters(anyString());
@@ -86,10 +86,10 @@ class RubricResolverTest {
     @Test
     void resolveActiveUsesTheActiveVersion() {
         ScoringRubricVersion active = version(RubricVersionStatus.ACTIVE,
-                editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 2)));
+                editTask(DI, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
         when(versions.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
 
-        assertThat(resolver.resolveActiveVersion(DI).rubric().weightOf(RubricTraits.CONTENT)).isEqualTo(2);
+        assertThat(resolver.resolveActiveVersion(DI).rubric().isGateEnabled(RubricTraits.CONTENT)).isFalse();
     }
 
     @Test
@@ -171,26 +171,62 @@ class RubricResolverTest {
         when(changedCatalog.find(DI)).thenReturn(Optional.of(rescaled));
         ScoringRubricVersion version1 = stored(RubricVersionStatus.ACTIVE, defaultsJson());
         RubricResolver overChangedCatalog = new RubricResolver(versions, changedCatalog, CODEC,
-                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class));
+                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
 
         assertRubricVersionError(() -> overChangedCatalog.resolve(version1.getPublicId(), DI),
                 HttpStatus.INTERNAL_SERVER_ERROR, RubricConstants.RUBRIC_VERSION_SCALE_DRIFT);
     }
 
-    // ---- the scoring entry points: pinned by the exam definition, or ACTIVE for practice ----
+    // ---- the scoring entry points: pinned by the exam, then its definition, or ACTIVE for practice ----
 
     @Test
-    void anExamDefinitionsPinnedVersionIsResolvedEvenWhenAnotherVersionIsActive() {
+    void anExamDefinitionsPinnedVersionIsResolvedForAnExamWithoutItsOwnPinEvenWhenAnotherVersionIsActive() {
         ScoringRubricVersion pinned = stored(RubricVersionStatus.RETIRED,
-                editTask(WE, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.SPELLING, 1)));
+                editTask(WE, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
         UUID definition = UUID.randomUUID();
         when(examDefinitions.getByPublicId(definition)).thenReturn(definitionPinnedTo(pinned.getPublicId()));
 
-        ResolvedRubric resolved = resolver.resolveForExamDefinition(definition, WE);
+        ResolvedRubric resolved = resolver.resolveForExam(UUID.randomUUID(), definition, WE);
 
         assertThat(resolved.versionPublicId()).isEqualTo(pinned.getPublicId());
-        assertThat(resolved.rubric().weightOf(RubricTraits.SPELLING)).isEqualTo(1);
+        assertThat(resolved.rubric().isGateEnabled(RubricTraits.CONTENT)).isFalse();
         verify(versions, never()).findByStatus(any());
+    }
+
+    @Test
+    void anExamsOwnPinBeatsThePinOfTheTemplateItWasBuiltFrom() {
+        ScoringRubricVersion examPin = stored(RubricVersionStatus.ACTIVE,
+                editTask(WE, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
+        ScoringRubricVersion templatePin = stored(RubricVersionStatus.RETIRED, defaultsJson());
+        UUID session = UUID.randomUUID();
+        UUID definition = UUID.randomUUID();
+        when(sessions.rubricVersionOf(session)).thenReturn(Optional.of(examPin.getPublicId()));
+        when(examDefinitions.getByPublicId(definition)).thenReturn(definitionPinnedTo(templatePin.getPublicId()));
+
+        ResolvedRubric resolved = resolver.resolveForExam(session, definition, WE);
+
+        assertThat(resolved.versionPublicId()).isEqualTo(examPin.getPublicId());
+        assertThat(resolved.rubric().isGateEnabled(RubricTraits.CONTENT)).isFalse();
+        verify(examDefinitions, never()).getByPublicId(any());
+    }
+
+    @Test
+    void twoExamsOfOneTemplateGeneratedOnEitherSideOfAnActivationUseDifferentVersions() {
+        ScoringRubricVersion before = stored(RubricVersionStatus.RETIRED, defaultsJson());
+        ScoringRubricVersion after = stored(RubricVersionStatus.ACTIVE,
+                editTask(WE, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
+        UUID templatePinnedToBefore = UUID.randomUUID();
+        when(examDefinitions.getByPublicId(templatePinnedToBefore))
+                .thenReturn(definitionPinnedTo(before.getPublicId()));
+        UUID generatedBefore = UUID.randomUUID();
+        UUID generatedAfter = UUID.randomUUID();
+        when(sessions.rubricVersionOf(generatedBefore)).thenReturn(Optional.of(before.getPublicId()));
+        when(sessions.rubricVersionOf(generatedAfter)).thenReturn(Optional.of(after.getPublicId()));
+
+        assertThat(resolver.resolveForExam(generatedBefore, templatePinnedToBefore, WE).versionPublicId())
+                .isEqualTo(before.getPublicId());
+        assertThat(resolver.resolveForExam(generatedAfter, templatePinnedToBefore, WE).versionPublicId())
+                .isEqualTo(after.getPublicId());
     }
 
     @Test
@@ -200,7 +236,7 @@ class RubricResolverTest {
         UUID definition = UUID.randomUUID();
         when(examDefinitions.getByPublicId(definition)).thenReturn(definitionPinnedTo(null));
 
-        ResolvedRubric resolved = resolver.resolveForExamDefinition(definition, WE);
+        ResolvedRubric resolved = resolver.resolveForExam(UUID.randomUUID(), definition, WE);
 
         assertThat(resolved.versionPublicId()).isEqualTo(active.getPublicId());
     }
@@ -210,7 +246,7 @@ class RubricResolverTest {
         ScoringRubricVersion active = version(RubricVersionStatus.ACTIVE, defaultsJson());
         when(versions.findByStatus(RubricVersionStatus.ACTIVE)).thenReturn(Optional.of(active));
 
-        assertThat(resolver.resolveForExamDefinition(null, WE).versionPublicId()).isEqualTo(active.getPublicId());
+        assertThat(resolver.resolveForExam(null, null, WE).versionPublicId()).isEqualTo(active.getPublicId());
         verify(examDefinitions, never()).getByPublicId(any());
     }
 
@@ -221,7 +257,7 @@ class RubricResolverTest {
         UUID definition = UUID.randomUUID();
         when(examDefinitions.getByPublicId(definition)).thenReturn(definitionPinnedTo(missing));
 
-        assertRubricVersionError(() -> resolver.resolveForExamDefinition(definition, WE), HttpStatus.NOT_FOUND,
+        assertRubricVersionError(() -> resolver.resolveForExam(UUID.randomUUID(), definition, WE), HttpStatus.NOT_FOUND,
                 RubricConstants.RUBRIC_VERSION_NOT_FOUND);
         verify(versions, never()).findByStatus(any());
     }

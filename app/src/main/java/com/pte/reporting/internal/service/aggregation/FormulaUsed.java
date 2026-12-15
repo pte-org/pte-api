@@ -1,7 +1,7 @@
 package com.pte.reporting.internal.service.aggregation;
 
-import com.pte.reporting.ScoreRounding;
-import com.pte.reporting.internal.formula.FormulaBlock;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.util.List;
 

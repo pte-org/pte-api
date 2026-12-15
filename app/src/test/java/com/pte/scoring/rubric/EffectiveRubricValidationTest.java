@@ -27,13 +27,13 @@ class EffectiveRubricValidationTest {
 
     private static EffectiveRubric withBands(String taskType, List<FormBand> bands) {
         RubricParameters defaults = CATALOG.defaultParameters(taskType);
-        return new EffectiveRubric(task(taskType), new RubricParameters(defaults.traitWeights(), bands,
+        return new EffectiveRubric(task(taskType), new RubricParameters(bands,
                 defaults.gateEnabled(), defaults.azureMappingVersion()));
     }
 
     private static EffectiveRubric withGateMap(String taskType, Map<String, Boolean> gates) {
         RubricParameters defaults = CATALOG.defaultParameters(taskType);
-        return new EffectiveRubric(task(taskType), new RubricParameters(defaults.traitWeights(),
+        return new EffectiveRubric(task(taskType), new RubricParameters(
                 defaults.formBands(), gates, defaults.azureMappingVersion()));
     }
 
@@ -112,15 +112,15 @@ class EffectiveRubricValidationTest {
     @Test
     void gateKeyThatIsNotAGateTraitOfTheTask_isRejected() {
         assertRubricError(() -> withGateMap(DI, Map.of(RubricTraits.PRONUNCIATION, true)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
-        assertRubricError(() -> withGateMap(DI, Map.of("BOGUS", false)), RubricConstants.RUBRIC_WEIGHT_INVALID);
+                RubricConstants.RUBRIC_GATE_UNKNOWN);
+        assertRubricError(() -> withGateMap(DI, Map.of("BOGUS", false)), RubricConstants.RUBRIC_GATE_UNKNOWN);
     }
 
     @Test
     void anyGateKeyOnATaskWithoutGates_isRejected() {
         assertThat(task(RA).gateTraits()).isEmpty();
         assertRubricError(() -> withGateMap(RA, Map.of(RubricTraits.CONTENT, true)),
-                RubricConstants.RUBRIC_WEIGHT_INVALID);
+                RubricConstants.RUBRIC_GATE_UNKNOWN);
     }
 
     @Test

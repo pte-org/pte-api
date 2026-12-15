@@ -52,7 +52,7 @@ class HostExamTemplateServiceTest {
     @BeforeEach
     void setUp() {
         service = new HostExamTemplateService(repository, null, null, null, null, com.pte.TestClocks.fixed(), null,
-                null, () -> Optional.of(UUID.randomUUID()));
+                null);
         host = new CurrentUser(UUID.randomUUID(), TENANT, List.of("HOST_ADMIN"));
     }
 
@@ -72,6 +72,7 @@ class HostExamTemplateServiceTest {
         assertThat(response.baseDefinitionPublicId()).isEqualTo(base.getPublicId());
         assertThat(response.code()).startsWith("HOST_");
         assertThat(response.items()).hasSize(base.getItems().size());
+        assertThat(response.rubricVersionPublicId()).isNull();
     }
 
     @Test

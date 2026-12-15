@@ -1,7 +1,7 @@
 package com.pte.reporting.internal.formula.version;
 
 import com.pte.reporting.SkillFormula;
-import com.pte.reporting.internal.formula.FormulaBlock;
+import com.pte.shared.formula.FormulaBlock;
 
 import java.util.List;
 

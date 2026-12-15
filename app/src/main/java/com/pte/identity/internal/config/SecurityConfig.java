@@ -59,6 +59,8 @@ public class SecurityConfig {
             "/api/v1/public/locations/vietnam/provinces/*/wards",
             // The skill score formula in force, shown and tried out on the public "About PTE" page.
             "/api/v1/skill-score-formulas/active", "/api/v1/skill-score-formulas/active/evaluate",
+            // The item score rules in force, tried out with made-up points on the same page.
+            "/api/v1/scoring-rubrics/active/item-rules", "/api/v1/scoring-rubrics/active/item-scores",
             // API docs (Swagger UI and the OpenAPI spec; springdoc.* in application.yml). Reading them needs no
             // sign-in; the endpoints they list still do. Off unless SWAGGER_ENABLED=true (set only in docker-compose.services.yml), so on the server these paths 404.
             "/api/v1/api-docs", "/api/v1/api-docs/**", "/api/v1/swagger-ui.html", "/api/v1/swagger-ui/**");

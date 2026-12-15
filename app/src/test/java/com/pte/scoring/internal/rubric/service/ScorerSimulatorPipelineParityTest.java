@@ -26,7 +26,7 @@ import static org.mockito.Mockito.*;
 /** Actual production scorers with deterministic LLM/Azure responses, compared with the sandbox API service. */
 class ScorerSimulatorPipelineParityTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
-    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class));
+    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     private final RubricSimulationService simulator = new RubricSimulationService(versions, resolver);
     private final StructuredModelClient gemini = mock(StructuredModelClient.class);
     private final SpeechAudioLoader audio = mock(SpeechAudioLoader.class);
@@ -40,7 +40,6 @@ class ScorerSimulatorPipelineParityTest {
             var version = version(RubricVersionStatus.DRAFT, editTask(task, node -> {
                 child(node, "gateEnabled").put("CONTENT", gates);
                 if (child(node, "gateEnabled").has("FORM")) child(node, "gateEnabled").put("FORM", gates);
-                child(node, "traitWeights").put("CONTENT", 2);
             }));
             when(versions.findByPublicId(version.getPublicId())).thenReturn(Optional.of(version));
             EffectiveRubric rubric = resolver.effectiveFor(version, task);

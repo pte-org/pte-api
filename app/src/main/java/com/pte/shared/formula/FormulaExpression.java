@@ -1,4 +1,4 @@
-package com.pte.reporting.internal.formula;
+package com.pte.shared.formula;
 
 import java.math.BigDecimal;
 
@@ -6,7 +6,7 @@ import java.math.BigDecimal;
  * The parsed formula. Brackets the author placed are kept as {@link Group}, so {@link #text()} reads back exactly as
  * arranged and needs no precedence rules of its own.
  */
-sealed interface FormulaExpression {
+public sealed interface FormulaExpression {
 
     String text();
 
@@ -17,10 +17,10 @@ sealed interface FormulaExpression {
         }
     }
 
-    record Variable(boolean isWeight) implements FormulaExpression {
+    record Variable(String name) implements FormulaExpression {
         @Override
         public String text() {
-            return isWeight ? FormulaConstants.VARIABLE_WEIGHT : FormulaConstants.VARIABLE_AVERAGE;
+            return name;
         }
     }
 

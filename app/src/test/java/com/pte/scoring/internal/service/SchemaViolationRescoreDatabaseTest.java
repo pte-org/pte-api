@@ -101,7 +101,7 @@ class SchemaViolationRescoreDatabaseTest {
                         ScoringConstants.TASK_TYPE_WRITE_ESSAY, essay(), null, null, false,
                         "Should cities ban cars?", null, null, null, null, "WRITING", null, null, null, null, null)));
         String we = ScoringConstants.TASK_TYPE_WRITE_ESSAY;
-        when(rubricResolver.resolveForExamDefinition(any(), eq(we))).thenReturn(new ResolvedRubric(VERSION,
+        when(rubricResolver.resolveForExam(any(), any(), eq(we))).thenReturn(new ResolvedRubric(VERSION,
                 new EffectiveRubric(CATALOG.find(we).orElseThrow(), CATALOG.defaultParameters(we))));
         AiScoringResultPersistenceService persistence = new AiScoringResultPersistenceService(answerRepository,
                 mock(SessionGradingGateway.class), JSON, mock(ApplicationEventPublisher.class), null,

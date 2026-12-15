@@ -34,16 +34,14 @@ class ExamDefinitionCommandService {
     private final ExamDefinitionItemMapper itemMapper;
     private final AuditLogService auditLogService;
     private final TaskTypeObservability observability;
-    private final RubricVersionPinning rubricPinning;
     private final AuditLogChangeWriter changeWriter;
 
     ExamDefinitionCommandService(ExamDefinitionRepository repository, ExamDefinitionValidator validator,
             ExamDefinitionItemMapper itemMapper, AuditLogService auditLogService,
-            TaskTypeObservability observability, RubricVersionPinning rubricPinning,
+            TaskTypeObservability observability,
             AuditLogChangeWriter changeWriter) {
         this.changeWriter = changeWriter;
         this.observability = observability;
-        this.rubricPinning = rubricPinning;
         this.repository = repository;
         this.validator = validator;
         this.itemMapper = itemMapper;
@@ -66,7 +64,6 @@ class ExamDefinitionCommandService {
         draft.setStatus(ExamDefinitionStatus.DRAFT);
         draft.setTemplatePolicy(TemplatePolicies.platform(request.templatePolicy()));
         draft.setAuthorUserPublicId(caller == null ? null : caller.userId());
-        draft.setRubricVersionPublicId(rubricPinning.active());
 
         ExamDefinition saved = saveOrTranslateConflict(draft);
         auditState(caller, ExamDefinitionConstants.AUDIT_CREATED, saved,
@@ -76,7 +73,7 @@ class ExamDefinitionCommandService {
 
     /**
      * Copies every item of source into a new DRAFT of the same code, with the platform's next version number. The clone
-     * is a new version of the family, so it pins the ACTIVE rubric version; the source (often ACTIVE or RETIRED) keeps its own pin.
+     * is a new version of the family. Templates carry no rubric pin: an exam pins the rubric when its paper is generated.
      */
     ExamDefinitionResponse cloneToDraft(ExamDefinition source, CurrentUser caller) {
         requireDraftCreate(caller);
@@ -95,7 +92,6 @@ class ExamDefinitionCommandService {
         draft.setListeningSeconds(source.getListeningSeconds());
         draft.setCefrTargets(new java.util.ArrayList<>(source.getCefrTargets()));
         source.getItems().forEach(item -> draft.addItem(itemMapper.copyItem(item)));
-        draft.setRubricVersionPublicId(rubricPinning.active());
 
         ExamDefinition saved = saveOrTranslateConflict(draft);
         auditState(caller, ExamDefinitionConstants.AUDIT_CLONED, saved,

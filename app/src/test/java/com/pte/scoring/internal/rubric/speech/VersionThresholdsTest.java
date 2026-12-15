@@ -96,7 +96,7 @@ class VersionThresholdsTest {
     private static EffectiveRubric rubric(Map<String, List<String>> texts, Map<String, List<Integer>> thresholds) {
         TaskRubric task = CATALOG.find(RS).orElseThrow();
         RubricParameters base = CATALOG.defaultParameters(RS);
-        return new EffectiveRubric(task, new RubricParameters(base.traitWeights(), base.formBands(),
+        return new EffectiveRubric(task, new RubricParameters(base.formBands(),
                 base.gateEnabled(), TABLE, texts.isEmpty() && !thresholds.isEmpty() ? sevenLevels(thresholds) : texts,
                 thresholds));
     }

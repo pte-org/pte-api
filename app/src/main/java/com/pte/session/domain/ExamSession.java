@@ -73,6 +73,10 @@ public class ExamSession extends BaseEntity {
     @Column
     private UUID examVersionPublicId;
 
+    /** Rubric version this exam is marked with, pinned when the paper is generated; empty on sessions made before it existed. */
+    @Column(name = "rubric_version_public_id")
+    private UUID rubricVersionPublicId;
+
     @Column
     private UUID examDefinitionPublicId;
 

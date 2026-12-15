@@ -60,7 +60,7 @@ class RubricReadControllerTest {
     void setUp() {
         RubricReadService service = new RubricReadService(versions, CATALOG,
                 new RubricResolver(versions, CATALOG, CODEC,
-                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class)));
+                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
         context = new AnnotationConfigApplicationContext();
         context.register(MethodSecurityConfig.class);
         context.registerBean(RubricReadController.class, () -> new RubricReadController(service));

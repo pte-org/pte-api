@@ -19,17 +19,16 @@ import static org.mockito.Mockito.*;
 
 class ScorerSimulatorParityTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
-    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class));
+    private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     private final RubricSimulationService simulator = new RubricSimulationService(versions, resolver);
 
     @ParameterizedTest
     @ValueSource(strings = {"DESCRIBE_IMAGE", "RE_TELL_LECTURE", "RESPOND_TO_A_SITUATION",
             "SUMMARIZE_GROUP_DISCUSSION", "SUMMARIZE_WRITTEN_TEXT", "WRITE_ESSAY", "SUMMARIZE_SPOKEN_TEXT"})
-    void allSevenGatedTasksMatchIncludingDisabledGatesAndChangedWeights(String task) {
+    void allSevenGatedTasksMatchIncludingDisabledGates(String task) {
         for (boolean enabled : List.of(true, false)) {
             String parameters = editTask(task, node -> {
                 child(node, "gateEnabled").put("CONTENT", enabled);
-                child(node, "traitWeights").put("CONTENT", 2);
             });
             for (int content : List.of(0, 1)) {
                 assertParity(task, parameters, content, new SimulationTextMetrics(60, 1, false, true, false), null);
@@ -55,6 +54,13 @@ class ScorerSimulatorParityTest {
     @ValueSource(ints = {1, 30, 80})
     void readAloudUsesThePassageLength(int words) {
         assertParity("READ_ALOUD", seedJson(), 1, null, words);
+    }
+
+    @Test
+    void aTaskTypesOwnFormulaMatches() {
+        String parameters = editTask("DESCRIBE_IMAGE", node -> node.putArray("itemFormula")
+                .addObject().put("type", "NUMBER").put("value", "42"));
+        assertParity("DESCRIBE_IMAGE", parameters, 1, null, null);
     }
 
     @Test

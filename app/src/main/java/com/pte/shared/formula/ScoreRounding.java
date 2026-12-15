@@ -1,8 +1,8 @@
-package com.pte.reporting;
+package com.pte.shared.formula;
 
 import java.math.RoundingMode;
 
-/** How the result of a skill score formula becomes the whole number shown on a report. */
+/** How the result of a score formula becomes the whole number shown on a report. */
 public enum ScoreRounding {
     HALF_UP(RoundingMode.HALF_UP),
     HALF_EVEN(RoundingMode.HALF_EVEN),

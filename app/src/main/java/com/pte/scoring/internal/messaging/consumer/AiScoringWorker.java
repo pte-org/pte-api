@@ -226,7 +226,8 @@ public class AiScoringWorker {
     /** A pinned version that is missing, drifted or unreadable fails the answer; it never falls back to a default. */
     private ResolvedRubric resolveRubric(AiEvaluation evaluation, String taskType) {
         try {
-            return rubricResolver.resolveForExamDefinition(evaluation.getExamDefinitionPublicId(), taskType);
+            return rubricResolver.resolveForExam(evaluation.getSessionPublicId(), evaluation.getExamDefinitionPublicId(),
+                    taskType);
         } catch (DomainException ex) {
             throw new AiProviderException(ScoringConstants.AI_RUBRIC_UNRESOLVED, ex);
         }

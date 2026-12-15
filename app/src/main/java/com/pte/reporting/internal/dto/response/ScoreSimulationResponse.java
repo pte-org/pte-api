@@ -1,6 +1,6 @@
 package com.pte.reporting.internal.dto.response;
 
-import com.pte.reporting.ScoreRounding;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.util.List;
 import java.util.UUID;

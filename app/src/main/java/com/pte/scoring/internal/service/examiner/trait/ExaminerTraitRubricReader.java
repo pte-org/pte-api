@@ -1,6 +1,5 @@
 package com.pte.scoring.internal.service.examiner.trait;
 
-import com.pte.assessment.ExamDefinitionService;
 import com.pte.scoring.domain.AiEvaluation;
 import com.pte.scoring.domain.ScoringRubricVersion;
 import com.pte.scoring.domain.ScoringRubricVersion.RubricVersionStatus;
@@ -16,12 +15,11 @@ import java.util.*;
 /** Per-call caches avoid per-answer definition/version queries in the assigned-attempt detail. */
 @Service
 public class ExaminerTraitRubricReader {
-    private final ExamDefinitionService definitions;
     private final ScoringRubricVersionRepository versions;
     private final RubricResolver resolver;
 
-    public ExaminerTraitRubricReader(ExamDefinitionService definitions, ScoringRubricVersionRepository versions, RubricResolver resolver) {
-        this.definitions = definitions; this.versions = versions; this.resolver = resolver;
+    public ExaminerTraitRubricReader(ScoringRubricVersionRepository versions, RubricResolver resolver) {
+        this.versions = versions; this.resolver = resolver;
     }
     @Transactional(readOnly = true)
     public ResolvedRubric read(AiEvaluation answer) { return new ReadContext().read(answer); }
@@ -44,13 +42,13 @@ public class ExaminerTraitRubricReader {
     private static InvalidExaminerScoreException unreadable() { return new InvalidExaminerScoreException(ExaminerScoringConstants.RUBRIC_NOT_READABLE); }
 
     private final class ReadContext {
-        private final Map<UUID, UUID> pins = new HashMap<>();
+        private final Map<String, Optional<UUID>> pins = new HashMap<>();
         private final Map<UUID, ScoringRubricVersion> rows = new HashMap<>();
         private final Map<String, ResolvedRubric> tasks = new HashMap<>();
         private ScoringRubricVersion active;
         ResolvedRubric read(AiEvaluation answer) {
-            UUID pin = answer.getExamDefinitionPublicId() == null ? null
-                    : pins.computeIfAbsent(answer.getExamDefinitionPublicId(), id -> definitions.getByPublicId(id).rubricVersionPublicId());
+            UUID pin = pins.computeIfAbsent(answer.getSessionPublicId() + ":" + answer.getExamDefinitionPublicId(),
+                    key -> Optional.ofNullable(resolver.examPin(answer.getSessionPublicId(), answer.getExamDefinitionPublicId()))).orElse(null);
             if (pin == null) pin = answer.getRubricVersionPublicId();
             ScoringRubricVersion version;
             if (pin == null) {

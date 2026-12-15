@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.seedWithoutWeights;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.CATALOG;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.CODEC;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.JSON;
@@ -35,7 +36,7 @@ class LevelParametersValidatorTest {
     @Test
     void storedVersionsWithoutTheNewKeysReadAndWriteBackByteForByte() {
         // Key order inside an object is not significant (and maps do not keep it); the content must be identical.
-        assertThat(JSON.readTree(CODEC.encode(CODEC.decode(seedJson())))).isEqualTo(JSON.readTree(seedJson()));
+        assertThat(JSON.readTree(CODEC.encode(CODEC.decode(seedJson())))).isEqualTo(seedWithoutWeights());
         assertThat(JSON.readTree(CODEC.encode(CODEC.decode(defaultsJson())))).isEqualTo(JSON.readTree(defaultsJson()));
         assertThat(CODEC.decode(defaultsJson()).taskTypes().values())
                 .allSatisfy(task -> {

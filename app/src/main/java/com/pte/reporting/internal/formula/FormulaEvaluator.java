@@ -2,11 +2,12 @@ package com.pte.reporting.internal.formula;
 
 import com.pte.reporting.FormulaResult;
 import com.pte.reporting.FormulaTerm;
-import com.pte.reporting.internal.formula.FormulaExpression.Binary;
-import com.pte.reporting.internal.formula.FormulaExpression.Constant;
-import com.pte.reporting.internal.formula.FormulaExpression.Group;
-import com.pte.reporting.internal.formula.FormulaExpression.Sum;
-import com.pte.reporting.internal.formula.FormulaExpression.Variable;
+import com.pte.shared.formula.FormulaExpression;
+import com.pte.shared.formula.FormulaExpression.Binary;
+import com.pte.shared.formula.FormulaExpression.Constant;
+import com.pte.shared.formula.FormulaExpression.Group;
+import com.pte.shared.formula.FormulaExpression.Sum;
+import com.pte.shared.formula.FormulaExpression.Variable;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -40,7 +41,8 @@ final class FormulaEvaluator {
     private BigDecimal value(FormulaExpression expression, FormulaTerm term) {
         return switch (expression) {
             case Constant constant -> constant.value();
-            case Variable variable -> variable.isWeight() ? term.weight() : term.average();
+            case Variable variable -> FormulaConstants.VARIABLE_WEIGHT.equals(variable.name())
+                    ? term.weight() : term.average();
             case Group group -> value(group.inner(), term);
             case Binary binary -> apply(binary, value(binary.left(), term), value(binary.right(), term));
             case Sum sum -> total(sum);

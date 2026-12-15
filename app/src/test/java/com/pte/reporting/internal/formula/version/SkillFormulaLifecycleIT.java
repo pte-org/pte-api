@@ -1,14 +1,14 @@
 package com.pte.reporting.internal.formula.version;
 
-import com.pte.reporting.ScoreRounding;
 import com.pte.reporting.SkillFormulaProvider;
 import com.pte.reporting.domain.SkillFormulaVersion;
 import com.pte.reporting.domain.SkillFormulaVersion.Status;
-import com.pte.reporting.internal.formula.FormulaBlock;
 import com.pte.reporting.internal.formula.FormulaConstants;
 import com.pte.reporting.internal.formula.dto.FormulaCreateRequest;
 import com.pte.reporting.internal.formula.dto.FormulaUpdateRequest;
 import com.pte.shared.audit.AuditLogService;
+import com.pte.shared.formula.FormulaBlock;
+import com.pte.shared.formula.ScoreRounding;
 import com.pte.shared.security.CurrentUser;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,9 +30,9 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
-import static com.pte.reporting.internal.formula.FormulaBlock.number;
-import static com.pte.reporting.internal.formula.FormulaBlock.operator;
-import static com.pte.reporting.internal.formula.FormulaBlock.variable;
+import static com.pte.shared.formula.FormulaBlock.number;
+import static com.pte.shared.formula.FormulaBlock.operator;
+import static com.pte.shared.formula.FormulaBlock.variable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
