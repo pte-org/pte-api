@@ -51,7 +51,6 @@ class ExamDefinitionAdminServiceTest {
     @Mock
     private AuditLogService auditLogService;
 
-    private static final UUID ACTIVE_RUBRIC = UUID.randomUUID();
 
     private ExamDefinitionAdminService service;
 
@@ -60,10 +59,10 @@ class ExamDefinitionAdminServiceTest {
         service = pinned(null, null);
     }
 
-    /** The full constructor with a rubric pin port: every created or cloned draft pins {@link #ACTIVE_RUBRIC}. */
+    /** The full constructor. Templates no longer pin a rubric: an exam pins it when its paper is generated. */
     private ExamDefinitionAdminService pinned(QuestionTypeService questionTypes, AuditLogService audit) {
         return new ExamDefinitionAdminService(repository, questionTypes, null, audit, null, null, null,
-                com.pte.TestClocks.fixed(), null, () -> Optional.of(ACTIVE_RUBRIC), null);
+                com.pte.TestClocks.fixed(), null, null);
     }
 
     /** 22 items covering every required task type + every skill weight, valid per FR-05. */
@@ -141,7 +140,7 @@ class ExamDefinitionAdminServiceTest {
         assertThat(oldActive.getStatus()).isEqualTo(ExamDefinitionStatus.RETIRED);
         assertThat(target.getStatus()).isEqualTo(ExamDefinitionStatus.ACTIVE);
         assertThat(response.status()).isEqualTo("ACTIVE");
-        // Activation and retirement never re-pin: both keep the rubric version pinned at creation.
+        // Activation and retirement never touch a legacy pin that an old template still carries.
         assertThat(oldActive.getRubricVersionPublicId()).isEqualTo(oldPin);
         assertThat(response.rubricVersionPublicId()).isEqualTo(draftPin);
     }
@@ -303,6 +302,8 @@ class ExamDefinitionAdminServiceTest {
         assertThat(response.name()).isEqualTo("Custom template");
         assertThat(response.status()).isEqualTo("DRAFT");
         assertThat(response.items()).isEmpty();
+        // Templates pin no rubric: an exam pins the active one when its paper is generated.
+        assertThat(response.rubricVersionPublicId()).isNull();
     }
 
     @Test
@@ -363,6 +364,7 @@ class ExamDefinitionAdminServiceTest {
     void cloneToDraft_copiesAllItemsAndIncrementsVersion() {
         UUID sourceId = UUID.randomUUID();
         ExamDefinition source = fullyValidTemplate(sourceId, "APEUNI_V5", 3, ExamDefinitionStatus.ACTIVE);
+        source.setRubricVersionPublicId(UUID.randomUUID());
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(sourceId)).thenReturn(Optional.of(source));
         when(repository.findAllByCodeForUpdate("APEUNI_V5")).thenReturn(List.of(source));
         when(repository.findMaxPlatformVersion()).thenReturn(3);
@@ -373,6 +375,7 @@ class ExamDefinitionAdminServiceTest {
         assertThat(response.version()).isEqualTo(4);
         assertThat(response.status()).isEqualTo("DRAFT");
         assertThat(response.items()).hasSize(source.getItems().size());
+        assertThat(response.rubricVersionPublicId()).isNull();
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.pte.assessment.internal.service.definition;
 
-import com.pte.assessment.ActiveRubricVersionPin;
 import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.domain.ExamDefinition;
 import com.pte.assessment.domain.ExamDefinitionItem;
@@ -57,22 +56,20 @@ public class HostExamTemplateService {
     private final Clock clock;
     private final ExamDefinitionValidator validator;
     private final ExamDefinitionItemMapper itemMapper;
-    private final RubricVersionPinning rubricPinning;
 
-    /** Compatibility constructor without audio labels or a rubric pin port (creating a template then fails). */
+    /** Compatibility constructor without audio labels. */
     public HostExamTemplateService(ExamDefinitionRepository repository, QuestionTypeService questionTypeService,
             TaskRuntimeProfileService runtimeProfileService, ItembankService itembankService,
             AuditLogService auditLogService, Clock clock, ExamDefinitionService examDefinitionService) {
         this(repository, questionTypeService, runtimeProfileService, itembankService, auditLogService, clock,
-                examDefinitionService, null, null);
+                examDefinitionService, null);
     }
 
     @Autowired
     public HostExamTemplateService(ExamDefinitionRepository repository, QuestionTypeService questionTypeService,
             TaskRuntimeProfileService runtimeProfileService, ItembankService itembankService,
             AuditLogService auditLogService, Clock clock, ExamDefinitionService examDefinitionService,
-            TaskTypeStimulusService stimulusService, ActiveRubricVersionPin activeRubricVersionPin) {
-        this.rubricPinning = new RubricVersionPinning(activeRubricVersionPin);
+            TaskTypeStimulusService stimulusService) {
         this.labeler = new HostTemplateLabeler(repository, stimulusService);
         this.repository = repository;
         this.examDefinitionService = examDefinitionService;
@@ -240,7 +237,6 @@ public class HostExamTemplateService {
         draft.setCefrTargets(new java.util.ArrayList<>(source.getCefrTargets()));
         draft.setReadingSeconds(source.getReadingSeconds());
         draft.setListeningSeconds(source.getListeningSeconds());
-        draft.setRubricVersionPublicId(rubricPinning.inheritedFrom(source.getRubricVersionPublicId()));
         // A task type retired since the default was published would make every save fail, so it is left out and the
         // weight it carried is shared out among the rest of its column.
         HostTemplateWeights.keepActive(source.getItems(),
