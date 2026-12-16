@@ -22,6 +22,7 @@ import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.practice.PracticeResponseMediaValidator;
 import com.pte.scoring.ScoringService;
+import com.pte.reporting.SkillFormulaProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,12 @@ public class PracticeResponseService {
     private final PracticeScoringStateService scoringStateService;
     private final PracticeAnswerScoringRouter scoringRouter;
     private final PracticeResponseFactory responseFactory;
+    private SkillFormulaProvider skillFormulas;
+
+    @Autowired(required = false)
+    void setSkillFormulas(SkillFormulaProvider skillFormulas) {
+        this.skillFormulas = skillFormulas;
+    }
 
     @Autowired(required = false)
     void setMockTestService(PracticeMockTestService mockTestService) {
@@ -153,6 +160,18 @@ public class PracticeResponseService {
         if (!items.isEmpty() && items.stream().noneMatch(item -> item.getStatus() == PracticeResponseStatus.PENDING)) {
             session.setStatus(PracticeSessionStatus.COMPLETED);
             session.setCompletedAt(now);
+            pinSkillFormula(session);
+        }
+    }
+
+    /**
+     * Pins the skill score formula in force on a session that has just completed, so its estimated scores keep that
+     * formula when another version is activated later (as a published exam report does). Every path that completes a
+     * session calls it; a session already pinned keeps its formula.
+     */
+    public void pinSkillFormula(PracticeSession session) {
+        if (skillFormulas != null && session.getSkillFormulaPublicId() == null) {
+            session.setSkillFormulaPublicId(skillFormulas.activeVersionPublicId());
         }
     }
 

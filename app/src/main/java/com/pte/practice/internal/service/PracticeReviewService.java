@@ -95,7 +95,7 @@ public class PracticeReviewService {
             return null;
         }
         var template = mockTestService.templateForSession(session.getMockTestId());
-        return template == null ? null : mockTestService.estimateFor(items, template);
+        return template == null ? null : mockTestService.estimateFor(session, items, template);
     }
 
     /** The pinned option texts let the review show what was picked; a damaged snapshot only hides them. */

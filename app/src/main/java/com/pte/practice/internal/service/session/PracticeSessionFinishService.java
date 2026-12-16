@@ -72,6 +72,7 @@ public class PracticeSessionFinishService {
         }
         session.setStatus(PracticeSessionStatus.COMPLETED);
         session.setCompletedAt(now);
+        itemService.pinSkillFormula(session);
         session.setLastActivityAt(now);
         sessionRepository.saveAndFlush(session);
         return true;

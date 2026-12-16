@@ -109,6 +109,14 @@ public class PracticeSession extends BaseEntity {
     @Column(name = "mock_test_id")
     private Long mockTestId;
 
+    /**
+     * The skill score formula version in force when the session completed, so a later activation never changes the
+     * scores of a finished attempt (as a published exam report keeps its formula). Null for sessions completed
+     * before the pin existed; they use the ACTIVE version.
+     */
+    @Column(name = "skill_formula_public_id")
+    private UUID skillFormulaPublicId;
+
     @Version
     private Long version;
 

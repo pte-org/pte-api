@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -74,9 +75,28 @@ public class PracticeScoreEstimator {
         return formulas.active();
     }
 
+    /**
+     * The formula a session is estimated with: the version pinned when it completed, else (a session completed before
+     * the pin existed, or a pin that cannot be read) the ACTIVE one.
+     */
+    public SkillFormula formulaFor(UUID pinnedVersionPublicId) {
+        if (pinnedVersionPublicId != null) {
+            try {
+                return formulas.version(pinnedVersionPublicId);
+            } catch (RuntimeException ex) {
+                // fall through to the active formula
+            }
+        }
+        return formulas.active();
+    }
+
     public PracticeEstimatedScoresResponse estimate(List<ScoredItem> items,
             List<ExamDefinitionItemResponse> templateItems) {
-        SkillFormula formula = formulas.active();
+        return estimate(formulas.active(), items, templateItems);
+    }
+
+    public PracticeEstimatedScoresResponse estimate(SkillFormula formula, List<ScoredItem> items,
+            List<ExamDefinitionItemResponse> templateItems) {
         Averages averages = averages(items);
         Map<String, FormulaResult> results = skillResults(formula, averages, templateItems);
         Map<String, ScoreRange> scales = scales(formula, templateItems);

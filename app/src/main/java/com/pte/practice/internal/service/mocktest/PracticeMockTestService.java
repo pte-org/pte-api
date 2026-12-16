@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -176,12 +177,13 @@ public class PracticeMockTestService {
                         latestByTest.values().stream().map(PracticeSession::getId).toList()).stream()
                 .collect(Collectors.groupingBy(PracticeResponse::getPracticeSessionId));
         Map<UUID, ExamDefinitionResponse> templates = templatesFor(tests);
-        SkillFormula formula = latestByTest.isEmpty() ? null : estimator.currentFormula();
+        // Each attempt keeps the formula pinned when it completed; read each version once.
+        Map<UUID, SkillFormula> formulas = new HashMap<>();
         return tests.stream().map(test -> {
             PracticeSession attempt = latestByTest.get(test.getId());
             return toResponse(test, attempt == null ? null
                     : attemptOf(attempt, itemsBySession.getOrDefault(attempt.getId(), List.of()),
-                            templates.get(test.getTemplatePublicId()), formula));
+                            templates.get(test.getTemplatePublicId()), formulas));
         }).toList();
     }
 
@@ -206,10 +208,14 @@ public class PracticeMockTestService {
         return mockTestItemRepository.findByMockTestIdOrderByOrderIndexAsc(mockTestId);
     }
 
-    /** Estimated scores of a finished attempt, with the template the test was built from (or the active one). */
+    /**
+     * Estimated scores of a finished attempt, with the template the test was built from (or the active one) and the
+     * skill formula pinned when the attempt completed (or the active one).
+     */
     public com.pte.practice.internal.dto.response.mocktest.PracticeEstimatedScoresResponse estimateFor(
-            List<PracticeResponse> items, ExamDefinitionResponse template) {
-        return estimator.estimate(items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
+            PracticeSession session, List<PracticeResponse> items, ExamDefinitionResponse template) {
+        return estimator.estimate(estimator.formulaFor(session.getSkillFormulaPublicId()),
+                items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
     }
 
     @Transactional(readOnly = true)
@@ -243,17 +249,29 @@ public class PracticeMockTestService {
     }
 
     private PracticeMockTestResponse.LatestAttempt attemptOf(PracticeSession session, List<PracticeResponse> items,
-            ExamDefinitionResponse template, SkillFormula formula) {
+            ExamDefinitionResponse template, Map<UUID, SkillFormula> formulas) {
         int answered = (int) items.stream().filter(item -> item.getStatus() == PracticeResponseStatus.ANSWERED).count();
         Integer overall = null;
         ScoreRange scale = null;
         if (session.getStatus() == PracticeSessionStatus.COMPLETED && template != null) {
+            SkillFormula formula = formulaOf(session, formulas);
             overall = estimator.overall(formula,
                     items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
             scale = overall == null ? null : estimator.overallScale(formula, template.items());
         }
         return new PracticeMockTestResponse.LatestAttempt(session.getPublicId(), session.getStatus().name(),
                 answered, items.size(), overall, scale);
+    }
+
+    /** The session's pinned formula (or the active one, under the null key), read once per version. */
+    private SkillFormula formulaOf(PracticeSession session, Map<UUID, SkillFormula> formulas) {
+        UUID pinned = session.getSkillFormulaPublicId();
+        SkillFormula formula = formulas.get(pinned);
+        if (formula == null) {
+            formula = estimator.formulaFor(pinned);
+            formulas.put(pinned, formula);
+        }
+        return formula;
     }
 
     private static List<ExamDefinitionItemResponse> orderedTemplateItems(ExamDefinitionResponse template) {
