@@ -78,6 +78,23 @@ public class IdentityMemberQuery {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /** Of the given active students of the tenant, those that have a reference photo. */
+    public Set<UUID> findStudentPublicIdsWithPhoto(UUID tenantId, Collection<UUID> publicIds) {
+        if (tenantId == null || publicIds == null || publicIds.isEmpty()) {
+            return Set.of();
+        }
+        List<UUID> targetIds = publicIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (targetIds.isEmpty()) {
+            return Set.of();
+        }
+        return userRepository.findActiveByUsersAndOrganization(targetIds, tenantId).stream()
+                .filter(User::isActive)
+                .filter(user -> user.hasRole(Role.STUDENT))
+                .filter(user -> user.getPhotoMediaPublicId() != null)
+                .map(User::getPublicId)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     public List<IdentityRoleMember> findActiveRoleMembers(Role role) {
         if (role == null) {
             return List.of();

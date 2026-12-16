@@ -13,11 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /** Read-only vendor sandbox. No exam/attempt data and no provider dependency, directly or through resolution. */
 @Service
@@ -63,12 +62,12 @@ public class RubricSimulationService {
         ScoreTrace trace = RubricScorer.score(rubric, new TraitScoreSet(scores, request.wordCount()));
         boolean gated = trace.gateTriggeredBy() != null;
         return new RubricSimulationResponse(version.getPublicId(), trace.itemScore(), formBand, trace,
-                gated ? null : sum(trace, TraitContribution::weightedContribution),
-                gated ? null : sum(trace, TraitContribution::effectiveWeight));
+                gated ? null : sum(trace, TraitContribution::achieved),
+                gated ? null : sum(trace, TraitContribution::max));
     }
 
-    private static BigDecimal sum(ScoreTrace trace, Function<TraitContribution, BigDecimal> value) {
-        return trace.contributions().stream().map(value).reduce(BigDecimal.ZERO, BigDecimal::add);
+    private static int sum(ScoreTrace trace, ToIntFunction<TraitContribution> value) {
+        return trace.contributions().stream().mapToInt(value).sum();
     }
 
     private static Map<String, Integer> exactScores(RubricSimulationRequest request) {

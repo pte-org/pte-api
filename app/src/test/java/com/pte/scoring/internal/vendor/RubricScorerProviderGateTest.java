@@ -2,9 +2,9 @@ package com.pte.scoring.internal.vendor;
 
 import com.pte.scoring.internal.constant.ScoringConstants;
 import com.pte.scoring.internal.rubric.catalog.RubricCatalogImpl;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeSpokenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.SummarizeWrittenTextScorer;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeSpokenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.SummarizeWrittenTextScorer;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.TaskRubric;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class RubricScorerProviderGateTest {
     private static final String SCAN_ROOT = "com.pte.scoring";
 
     @Test
-    void everyAnswerScorerBeanIsGatedOnTheAzureGeminiProvider() throws ClassNotFoundException {
+    void everyAnswerScorerBeanIsGatedOnTheAzureModelProvider() throws ClassNotFoundException {
         List<Class<?>> scorers = scorerComponents(RUBRIC_PROVIDER);
 
         assertThat(scorers).contains(WriteEssayScorer.class, SummarizeWrittenTextScorer.class,
@@ -73,7 +73,7 @@ class RubricScorerProviderGateTest {
     }
 
     @Test
-    void everyRubricScoredTaskTypeHasAScorerBeanUnderAzureGemini() throws ClassNotFoundException {
+    void everyRubricScoredTaskTypeHasAScorerBeanUnderAzureModel() throws ClassNotFoundException {
         List<String> handled = new ArrayList<>();
         for (Class<?> scorer : scorerComponents(RUBRIC_PROVIDER)) {
             handled.add(scorer.getSimpleName());

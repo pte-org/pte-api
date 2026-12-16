@@ -24,5 +24,14 @@ public record OrganizationResponse(
         String provinceName,
         String wardCode,
         String wardName,
-        String facilityType) {
+        String facilityType,
+        String contactEmail,
+        Long studentCount) {
+
+    /** Copy carrying the current student count; null elsewhere because counting per row would be an N+1 on lists. */
+    public OrganizationResponse withStudentCount(long count) {
+        return new OrganizationResponse(publicId, code, name, organizationType, taxCode, status, suspendedUntil,
+                packageName, studentLimit, logoUrl, primaryColor, address, provinceCode, provinceName, wardCode,
+                wardName, facilityType, contactEmail, count);
+    }
 }

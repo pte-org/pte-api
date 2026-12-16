@@ -50,4 +50,12 @@ public class QuestionGenerationJobItem {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /** What the running question has finished, as JSON; null when it has nothing to go on from. */
+    @Column(name = "checkpoint", columnDefinition = "text")
+    private String checkpoint;
+
+    public String getCheckpoint() {
+        return checkpoint;
+    }
 }

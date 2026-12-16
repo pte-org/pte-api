@@ -27,7 +27,8 @@ class AttendanceCoordinatorServiceTest {
     private final SessionService sessionService = mock(SessionService.class);
     private final AttemptService attemptService = mock(AttemptService.class);
     private final AttendanceCoordinatorService service =
-            new AttendanceCoordinatorService(sessionService, attemptService, mock(IdentityService.class));
+            new AttendanceCoordinatorService(sessionService, attemptService, mock(IdentityService.class),
+                    mock(com.pte.identity.StudentPhotoLookupService.class));
 
     private final UUID sessionId = UUID.randomUUID();
     private final UUID studentId = UUID.randomUUID();

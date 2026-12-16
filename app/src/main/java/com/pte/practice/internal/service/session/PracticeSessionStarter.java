@@ -22,7 +22,6 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
@@ -44,8 +43,6 @@ class PracticeSessionStarter {
     private PracticeMockTestService mockTestService;
 
     void setMockTestService(PracticeMockTestService service) { this.mockTestService = service; }
-
-    PracticeMockTestService getMockTestService() { return mockTestService; }
 
     PracticeSessionStarter(PracticeSessionRepository sessionRepository,
             PracticeSessionPersistenceService sessionPersistenceService, PracticeCatalogService catalogService,

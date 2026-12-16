@@ -86,6 +86,10 @@ public class User extends BaseEntity {
     @Column
     private LocalDate dateOfBirth;
 
+    /** Public id of the student's reference photo in {@code media}; null while the student has none. */
+    @Column(name = "photo_media_public_id")
+    private UUID photoMediaPublicId;
+
     public boolean isSuspended() {
         return status == UserStatus.SUSPENDED;
     }

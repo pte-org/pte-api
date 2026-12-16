@@ -35,8 +35,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmailIgnoreCaseAndDeletedFalse(String email);
 
-    boolean existsByEmailIgnoreCaseAndDeletedFalseAndIdNot(String email, Long id);
-
     Optional<User> findByPublicId(UUID publicId);
 
     Optional<User> findByPublicIdAndDeletedFalse(UUID publicId);
@@ -160,6 +158,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select distinct u from User u join u.roles r "
             + "where r = :role and u.deleted = false and u.organizationId is not null and u.status = :status")
     List<User> findActiveByRole(@Param("role") Role role, @Param("status") UserStatus status);
+
+    /** Of the given media ids, those some account (archived ones included) still uses as its reference photo. */
+    @Query("select u.photoMediaPublicId from User u where u.photoMediaPublicId in :mediaPublicIds")
+    List<UUID> findUsedPhotoMediaIds(@Param("mediaPublicIds") Collection<UUID> mediaPublicIds);
 
     @Query(value = "select u from User u "
             + "where u.organizationId = :organizationId and u.deleted = false "

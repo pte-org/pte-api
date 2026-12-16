@@ -10,6 +10,7 @@ import com.pte.media.internal.constant.MediaConstants;
  * {root}/exam/answers          students' official exam answers
  * {root}/practice/questions    prompt audio and images of PRACTICE-pool questions
  * {root}/practice/recordings   students' practice recordings
+ * {root}/student-photos        one reference photo per student, shown to proctors at roll-call
  * </pre>
  * Files stored before this layout keep their old path; each row records its own.
  */
@@ -34,6 +35,10 @@ final class CloudinaryFolders {
 
     String practiceRecordings() {
         return root + "/" + MediaConstants.FOLDER_PRACTICE + "/" + MediaConstants.FOLDER_RECORDINGS;
+    }
+
+    String studentPhotos() {
+        return root + "/" + MediaConstants.FOLDER_STUDENT_PHOTOS;
     }
 
     /** SQL {@code like} pattern matching every file stored under this root. */

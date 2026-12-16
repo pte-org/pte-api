@@ -35,12 +35,6 @@ public class PromptRegistry {
                 .orElse(null);
     }
 
-    /** The picture settings edited on the picture prompt page, or {@code defaults} where it has none. */
-    public PictureSettings pictureSettings(PictureSettings defaults) {
-        return PictureSettings.from(generatorContent(QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE),
-                defaults);
-    }
-
     /** The instruction shared by all task types; null when it has not been stored. */
     public String getCommonPrompt() {
         return commonContent().map(PromptTextAssembler::assemble).orElse(null);
@@ -48,6 +42,11 @@ public class PromptRegistry {
 
     public Optional<PromptContent> generatorContent(String taskTypeKey) {
         return active(AiPromptKind.GENERATOR, taskTypeKey.toUpperCase(Locale.ROOT)).map(this::contentOf);
+    }
+
+    /** The reviewer's prompt in use, as stored. */
+    public Optional<PromptContent> reviewerContent() {
+        return active(AiPromptKind.REVIEWER, QuestionGenerationConstants.PROMPT_KEY_REVIEWER).map(this::contentOf);
     }
 
     /** The reviewer's prompt in use, as the text the model receives before the task type and traits are filled in. */

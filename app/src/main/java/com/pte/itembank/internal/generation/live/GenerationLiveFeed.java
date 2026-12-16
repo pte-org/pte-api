@@ -81,7 +81,16 @@ public class GenerationLiveFeed {
         registry.start(jobPublicId);
     }
 
+    /** Step by step: the job waits for Continue; its stream and state go on at Continue (see {@link LiveJob#hold}). */
+    public void jobHeld(UUID jobPublicId) {
+        registry.open(jobPublicId).hold();
+    }
+
+    /** The run ended; a job held at a step (see {@link #jobHeld}) is not over, so its stream stays open. */
     public void jobEnded(UUID jobPublicId) {
-        registry.open(jobPublicId).finish(registry.clock().instant());
+        LiveJob job = registry.open(jobPublicId);
+        if (!job.isHeld()) {
+            job.finish(registry.clock().instant());
+        }
     }
 }

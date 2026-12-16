@@ -116,7 +116,7 @@ class TraitScoreCollectorTest {
         assertThatThrownBy(() -> collect(calls)).isInstanceOfSatisfying(AiProviderException.class, ex -> {
             assertThat(ex.getReason()).isEqualTo(AiFailureReason.PROVIDER_RESPONSE_INVALID);
             assertThat(ex.isTransient()).isFalse();
-            assertThat(ex.getMessage()).isEqualTo(String.format(ScoringConstants.GEMINI_FIELD_INVALID, field));
+            assertThat(ex.getMessage()).isEqualTo(String.format(ScoringConstants.AI_FIELD_INVALID, field));
         });
         assertThat(calls.made).isEqualTo(3);
     }

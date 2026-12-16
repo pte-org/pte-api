@@ -33,7 +33,7 @@ public class AudioTypeValidators {
                 for (String accepted : listeningDraft.answer().split("/")) {
                     int words = accepted.trim().isEmpty() ? 0 : accepted.trim().split("\s+").length;
                     if (words < 1 || words > 3) {
-                        issues.add(new ValidationIssue("ANSWER_LENGTH", "Each accepted answer must be one to three words."));
+                        issues.add(ValidationIssue.advice("ANSWER_LENGTH", "Each accepted answer must be one to three words."));
                         break;
                     }
                 }

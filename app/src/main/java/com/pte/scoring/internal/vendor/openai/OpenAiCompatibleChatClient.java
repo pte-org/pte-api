@@ -29,7 +29,7 @@ import java.util.Map;
  * Small OpenAI-compatible chat transport shared by text and audio adapters.
  * It accepts only the strict JSON score envelope and never supplies a fallback
  * score when the provider response is unusable. The HTTP call goes through a
- * {@link ProviderGuard}, like the Azure and Gemini clients, so transient
+ * {@link ProviderGuard}, like the Azure and the model clients, so transient
  * provider errors are retried within the job's budget.
  */
 @Component

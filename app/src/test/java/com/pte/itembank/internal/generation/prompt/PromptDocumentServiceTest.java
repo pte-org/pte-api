@@ -5,7 +5,6 @@ import com.pte.itembank.PromptDocument;
 import com.pte.itembank.ScoringPromptSource;
 import com.pte.itembank.internal.generation.dto.PromptCatalogResponse;
 import com.pte.itembank.internal.generation.exception.GenerationPromptNotFoundException;
-import com.pte.itembank.internal.generation.review.ReviewPromptBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +20,8 @@ class PromptDocumentServiceTest {
     private static final PromptDocument.Summary SCORING_ENTRY = new PromptDocument.Summary("SCORING", "WRITE_ESSAY",
             "WRITE_ESSAY", List.of("GEMINI", "CODE"));
     private static final PromptDocument SCORING_DOCUMENT = new PromptDocument("SCORING", "WRITE_ESSAY", "WRITE_ESSAY",
-            List.of(), "scoring text");
+            List.of(new PromptDocument.Section("role", "Role", false, List.of()),
+                    new PromptDocument.Section("levels", "Levels", false, List.of())), "scoring text");
 
     private final PromptRegistry registry = PromptTestRegistry.create();
     private final ScoringPromptSource scoring = mock(ScoringPromptSource.class);
@@ -64,20 +64,22 @@ class PromptDocumentServiceTest {
     }
 
     @Test
-    void aGeneratorDocumentCarriesTheSectionsAndTheTextTheModelReceives() {
+    void aGeneratorDocumentCarriesOnlyTheSectionsAnEditorMayChange() {
         PromptDocument document = service.document("GENERATION", "ANSWER_SHORT_QUESTION");
 
-        assertThat(document.sections()).isNotEmpty();
-        assertThat(document.assembledText())
-                .startsWith(registry.getCommonPrompt())
-                .endsWith(registry.getPrompt("ANSWER_SHORT_QUESTION"));
+        assertThat(document.sections()).extracting(PromptDocument.Section::id).contains("requirements")
+                .doesNotContain("output", "instructions");
+        assertThat(document.assembledText()).doesNotContain(registry.getCommonPrompt()).doesNotContainPattern(
+                "\\{[a-zA-Z]+}");
     }
 
     @Test
     void theSharedBlockAndTheScoringPromptAreServedAndAnUnknownOneIsNotFound() {
         assertThat(service.document("SHARED", "COMMON_GENERATOR").assembledText())
-                .isEqualTo(registry.getCommonPrompt());
-        assertThat(service.document("SCORING", "WRITE_ESSAY")).isSameAs(SCORING_DOCUMENT);
+                .doesNotContainPattern("\\{[a-zA-Z]+}");
+        PromptDocument scoringDocument = service.document("SCORING", "WRITE_ESSAY");
+        assertThat(scoringDocument.sections()).extracting(PromptDocument.Section::id).containsExactly("role");
+        assertThat(scoringDocument.assembledText()).isEmpty();
 
         assertThatThrownBy(() -> service.document("SCORING", "NOPE"))
                 .isInstanceOf(GenerationPromptNotFoundException.class);

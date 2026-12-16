@@ -34,39 +34,36 @@ class ExamDefinitionCommandService {
     private final ExamDefinitionItemMapper itemMapper;
     private final AuditLogService auditLogService;
     private final TaskTypeObservability observability;
-    private final RubricVersionPinning rubricPinning;
     private final AuditLogChangeWriter changeWriter;
 
     ExamDefinitionCommandService(ExamDefinitionRepository repository, ExamDefinitionValidator validator,
             ExamDefinitionItemMapper itemMapper, AuditLogService auditLogService,
-            TaskTypeObservability observability, RubricVersionPinning rubricPinning,
+            TaskTypeObservability observability,
             AuditLogChangeWriter changeWriter) {
         this.changeWriter = changeWriter;
         this.observability = observability;
-        this.rubricPinning = rubricPinning;
         this.repository = repository;
         this.validator = validator;
         this.itemMapper = itemMapper;
         this.auditLogService = auditLogService;
     }
 
-    /** Creates an empty DRAFT in the next version of a template code family, pinned to the ACTIVE rubric version. */
+    /** Creates an empty DRAFT with the platform's next version number, pinned to the ACTIVE rubric version. */
     ExamDefinitionResponse createDraft(CreateExamDefinitionRequest request, CurrentUser caller) {
         requireDraftCreate(caller);
         String code = request.code() == null || request.code().isBlank()
                 ? ExamDefinitionCodes.fromName(request.name(), taken -> repository.findMaxVersionByCode(taken) > 0)
                 : request.code().trim();
         repository.findAllByCodeForUpdate(code);
-        int nextVersion = repository.findMaxVersionByCode(code) + 1;
+        int nextVersion = repository.findMaxPlatformVersion() + 1;
 
         ExamDefinition draft = new ExamDefinition();
         draft.setCode(code);
         draft.setVersion(nextVersion);
         draft.setName(request.name().trim());
         draft.setStatus(ExamDefinitionStatus.DRAFT);
-        draft.setTemplatePolicy(parsePlatformPolicy(request.templatePolicy()));
+        draft.setTemplatePolicy(TemplatePolicies.platform(request.templatePolicy()));
         draft.setAuthorUserPublicId(caller == null ? null : caller.userId());
-        draft.setRubricVersionPublicId(rubricPinning.active());
 
         ExamDefinition saved = saveOrTranslateConflict(draft);
         auditState(caller, ExamDefinitionConstants.AUDIT_CREATED, saved,
@@ -75,13 +72,13 @@ class ExamDefinitionCommandService {
     }
 
     /**
-     * Copies every item of source into a new DRAFT one version ahead, same code. The clone is a new version of the
-     * family, so it pins the ACTIVE rubric version; the source (often ACTIVE or RETIRED) keeps its own pin.
+     * Copies every item of source into a new DRAFT of the same code, with the platform's next version number. The clone
+     * is a new version of the family. Templates carry no rubric pin: an exam pins the rubric when its paper is generated.
      */
     ExamDefinitionResponse cloneToDraft(ExamDefinition source, CurrentUser caller) {
         requireDraftCreate(caller);
         repository.findAllByCodeForUpdate(source.getCode());
-        int nextVersion = repository.findMaxVersionByCode(source.getCode()) + 1;
+        int nextVersion = repository.findMaxPlatformVersion() + 1;
 
         ExamDefinition draft = new ExamDefinition();
         draft.setCode(source.getCode());
@@ -95,7 +92,6 @@ class ExamDefinitionCommandService {
         draft.setListeningSeconds(source.getListeningSeconds());
         draft.setCefrTargets(new java.util.ArrayList<>(source.getCefrTargets()));
         source.getItems().forEach(item -> draft.addItem(itemMapper.copyItem(item)));
-        draft.setRubricVersionPublicId(rubricPinning.active());
 
         ExamDefinition saved = saveOrTranslateConflict(draft);
         auditState(caller, ExamDefinitionConstants.AUDIT_CLONED, saved,
@@ -151,10 +147,12 @@ class ExamDefinitionCommandService {
         requireDraft(template);
         requireDraftModification(caller, template);
         ExamDefinitionAuditState before = ExamDefinitionAuditState.of(template);
+        Integer readingSecondsBefore = template.getReadingSeconds();
+        Integer listeningSecondsBefore = template.getListeningSeconds();
         try {
             template.setName(request.name());
             if (request.templatePolicy() != null) {
-                template.setTemplatePolicy(parsePlatformPolicy(request.templatePolicy()));
+                template.setTemplatePolicy(TemplatePolicies.platform(request.templatePolicy()));
             }
             template.getItems().clear();
             request.items().forEach(itemRequest -> template.addItem(itemMapper.toEntity(itemRequest)));
@@ -163,9 +161,15 @@ class ExamDefinitionCommandService {
                 ExamDefinitionActivationValidator.validateSkillWeightTotals(template);
             }
             validator.validateCatalog(template, false);
-            // An edit invalidates the review, so the template must be approved again.
-            template.setApprovedAt(null);
-            template.setApprovedBy(null);
+            // An edit invalidates the review, so the template must be approved again. A save that changes nothing
+            // (the editor saves before activating) must keep the approval, or activation could never succeed.
+            boolean changed = !before.sameContentAs(ExamDefinitionAuditState.of(template))
+                    || !java.util.Objects.equals(readingSecondsBefore, template.getReadingSeconds())
+                    || !java.util.Objects.equals(listeningSecondsBefore, template.getListeningSeconds());
+            if (changed) {
+                template.setApprovedAt(null);
+                template.setApprovedBy(null);
+            }
             ExamDefinition saved = repository.save(template);
             auditState(caller, ExamDefinitionConstants.AUDIT_UPDATED, saved,
                     "Updated draft version " + saved.getVersion(), before);
@@ -272,26 +276,6 @@ class ExamDefinitionCommandService {
             return repository.save(template);
         } catch (DataIntegrityViolationException | org.springframework.dao.OptimisticLockingFailureException ex) {
             throw new com.pte.assessment.internal.exception.ExamDefinitionConcurrentModificationException();
-        }
-    }
-
-    /** Admin templates are platform templates, which must hold the whole catalog; CUSTOM is host-only. */
-    private com.pte.assessment.domain.enums.TemplatePolicy parsePlatformPolicy(String raw) {
-        com.pte.assessment.domain.enums.TemplatePolicy policy = parsePolicy(raw);
-        if (policy == com.pte.assessment.domain.enums.TemplatePolicy.CUSTOM) {
-            throw new ExamDefinitionValidationException(ExamDefinitionConstants.PLATFORM_TEMPLATE_POLICY_NOT_CUSTOM);
-        }
-        return policy;
-    }
-
-    private com.pte.assessment.domain.enums.TemplatePolicy parsePolicy(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return com.pte.assessment.domain.enums.TemplatePolicy.STANDARD_PTE;
-        }
-        try {
-            return com.pte.assessment.domain.enums.TemplatePolicy.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new ExamDefinitionValidationException(ExamDefinitionConstants.UNKNOWN_TEMPLATE_POLICY + raw);
         }
     }
 }

@@ -93,6 +93,24 @@ class AzureBandMappingTest {
         assertThat(detail.get(SpeechBands.SPEECH_DETAIL)).asInstanceOf(
                 org.assertj.core.api.InstanceOfAssertFactories.MAP).containsEntry("accuracy", 91.0)
                 .containsEntry("oralFluencyInput", 62.0)
-                .containsEntry("azureBandMapping", java.util.Map.of("version", 1, "calibrated", false));
+                .extractingByKey("azureBandMapping").asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
+                .containsEntry("version", 1).containsEntry("calibrated", false)
+                .containsKeys(SpeechBands.PRONUNCIATION_THRESHOLDS, SpeechBands.ORAL_FLUENCY_THRESHOLDS);
+    }
+
+    @Test
+    void speechBandsRecordTheCutOffsTheVersionReallyUsed() {
+        AzureBandMapping strict = new AzureBandMapping(1, false,
+                java.util.List.of(new AzureBandThreshold(1, 10), new AzureBandThreshold(2, 95)),
+                java.util.List.of(new AzureBandThreshold(1, 20)));
+        java.util.Map<String, Object> detail = new java.util.LinkedHashMap<>();
+        SpeechBands.of(strict, 91.0, 62.0, null).writeInto(detail);
+
+        java.util.Map<?, ?> speech = (java.util.Map<?, ?>) detail.get(SpeechBands.SPEECH_DETAIL);
+        java.util.Map<?, ?> table = (java.util.Map<?, ?>) speech.get("azureBandMapping");
+        assertThat(table.get(SpeechBands.PRONUNCIATION_THRESHOLDS)).isEqualTo(java.util.List.of(
+                java.util.Map.of("band", 1, "min", 10.0), java.util.Map.of("band", 2, "min", 95.0)));
+        assertThat(table.get(SpeechBands.ORAL_FLUENCY_THRESHOLDS)).isEqualTo(java.util.List.of(
+                java.util.Map.of("band", 1, "min", 20.0)));
     }
 }

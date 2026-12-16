@@ -50,6 +50,12 @@ public final class IdentityConstants {
     public static final String PLATFORM_AUTHORIZATION_DENIED_SUMMARY =
             "Platform-user management authorization denied.";
     public static final String USER_AGGREGATE = "User";
+    public static final String STUDENT_PHOTO_NOT_FOR_USER = "STUDENT_PHOTO_NOT_FOR_USER";
+    public static final String PHOTO_IN_USE = "PHOTO_IN_USE";
+    public static final String USER_PHOTO_SET = "UserPhotoSet";
+    public static final String USER_PHOTO_SET_SUMMARY = "Host set the student's reference photo.";
+    public static final String USER_PHOTO_REMOVED = "UserPhotoRemoved";
+    public static final String USER_PHOTO_REMOVED_SUMMARY = "Host removed the student's reference photo.";
     public static final String USER_PASSWORD_RESET = "UserPasswordReset";
     public static final String USER_PASSWORD_RESET_SUMMARY = "Authorized administrator reset the password.";
     public static final String USER_CREDENTIALS_EMAILED = "UserCredentialsEmailed";

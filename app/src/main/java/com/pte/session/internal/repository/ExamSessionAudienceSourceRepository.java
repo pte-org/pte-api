@@ -14,9 +14,6 @@ public interface ExamSessionAudienceSourceRepository extends JpaRepository<ExamS
 
     Optional<ExamSessionAudienceSource> findByPublicIdAndSessionId(UUID publicId, Long sessionId);
 
-    boolean existsBySessionIdAndSourceTypeAndSourcePublicId(Long sessionId, AudienceSourceType sourceType,
-            UUID sourcePublicId);
-
     Optional<ExamSessionAudienceSource> findBySessionIdAndSourceTypeAndSourcePublicId(Long sessionId,
             AudienceSourceType sourceType, UUID sourcePublicId);
 

@@ -14,6 +14,7 @@ import com.pte.session.internal.repository.ExamSessionAudienceSourceRepository;
 import com.pte.shared.StartedAttemptLookup;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -48,10 +49,12 @@ class AudienceScheduleOverlapTest {
             SessionStatus status, ReusePolicy policy) {
         var sources = mock(ExamSessionAudienceSourceRepository.class);
         var registrations = mock(ExamRegistrationRepository.class);
+        var identity = mock(IdentityService.class);
         var resolver = new AudienceResolver(sources, registrations, mock(EnrollmentModuleService.class),
-                mock(IdentityService.class), mock(StartedAttemptLookup.class));
+                identity, mock(StartedAttemptLookup.class));
         UUID tenant = UUID.randomUUID();
         UUID student = UUID.randomUUID();
+        when(identity.findStudentPublicIdsWithPhoto(tenant, List.of(student))).thenReturn(Set.of(student));
         ExamSession exam = new ExamSession();
         exam.setId(1L);
         exam.setTenantId(tenant);

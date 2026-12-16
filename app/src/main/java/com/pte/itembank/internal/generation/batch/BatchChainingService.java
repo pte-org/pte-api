@@ -115,7 +115,9 @@ public class BatchChainingService {
      * lets the next waiting one in, so the batch never holds more slots than its per-batch parallel-run setting.
      */
     private int topUp(long batchId) {
-        long open = jobs.countByBatchIdAndStatusIn(batchId, JobStatus.ACTIVE);
+        // A child waiting at a step for Continue keeps its place, so it counts as running.
+        long open = jobs.countByBatchIdAndStatusIn(batchId, JobStatus.ACTIVE)
+                + jobs.countByBatchIdAndStatusAndHeldAtIsNotNull(batchId, JobStatus.PENDING);
         int free = (int) Math.max(0, limits.maxConcurrentJobsPerBatch() - open);
         return free == 0 ? 0 : jobs.promoteNext(batchId, free);
     }

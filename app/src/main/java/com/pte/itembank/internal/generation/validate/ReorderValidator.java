@@ -23,7 +23,7 @@ public class ReorderValidator {
         // Check paragraph count
         int count = draft.paragraphs().size();
         if (count < MIN_PARAGRAPHS || count > MAX_PARAGRAPHS) {
-            issues.add(new ValidationIssue(
+            issues.add(ValidationIssue.advice(
                     "PARAGRAPH_COUNT_INVALID",
                     "Reorder paragraphs task must have 4-5 paragraphs."));
         }
@@ -40,7 +40,7 @@ public class ReorderValidator {
 
             int wordCount = countWords(para);
             if (wordCount < MIN_WORDS_PER_PARAGRAPH || wordCount > MAX_WORDS_PER_PARAGRAPH) {
-                issues.add(new ValidationIssue(
+                issues.add(ValidationIssue.advice(
                         "PARAGRAPH_LENGTH_INVALID",
                         "Paragraph " + (i + 1) + " should be 15-60 words; found " + wordCount + "."));
             }

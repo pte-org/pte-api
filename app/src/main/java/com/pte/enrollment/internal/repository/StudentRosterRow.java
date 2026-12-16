@@ -29,4 +29,7 @@ public interface StudentRosterRow {
     String getUsername();
 
     boolean getMustChangePassword();
+
+    /** Public id of the student's reference photo in the media module; null when none has been uploaded. */
+    String getPhotoMediaPublicId();
 }

@@ -92,4 +92,20 @@ public class QuestionGenerationJob extends BaseEntity {
     /** Index of the batch row this child generates. */
     @Column(name = "batch_row_index", updatable = false)
     private Integer batchRowIndex;
+
+    /** Stops after each step and waits for Continue. */
+    @Column(name = "step_by_step", nullable = false)
+    private boolean stepByStep;
+
+    /** When the job stopped at a step to wait for Continue; null while it is not waiting there. */
+    @Column(name = "held_at")
+    private Instant heldAt;
+
+    /** Where it waits, "index:STAGE". */
+    @Column(name = "held_stage", length = 40)
+    private String heldStage;
+
+    /** A Continue for a step the job had not reached yet, "index:STAGE": the job goes past it without stopping. */
+    @Column(name = "continue_stage", length = 40)
+    private String continueStage;
 }

@@ -1,6 +1,7 @@
 package com.pte.media;
 
 import com.pte.media.dto.response.PresignedDownloadResponse;
+import com.pte.media.dto.response.StudentPhotoUrls;
 import com.pte.media.internal.service.CloudinaryMediaService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,8 +61,28 @@ public class MediaService {
                 mediaPublicId, sessionPublicId, itemPublicId, owner, ttlSeconds);
     }
 
+    /** Throws unless the upload is a finished student photo of {@code tenantId}. */
+    public void validateStudentPhoto(UUID mediaPublicId, UUID tenantId) {
+        cloudinaryMediaService.validateStudentPhoto(mediaPublicId, tenantId);
+    }
+
+    /** Thumbnail and enlarged links of each given student photo of {@code tenantId}; ids without a photo are left out. */
+    public Map<UUID, StudentPhotoUrls> studentPhotoUrls(Collection<UUID> mediaPublicIds, UUID tenantId) {
+        return cloudinaryMediaService.studentPhotoUrls(mediaPublicIds, tenantId);
+    }
+
+    /** Removes a student photo at Cloudinary and in the database; unknown ids are ignored, failures are only logged. */
+    public void deleteStudentPhoto(UUID mediaPublicId, UUID tenantId) {
+        cloudinaryMediaService.deleteStudentPhoto(mediaPublicId, tenantId);
+    }
+
     public void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {
-        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller);
+        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller, null);
+    }
+
+    /** As {@link #validateAuthoringMedia}, for a reviewer: the media must belong to the item's author, not the caller. */
+    public void validateReviewedMedia(UUID mediaPublicId, String assetKind, CurrentUser caller, UUID authorPublicId) {
+        cloudinaryMediaService.validateAuthoringMedia(mediaPublicId, assetKind, caller, authorPublicId);
     }
 
     /**

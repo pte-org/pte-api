@@ -69,6 +69,14 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_TASK_TYPE = "taskType";
     public static final String DETAIL_WITH_HINTS = "withHints";
     public static final String DETAIL_WITH_FIX = "withFix";
+    /** The criteria the reviewer answers, comma-separated, so the live view can list them before it answers. */
+    public static final String DETAIL_CHECKLIST = "checklist";
+    /** A requirement of the task prompt the reviewer answers as a check, "requirement.req-1" → its text. */
+    public static final String DETAIL_REQUIREMENT_PREFIX = "requirement.";
+    /** A section an editor wrote in the writer prompt, "section.<title>" → its text. */
+    public static final String DETAIL_SECTION_PREFIX = "section.";
+    /** "true" when the reviewer prompt has no criterion, so the question was kept without a review. */
+    public static final String DETAIL_NOT_REVIEWED = "notReviewed";
     public static final String DETAIL_CRITERIA = "criteria";
     public static final String DETAIL_CRITERIA_FAILED = "criteriaFailed";
     /** Characters of a content hash shown; the full hash says nothing more to a person. */
@@ -86,6 +94,8 @@ public final class GenerationLiveConstants {
     /** What a finished job's live state is kept for, so a tab opened just after still shows the drafts. */
     public static final long FINISHED_RETENTION_MS = 10L * 60 * 1000;
     /** A job nobody watches and nothing writes to is dropped after this long (a job that never ran here). */
+    /** A job waiting for Continue keeps its live state this long; a batch held longer expires anyway. */
+    public static final long HELD_RETENTION_MS = 24L * 60 * 60 * 1000;
     public static final long IDLE_RETENTION_MS = 30L * 60 * 1000;
 
     private GenerationLiveConstants() {

@@ -22,6 +22,8 @@ public record AttendanceRowView(
         Instant latestAttemptActivityAt,
         UUID latestAttemptPublicId,
         String identityStatus,
-        String identityNote
+        String identityNote,
+        String photoThumbnailUrl,
+        String photoUrl
 ) {
 }

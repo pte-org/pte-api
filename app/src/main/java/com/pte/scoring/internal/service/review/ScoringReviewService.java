@@ -17,6 +17,8 @@ import com.pte.scoring.internal.dto.response.AnswerListItemResponse;
 import com.pte.scoring.internal.dto.response.AnswerListResponse;
 import com.pte.scoring.internal.dto.response.AnswerPayloadKind;
 import com.pte.scoring.internal.dto.response.AnswerReviewDetailResponse;
+import com.pte.scoring.internal.service.examiner.trait.AiRubricExplanation;
+import com.pte.scoring.internal.service.examiner.trait.ExaminerTraitScoreResolver;
 import com.pte.scoring.internal.dto.response.DecodedAnswerPayload;
 import com.pte.scoring.internal.dto.response.ScoringAnswerResponse;
 import com.pte.scoring.internal.exception.AnswerNotFoundException;
@@ -39,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -69,6 +72,8 @@ public class ScoringReviewService {
     private final ScoringEligibilityQueryService eligibility;
     private final com.pte.session.SessionService sessionService;
     private final AnswerContentReader contentReader;
+    private final AnswerSkillLookup skillLookup;
+    private final ExaminerTraitScoreResolver traitScores;
     private final Clock clock;
 
     public ScoringReviewService(AiEvaluationRepository evaluationRepository,
@@ -76,8 +81,8 @@ public class ScoringReviewService {
             SessionGradingGateway gateway, EntityManager entityManager,
             AttemptService attemptService, AiScoreDetailQueryService aiDetails,
             ScoringEligibilityQueryService eligibility, com.pte.session.SessionService sessionService,
-            AnswerContentReader contentReader,
-            Clock clock) {
+            AnswerContentReader contentReader, AnswerSkillLookup skillLookup,
+            ExaminerTraitScoreResolver traitScores, Clock clock) {
         this.contentReader = contentReader;
         this.evaluationRepository = evaluationRepository;
         this.answerPayloadDecoder = answerPayloadDecoder;
@@ -88,6 +93,8 @@ public class ScoringReviewService {
         this.aiDetails = aiDetails;
         this.eligibility = eligibility;
         this.sessionService = sessionService;
+        this.skillLookup = skillLookup;
+        this.traitScores = traitScores;
         this.clock = clock;
     }
 
@@ -100,12 +107,12 @@ public class ScoringReviewService {
     @Transactional(readOnly = true)
     public AnswerListResponse listAnswers(UUID sessionPublicId, UUID attemptPublicId, String statusFilter,
                                           Pageable pageable, CurrentUser caller) {
-        return listAnswers(sessionPublicId, attemptPublicId, statusFilter, null, pageable, caller);
+        return listAnswers(sessionPublicId, attemptPublicId, statusFilter, null, null, pageable, caller);
     }
 
     @Transactional(readOnly = true)
     public AnswerListResponse listAnswers(UUID sessionPublicId, UUID attemptPublicId, String statusFilter,
-            String search, Pageable pageable, CurrentUser caller) {
+            String search, String skill, Pageable pageable, CurrentUser caller) {
         ScoringAnswerStatus status = AnswerFilterParser.status(statusFilter);
         String normalizedSearch = search == null ? null : search.trim().toLowerCase(java.util.Locale.ROOT);
         if (normalizedSearch != null && normalizedSearch.isBlank()) {
@@ -118,14 +125,19 @@ public class ScoringReviewService {
         Map<UUID, Integer> questionNumbers = questionNumbers(coverage);
         // One attempt holds a bounded set of answers; the question order is not a column, so it is sorted here.
         Pageable queryPage = attemptPublicId == null ? pageable : Pageable.unpaged();
+        // Task types are stored as codes: "write essay" and "re-order" have to find WRITE_ESSAY and RE_ORDER_PARAGRAPHS.
         Page<AiEvaluation> found = normalizedSearch == null
                 ? evaluationRepository.findForReview(caller.tenantId(), sessionPublicId, attemptPublicId, status,
                         awaitingOnly, queryPage)
                 : evaluationRepository.findForReviewWithSearch(caller.tenantId(), sessionPublicId,
-                        attemptPublicId, status, awaitingOnly, normalizedSearch, AnswerFilterParser.searchStatus(normalizedSearch),
+                        attemptPublicId, status, awaitingOnly, normalizedSearch.replace(' ', '_').replace('-', '_'),
+                        AnswerFilterParser.searchStatus(normalizedSearch),
                         AnswerFilterParser.uuid(normalizedSearch), queryPage);
-        Page<AiEvaluation> page = attemptPublicId == null ? found
-                : byQuestionNumber(found.getContent(), questionNumbers, pageable);
+        // Skills, and the filter on them, are only for the list of one attempt: its answers share one exam template.
+        Map<String, List<String>> skills = attemptPublicId == null || found.isEmpty() || skillLookup == null
+                ? Map.of() : skillLookup.skillsByTaskType(attemptPublicId);
+        Page<AiEvaluation> page = attemptPublicId == null ? found : byQuestionNumber(
+                AnswerSkillLookup.countingTowards(found.getContent(), skills, skill), questionNumbers, pageable);
         log.debug("Host {} listed answers (tenantId={}, sessionPublicId={}, status={}) -> {} results",
                 caller.userId(), caller.tenantId(), sessionPublicId, status, page.getNumberOfElements());
         Map<UUID, AttemptOwnerView> attemptOwners = attemptService == null ? Map.of()
@@ -141,7 +153,8 @@ public class ScoringReviewService {
                         attemptNumber(attemptOwners.get(answer.getAttemptPublicId())),
                         isFallback(aiFlags.get(answer.getAnswerPublicId())),
                         eligibility != null && eligibility.isAiEligible(answer),
-                        isUnscored(answer), questionNumbers.get(answer.getItemPublicId())))
+                        isUnscored(answer), questionNumbers.get(answer.getItemPublicId()),
+                        skills.getOrDefault(answer.getTaskType(), List.of())))
                 .toList();
         int[] counts = coverageCounts(coverage, sessionPublicId, attemptPublicId, caller);
         return new AnswerListResponse(items, page.getNumber(), page.getSize(), page.getTotalElements(),
@@ -198,10 +211,14 @@ public class ScoringReviewService {
         if (decoded.kind() == AnswerPayloadKind.AUDIO && decoded.mediaPublicId() != null) {
             decoded = withPresignedUrl(decoded, answer.getTenantId());
         }
+        Optional<AiRubricExplanation> explanation = traitScores == null ? Optional.empty()
+                : traitScores.aiExplanation(answer);
         return new AnswerReviewDetailResponse(answer.getAnswerPublicId(), answer.getAttemptPublicId(),
                 answer.getSessionPublicId(), answer.getTaskType(), answer.getStatus().name(), answer.getRawScore(),
                 answer.getTeacherScore(), answer.getCreatedAt(), decoded,
-                aiDetails == null ? null : aiDetails.find(answer), isUnscored(answer));
+                aiDetails == null ? null : aiDetails.find(answer), isUnscored(answer),
+                explanation.map(AiRubricExplanation::rubric).orElse(null),
+                explanation.map(AiRubricExplanation::traitScores).orElse(Map.of()));
     }
 
     private static boolean isUnscored(AiEvaluation answer) {

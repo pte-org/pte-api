@@ -5,8 +5,11 @@ import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptScoreContextView;
 import com.pte.reporting.domain.enums.Skill;
+import com.pte.reporting.internal.formula.version.ActiveSkillFormulaProvider;
+import com.pte.reporting.internal.formula.version.AppliedFormula;
 import com.pte.reporting.internal.service.aggregation.AggregationCore;
 import com.pte.reporting.internal.service.aggregation.AggregationTrace;
+import com.pte.reporting.internal.service.aggregation.ScoringBasis;
 import com.pte.reporting.internal.service.aggregation.SkillTrace;
 import com.pte.scoring.ScoringService;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
@@ -21,7 +24,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Computes the 10-90 score summary for an attempt, weighted by the exam template pinned to its snapshot (spec
+ * Computes the score summary for an attempt with the ACTIVE skill score formula, weighted by the exam template pinned to its snapshot (spec
  * FR-18/19/20). Pinned by {@code AttemptService.getScoreContext} (never the currently active template), so activating
  * a new template never changes an already-published attempt's score.
  *
@@ -35,12 +38,15 @@ public class ScoreAggregationService {
     private final ScoringService scoringService;
     private final AttemptService attemptService;
     private final ExamDefinitionService examDefinitionService;
+    private final ActiveSkillFormulaProvider formulas;
 
     public ScoreAggregationService(ScoringService scoringService, AttemptService attemptService,
-                                   ExamDefinitionService examDefinitionService) {
+                                   ExamDefinitionService examDefinitionService,
+                                   ActiveSkillFormulaProvider formulas) {
         this.scoringService = scoringService;
         this.attemptService = attemptService;
         this.examDefinitionService = examDefinitionService;
+        this.formulas = formulas;
     }
 
     public AttemptScoreSummary aggregate(UUID attemptPublicId, UUID tenantId) {
@@ -52,7 +58,8 @@ public class ScoreAggregationService {
             List<ReportScoringAnswerView> answers) {
         AttemptScoreContextView context = attemptService.getScoreContext(attemptPublicId);
         ExamDefinitionResponse template = examDefinitionService.getByPublicId(context.examDefinitionPublicId());
-        return toSummary(AggregationCore.trace(answers, ReportScoringAnswerView::selectedScore, context, template));
+        return toSummary(AggregationCore.trace(answers, ReportScoringAnswerView::selectedScore, context, template,
+                AggregationCore.basis(template.items(), formulas.applied())));
     }
 
     /**
@@ -73,7 +80,7 @@ public class ScoreAggregationService {
         AttemptScoreContextView context = attemptService.getScoreContext(attemptPublicId);
         ExamDefinitionResponse template = examDefinitionService.getByPublicId(context.examDefinitionPublicId());
         AggregationTrace trace = AggregationCore.trace(answers, ReportScoringAnswerView::provisionalScore, context,
-                template);
+                template, AggregationCore.basis(template.items(), formulas.applied()));
         boolean usesUnselected = answers.stream()
                 .anyMatch(answer -> answer.selectedScore() == null && answer.provisionalScore() != null);
         return new TracedAggregation(context, template, toSummary(trace), trace, usesUnselected);
@@ -89,16 +96,27 @@ public class ScoreAggregationService {
         Set<UUID> templateIds = contexts.values().stream()
                 .map(AttemptScoreContextView::examDefinitionPublicId).collect(Collectors.toSet());
         Map<UUID, ExamDefinitionResponse> templates = examDefinitionService.getByPublicIds(templateIds);
+        // One formula for the whole cohort, even if another version is activated while this runs.
+        AppliedFormula formula = formulas.applied();
+        Map<UUID, ScoringBasis> bases = new HashMap<>();
         Map<UUID, ReportScoreAggregation> results = new HashMap<>();
         for (UUID attemptPublicId : attemptPublicIds) {
             AttemptScoreContextView context = contexts.get(attemptPublicId);
             ExamDefinitionResponse template = templates.get(context.examDefinitionPublicId());
             AggregationTrace trace = AggregationCore.trace(answersByAttempt.getOrDefault(attemptPublicId, List.of()),
-                    ReportScoringAnswerView::selectedScore, context, template);
+                    ReportScoringAnswerView::selectedScore, context, template,
+                    bases.computeIfAbsent(context.examDefinitionPublicId(),
+                            id -> AggregationCore.basis(template.items(), formula)));
             results.put(attemptPublicId, new ReportScoreAggregation(context, toSummary(trace), trace,
-                    template.rubricVersionPublicId()));
+                    rubricOf(context, template)));
         }
         return Map.copyOf(results);
+    }
+
+    /** The exam's own pin; an exam made before it existed reports the pin of its template, which may also be null. */
+    private static UUID rubricOf(AttemptScoreContextView context, ExamDefinitionResponse template) {
+        return context.rubricVersionPublicId() != null ? context.rubricVersionPublicId()
+                : template.rubricVersionPublicId();
     }
 
     /** The reported summary is read off the trace, never computed a second way. */
@@ -109,8 +127,9 @@ public class ScoreAggregationService {
     }
 
     private static SkillScore toScore(SkillTrace trace) {
-        return trace.sufficientData()
+        SkillScore score = trace.sufficientData()
                 ? SkillScore.of(trace.score(), trace.totalWeight())
                 : SkillScore.insufficientData(trace.totalWeight());
+        return score.withScale(trace.scaleMin(), trace.scaleMax());
     }
 }

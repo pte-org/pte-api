@@ -74,6 +74,8 @@ public class AudienceResolver {
                 ? startedAttemptLookup.findStartedStudentPublicIds(session.getTenantId(), sameSeriesSessionIds, studentIds)
                 : Set.of();
 
+        Set<UUID> withPhoto = identityService.findStudentPublicIdsWithPhoto(session.getTenantId(), studentIds);
+
         List<ExamRegistration> members = new ArrayList<>();
         for (UUID student : studentIds) {
             ExamRegistration member = new ExamRegistration();
@@ -98,6 +100,11 @@ public class AudienceResolver {
                 ExamRegistration overlap = prior.stream().filter(enrollment -> overlaps(session, enrollment.getSession()))
                         .findFirst().orElse(null);
                 if (overlap != null) exclude(member, AudienceDecisionReason.SCHEDULE_OVERLAP, overlap);
+            }
+            // Last, so a student already left out for another reason keeps that reason; only those who would
+            // otherwise sit the exam are held back for lacking a photo.
+            if (member.getStatus() == AudienceMemberStatus.ELIGIBLE && !withPhoto.contains(student)) {
+                exclude(member, AudienceDecisionReason.MISSING_PHOTO, null);
             }
             members.add(member);
         }

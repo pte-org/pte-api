@@ -48,11 +48,12 @@ public class ScoringReviewController {
             @RequestParam(required = false) UUID attemptPublicId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String skill,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         Pageable pageable = PageRequest.of(boundedPage(page), boundedSize(size));
         return ApiResponse.success(scoringReviewService.listAnswers(sessionPublicId, attemptPublicId, status, search,
-                pageable, currentUser()));
+                skill, pageable, currentUser()));
     }
 
     @GetMapping("/{answerPublicId}")

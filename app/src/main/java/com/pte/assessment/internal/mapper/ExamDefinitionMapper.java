@@ -37,7 +37,8 @@ public final class ExamDefinitionMapper {
                         .map(target -> new CefrTargetResponse(target.level(), target.percent())).toList(),
                 template.getRubricVersionPublicId(),
                 template.getReadingSeconds(),
-                template.getListeningSeconds());
+                template.getListeningSeconds(),
+                template.getApprovedAt());
     }
 
     private static ExamTimeFrameResponse toTimeFrameResponse(ExamTimeFrame frame) {

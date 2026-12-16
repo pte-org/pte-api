@@ -12,6 +12,7 @@ import com.pte.scoring.rubric.TraitScale;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -50,7 +51,7 @@ public final class RubricVersionFixtures {
         Map<String, Map<String, TraitScale>> scales = new LinkedHashMap<>();
         for (TaskRubric task : catalog.all()) {
             RubricParameters base = catalog.defaultParameters(task.taskType());
-            tasks.put(task.taskType(), new RubricParameters(base.traitWeights(), base.formBands(),
+            tasks.put(task.taskType(), new RubricParameters(base.formBands(),
                     base.gateEnabled(), String.valueOf(RubricConstants.AZURE_BAND_MAPPING_VERSION_1)));
             scales.put(task.taskType(), StoredRubricParameters.scalesOf(task));
         }
@@ -103,6 +104,14 @@ public final class RubricVersionFixtures {
             throw new IllegalStateException("V32 has no $rubric_v1$ seed block");
         }
         return matcher.group(1);
+    }
+
+    /** The seed as the codec writes it today: V32 predates the removal of trait weights. */
+    public static JsonNode seedWithoutWeights() {
+        JsonNode root = JSON.readTree(seedJson());
+        root.get(RubricConstants.PARAM_TASK_TYPES)
+                .forEach(task -> ((ObjectNode) task).remove(RubricConstants.PARAM_TRAIT_WEIGHTS));
+        return root;
     }
 
     public static void assertRubricVersionError(ThrowingCallable call, HttpStatus status, String code) {

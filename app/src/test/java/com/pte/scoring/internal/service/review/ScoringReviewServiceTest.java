@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,7 +54,7 @@ class ScoringReviewServiceTest {
     @BeforeEach
     void setUp() {
         service = new ScoringReviewService(scoringAnswerRepository, answerPayloadDecoder, mediaService, gateway, null,
-                null, null, null, null, contentReader, com.pte.TestClocks.fixed());
+                null, null, null, null, contentReader, null, null, com.pte.TestClocks.fixed());
         tenantId = UUID.randomUUID();
         caller = new CurrentUser(UUID.randomUUID(), tenantId, List.of("HOST_ADMIN"));
     }

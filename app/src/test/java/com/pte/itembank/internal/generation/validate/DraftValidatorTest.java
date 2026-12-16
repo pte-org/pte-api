@@ -176,6 +176,26 @@ class DraftValidatorTest {
     }
 
     @Test
+    void anEditorialRuleTheDraftBreaksIsReportedButDoesNotBlockIt() {
+        // Short and with digits: breaks the Read Aloud length and no-numbers rules, which the prompt now governs.
+        var draft = new ItemDraft.PassageDraft("Parks", "In 2020 the city opened 3 new parks for its residents.",
+                null, null);
+        var validator = new DraftValidator(null, null, null, passageValidator, null, null, null, null);
+
+        assertTrue(validator.validate(draft, "READ_ALOUD").isEmpty());
+        assertTrue(validator.allIssues(draft, "READ_ALOUD").stream()
+                .anyMatch(i -> i.code().equals("CONTAINS_NUMBERS") && i.advisory()));
+    }
+
+    @Test
+    void aMissingPassageStillBlocksTheDraft() {
+        var draft = new ItemDraft.PassageDraft("Parks", "", null, null);
+
+        assertFalse(new DraftValidator(null, null, null, passageValidator, null, null, null, null)
+                .validate(draft, "READ_ALOUD").isEmpty());
+    }
+
+    @Test
     void validateReadAloud_Valid() {
         String passage = "Urban parks provide essential green spaces where residents can exercise " +
                 "relax and connect with nature. These public areas offer recreation facilities and community events.";

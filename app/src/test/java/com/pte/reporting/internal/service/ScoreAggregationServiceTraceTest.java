@@ -6,6 +6,7 @@ import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptScoreContextView;
 import com.pte.reporting.domain.enums.Skill;
+import com.pte.reporting.internal.formula.TestFormulas;
 import com.pte.reporting.internal.service.aggregation.AggregationTrace;
 import com.pte.reporting.internal.service.aggregation.SkillTermStep;
 import com.pte.reporting.internal.service.aggregation.SkillTrace;
@@ -40,7 +41,7 @@ class ScoreAggregationServiceTraceTest {
     private final AttemptService attemptService = mock(AttemptService.class);
     private final ExamDefinitionService definitions = mock(ExamDefinitionService.class);
     private final ScoreAggregationService service =
-            new ScoreAggregationService(scoringService, attemptService, definitions);
+            new ScoreAggregationService(scoringService, attemptService, definitions, TestFormulas.seededProvider());
 
     @Test
     void everyAggregateMethodReadsTheSameNumbersOffTheTraceOnTheFullFixture() {
@@ -94,10 +95,10 @@ class ScoreAggregationServiceTraceTest {
                         org.assertj.core.groups.Tuple.tuple("SUMMARIZE_WRITTEN_TEXT", true));
         SkillTermStep excluded = writing.terms().get(1);
         assertThat(excluded.average()).isNull();
-        assertThat(excluded.contribution()).isNull();
         assertThat(writing.totalWeight()).isEqualByComparingTo("2");
-        assertThat(writing.weightedSum()).isEqualByComparingTo("1.5");
-        assertThat(writing.ratio()).isEqualByComparingTo("0.75");
+        // The two sums of the seeded formula: Σ(w × avg / 100) and Σ w.
+        assertThat(writing.sums()).extracting(sum -> sum.total().stripTrailingZeros().toPlainString())
+                .containsExactly("1.5", "2");
         assertThat(writing.scaledScore()).isEqualByComparingTo("70");
         assertThat(writing.score()).isEqualTo(70);
     }
@@ -109,11 +110,10 @@ class ScoreAggregationServiceTraceTest {
 
         assertThat(reading.sufficientData()).isFalse();
         assertThat(reading.totalWeight()).isEqualByComparingTo("0");
-        assertThat(reading.ratio()).isNull();
         assertThat(reading.scaledScore()).isNull();
         assertThat(reading.score()).isNull();
         assertThat(service.aggregateFromInputs(ATTEMPT_ID, TENANT_ID, List.of()).skillScores().get(Skill.READING))
-                .isEqualTo(SkillScore.insufficientData(BigDecimal.ZERO));
+                .isEqualTo(SkillScore.insufficientData(BigDecimal.ZERO).withScale(10, 90));
     }
 
     @Test
@@ -130,6 +130,26 @@ class ScoreAggregationServiceTraceTest {
         SkillTrace writing = trace.skills().get(Skill.WRITING);
         assertThat(writing.scaledScore()).isEqualByComparingTo("54.5");
         assertThat(writing.score()).isEqualTo(55);
+    }
+
+    @Test
+    void aReportRecordsTheExamsOwnRubricPinAndAnOlderExamTheTemplatesPin() {
+        UUID examPin = UUID.randomUUID();
+        UUID templatePin = UUID.randomUUID();
+        UUID olderAttempt = UUID.randomUUID();
+        when(attemptService.getScoreContexts(org.mockito.ArgumentMatchers.any())).thenReturn(Map.of(
+                ATTEMPT_ID, new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("WRITING"), Map.of(), examPin),
+                olderAttempt, new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("WRITING"), Map.of())));
+        when(definitions.getByPublicIds(org.mockito.ArgumentMatchers.any())).thenReturn(Map.of(TEMPLATE_ID,
+                new ExamDefinitionResponse(TEMPLATE_ID, "T", 1, "T", "ACTIVE", null,
+                        List.of(item("WRITE_ESSAY", null, bd(1), null)), null, null, null, null, null, null, null, null,
+                        null, List.of(), List.of(), templatePin)));
+
+        Map<UUID, ReportScoreAggregation> reports = service.aggregateBatchFromInputs(Set.of(ATTEMPT_ID, olderAttempt),
+                Map.of());
+
+        assertThat(reports.get(ATTEMPT_ID).rubricVersionPublicId()).isEqualTo(examPin);
+        assertThat(reports.get(olderAttempt).rubricVersionPublicId()).isEqualTo(templatePin);
     }
 
     private void stub(Set<String> sections, Map<String, Integer> expected, ExamDefinitionItemResponse... items) {

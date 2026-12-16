@@ -17,6 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Reads the chatbot's and the AI scorers' prompts in use, and first stores the chatbot's for the chat module. */
 @Service
@@ -24,6 +27,8 @@ public class PromptTextsService implements PromptTexts {
 
     private static final String PARAGRAPH_BREAK = "\\n\\s*\\n";
     private static final String SLUG_NOISE = "[^a-z0-9]+";
+    /** A session stays on its pinned version after a newer one is activated, so a retired version still resolves. */
+    private static final Set<AiPromptStatus> PINNABLE = Set.of(AiPromptStatus.ACTIVE, AiPromptStatus.RETIRED);
 
     private final AiPromptVersionRepository versions;
     private final PromptContentCodec codec;
@@ -54,15 +59,51 @@ public class PromptTextsService implements PromptTexts {
         if (kind.isEmpty()) {
             return Optional.empty();
         }
-        List<String> locked = PromptLocks.lockedSectionIds(kind.get(), key);
-        return versions.findByKindAndPromptKeyAndStatus(kind.get(), key, AiPromptStatus.ACTIVE).map(version -> {
-            PromptContent stored = codec.read(version.getContent());
-            List<PromptContent.Section> sections = stored.sections().stream()
-                    .map(section -> replaced(section, locked, lockedSections)).toList();
-            PromptContent sent = new PromptContent(stored.title(), stored.intro(), sections);
-            return new ActivePrompt(PromptTextAssembler.assembleWithoutTitle(sent), version.getVersionNo(),
-                    version.getPublicId());
-        });
+        return versions.findByKindAndPromptKeyAndStatus(kind.get(), key, AiPromptStatus.ACTIVE)
+                .map(version -> assembled(kind.get(), key, version, lockedSections));
+    }
+
+    @Override
+    public Optional<ActivePrompt> version(String category, String key, UUID versionPublicId,
+                                          List<PromptDocument.Section> lockedSections) {
+        Optional<AiPromptKind> kind = kindOf(category);
+        if (kind.isEmpty()) {
+            return Optional.empty();
+        }
+        return versions.findByPublicId(versionPublicId)
+                .filter(version -> version.getKind() == kind.get() && key.equals(version.getPromptKey()))
+                .filter(version -> PINNABLE.contains(version.getStatus()))
+                .map(version -> assembled(kind.get(), key, version, lockedSections));
+    }
+
+    /** {@code version} as sent: locked sections from {@code lockedSections}, the administrator's sections binding. */
+    private ActivePrompt assembled(AiPromptKind kind, String key, AiPromptVersion version,
+                                   List<PromptDocument.Section> lockedSections) {
+        List<String> locked = PromptLocks.lockedSectionIds(kind, key);
+        PromptContent stored = codec.read(version.getContent());
+        Set<String> edited = editedSections(kind, key, stored, locked);
+        List<PromptContent.Section> sections = AdminPromptPrecedence.apply(stored.sections().stream()
+                .map(section -> replaced(section, locked, lockedSections)).toList(), edited);
+        PromptContent sent = new PromptContent(stored.title(), stored.intro(), sections);
+        return new ActivePrompt(PromptTextAssembler.assembleWithoutTitle(sent), version.getVersionNo(),
+                version.getPublicId(), AdminPromptPrecedence.instructions(stored.sections(), edited));
+    }
+
+    /**
+     * The editable sections whose text differs from the seeded first version of this prompt: what an administrator
+     * wrote. A prompt with no first version on record has none, so nothing is marked as the administrator's.
+     */
+    private Set<String> editedSections(AiPromptKind kind, String key, PromptContent stored, List<String> locked) {
+        Optional<PromptContent> seeded = versions.findByKindAndPromptKeyOrderByVersionNoDesc(kind, key).stream()
+                .filter(version -> version.getVersionNo() == 1).findFirst().map(version -> codec.read(version.getContent()));
+        if (seeded.isEmpty()) {
+            return Set.of();
+        }
+        return stored.sections().stream()
+                .filter(section -> !locked.contains(section.id()))
+                .filter(section -> seeded.get().sections().stream().noneMatch(section::equals))
+                .map(PromptContent.Section::id)
+                .collect(Collectors.toSet());
     }
 
     /** A locked section takes the caller's blocks, written as the seeder writes them; its stored title stays. */

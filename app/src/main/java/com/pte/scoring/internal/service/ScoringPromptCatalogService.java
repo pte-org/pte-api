@@ -8,7 +8,7 @@ import com.pte.itembank.ScoringPromptSource;
 import com.pte.scoring.internal.constant.ScoringPromptConstants;
 import com.pte.scoring.internal.rubric.prompt.RubricPromptBuilder;
 import com.pte.scoring.internal.vendor.feedback.PracticeFeedbackPrompts;
-import com.pte.scoring.internal.vendor.gemini.scorer.GeminiPromptTexts;
+import com.pte.scoring.internal.vendor.llm.scorer.ScorerPromptTexts;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.TraitDefinition;
@@ -65,7 +65,7 @@ public class ScoringPromptCatalogService implements ScoringPromptSource {
     public static PromptDocument document(TaskRubric task) {
         List<Section> sections = new ArrayList<>();
         List<TraitDefinition> aiTraits = RubricPromptBuilder.llmTraits(task);
-        Optional<String> examiner = GeminiPromptTexts.examiner(task.taskType());
+        Optional<String> examiner = ScorerPromptTexts.examiner(task.taskType());
         if (!aiTraits.isEmpty() && examiner.isPresent()) {
             sections.add(new Section(ScoringPromptConstants.SECTION_ROLE_ID,
                     ScoringPromptConstants.SECTION_ROLE_TITLE, false,
@@ -74,11 +74,11 @@ public class ScoringPromptCatalogService implements ScoringPromptSource {
             notes(task).ifPresent(sections::add);
             sections.add(new Section(ScoringPromptConstants.SECTION_GUARD_ID,
                     ScoringPromptConstants.SECTION_GUARD_TITLE, true,
-                    List.of(Block.text("", GeminiPromptTexts.guard()))));
+                    List.of(Block.text("", ScorerPromptTexts.guard()))));
         }
         referenceSection(task).ifPresent(sections::add);
         return new PromptDocument(ScoringPromptConstants.CATEGORY_SCORING, task.taskType(), task.taskType(),
-                sections, GeminiPromptTexts.systemPrompt(task.taskType(), task).orElse(""));
+                sections, ScorerPromptTexts.systemPrompt(task.taskType(), task).orElse(""));
     }
 
     private static List<String> engines(TaskRubric task) {

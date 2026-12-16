@@ -321,6 +321,20 @@ class CloudinaryUploadVerifierTest {
     }
 
     @Test
+    void validateAuthoringMedia_reviewerMayUseTheReviewedAuthorsAsset() {
+        MediaAsset media = pending(null);
+        media.markUploaded();
+        found(media);
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+
+        assertThatCode(() -> verifier.validateAuthoringMedia(media.getPublicId(), MediaConstants.AUDIO_PROMPT,
+                manager, owner.userId())).doesNotThrowAnyException();
+        assertThatThrownBy(() -> verifier.validateAuthoringMedia(media.getPublicId(), MediaConstants.AUDIO_PROMPT,
+                manager, UUID.randomUUID())).isInstanceOf(AccessDeniedException.class)
+                .hasMessage(MediaConstants.MEDIA_ASSET_OWNED_BY_ANOTHER_AUTHOR);
+    }
+
+    @Test
     void validateAuthoringMedia_platformAdminMayUseAnyAuthorsAsset() {
         MediaAsset media = pending(null);
         media.markUploaded();

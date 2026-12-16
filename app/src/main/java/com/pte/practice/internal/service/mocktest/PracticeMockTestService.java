@@ -22,6 +22,8 @@ import com.pte.practice.internal.repository.PracticeSessionRepository;
 import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
+import com.pte.reporting.ScoreRange;
+import com.pte.reporting.SkillFormula;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
@@ -174,11 +176,12 @@ public class PracticeMockTestService {
                         latestByTest.values().stream().map(PracticeSession::getId).toList()).stream()
                 .collect(Collectors.groupingBy(PracticeResponse::getPracticeSessionId));
         Map<UUID, ExamDefinitionResponse> templates = templatesFor(tests);
+        SkillFormula formula = latestByTest.isEmpty() ? null : estimator.currentFormula();
         return tests.stream().map(test -> {
             PracticeSession attempt = latestByTest.get(test.getId());
             return toResponse(test, attempt == null ? null
                     : attemptOf(attempt, itemsBySession.getOrDefault(attempt.getId(), List.of()),
-                            templates.get(test.getTemplatePublicId())));
+                            templates.get(test.getTemplatePublicId()), formula));
         }).toList();
     }
 
@@ -206,7 +209,7 @@ public class PracticeMockTestService {
     /** Estimated scores of a finished attempt, with the template the test was built from (or the active one). */
     public com.pte.practice.internal.dto.response.mocktest.PracticeEstimatedScoresResponse estimateFor(
             List<PracticeResponse> items, ExamDefinitionResponse template) {
-        return estimator.estimate(items.stream().map(PracticeMockTestService::toScoredItem).toList(), template.items());
+        return estimator.estimate(items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
     }
 
     @Transactional(readOnly = true)
@@ -240,29 +243,18 @@ public class PracticeMockTestService {
     }
 
     private PracticeMockTestResponse.LatestAttempt attemptOf(PracticeSession session, List<PracticeResponse> items,
-            ExamDefinitionResponse template) {
+            ExamDefinitionResponse template, SkillFormula formula) {
         int answered = (int) items.stream().filter(item -> item.getStatus() == PracticeResponseStatus.ANSWERED).count();
         Integer overall = null;
+        ScoreRange scale = null;
         if (session.getStatus() == PracticeSessionStatus.COMPLETED && template != null) {
-            overall = estimateFor(items, template).overall();
+            overall = estimator.overall(formula,
+                    items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
+            scale = overall == null ? null : estimator.overallScale(formula, template.items());
         }
         return new PracticeMockTestResponse.LatestAttempt(session.getPublicId(), session.getStatus().name(),
-                answered, items.size(), overall);
+                answered, items.size(), overall, scale);
     }
-
-    static PracticeScoreEstimator.ScoredItem toScoredItem(PracticeResponse item) {
-        if (item.getStatus() != PracticeResponseStatus.ANSWERED) {
-            return PracticeScoreEstimator.ScoredItem.of(item.getTaskCode(), PracticeScoreEstimator.ItemOutcome.MISSING);
-        }
-        Integer score = item.getAiScore() != null ? item.getAiScore() : item.getObjectiveScore();
-        if (score != null) {
-            return PracticeScoreEstimator.ScoredItem.scored(item.getTaskCode(), score);
-        }
-        boolean failed = item.getScoringStatus() == com.pte.practice.internal.domain.enums.PracticeScoringStatus.FAILED;
-        return PracticeScoreEstimator.ScoredItem.of(item.getTaskCode(), failed
-                ? PracticeScoreEstimator.ItemOutcome.FAILED : PracticeScoreEstimator.ItemOutcome.SCORING);
-    }
-
 
     private static List<ExamDefinitionItemResponse> orderedTemplateItems(ExamDefinitionResponse template) {
         return template.items().stream()

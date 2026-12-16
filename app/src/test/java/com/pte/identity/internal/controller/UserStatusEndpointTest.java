@@ -51,7 +51,8 @@ class UserStatusEndpointTest {
         when(users.suspend(id, admin)).thenReturn(response);
         when(users.reactivate(id, admin)).thenReturn(response);
         try (StatusEndpointHarness harness = StatusEndpointHarness
-                .of(new UserController(users, mock(ExamStaffQueryService.class))).as(admin)) {
+                .of(new UserController(users, mock(ExamStaffQueryService.class),
+                        mock(com.pte.identity.internal.service.StudentPhotoService.class))).as(admin)) {
             harness.patchStatus("/api/v1/users/{id}/status", "{\"action\":\"SUSPEND\"}", id)
                     .andExpect(status().isOk());
             harness.patchStatus("/api/v1/users/{id}/status", "{\"action\":\"REACTIVATE\"}", id)

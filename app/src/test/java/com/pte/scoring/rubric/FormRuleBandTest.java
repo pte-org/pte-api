@@ -140,7 +140,7 @@ class FormRuleBandTest {
         RubricParameters defaults = RubricTestSupport.CATALOG.defaultParameters("WRITE_ESSAY");
         List<FormBand> custom = List.of(new FormBand(100, 200, 2));
         EffectiveRubric rubric = new EffectiveRubric(task("WRITE_ESSAY"),
-                new RubricParameters(defaults.traitWeights(), custom, defaults.gateEnabled(), null));
+                new RubricParameters(custom, defaults.gateEnabled(), null));
 
         assertThat(rubric.effectiveFormRule().bands()).isEqualTo(custom);
         assertThat(rubric.effectiveFormRule().bandFor(prose(150, 5))).isEqualTo(2);

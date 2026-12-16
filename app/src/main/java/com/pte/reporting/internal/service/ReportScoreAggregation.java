@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * Cohort aggregation result paired with the exact pinned context used to calculate it, the trace the summary was read
- * from, and the rubric version pinned on the attempt's exam template (null for a legacy template without a pin).
+ * from, and the rubric version pinned on the attempt's exam (null when neither it nor its template has a pin).
  */
 public record ReportScoreAggregation(AttemptScoreContextView context, AttemptScoreSummary summary,
                                      AggregationTrace trace, UUID rubricVersionPublicId) {

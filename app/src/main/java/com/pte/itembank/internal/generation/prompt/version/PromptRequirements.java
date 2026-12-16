@@ -3,7 +3,6 @@ package com.pte.itembank.internal.generation.prompt.version;
 import com.pte.itembank.internal.generation.constant.PromptVersionConstants;
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.domain.AiPromptKind;
-import com.pte.itembank.internal.generation.prompt.PictureSettings;
 
 import java.util.List;
 
@@ -26,10 +25,6 @@ public final class PromptRequirements {
         }
         if (kind == AiPromptKind.GENERATOR && QuestionGenerationConstants.TASK_DESCRIBE_IMAGE.equals(promptKey)) {
             return PromptVersionConstants.DESCRIBE_IMAGE_REQUIRED_PHRASES;
-        }
-        if (kind == AiPromptKind.GENERATOR
-                && QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE.equals(promptKey)) {
-            return List.of(PictureSettings.MAX_ATTEMPTS, PictureSettings.WHEN_FAILS);
         }
         return List.of();
     }

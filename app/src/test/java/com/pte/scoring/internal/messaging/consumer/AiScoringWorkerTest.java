@@ -27,9 +27,9 @@ import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
 import com.pte.scoring.internal.vendor.SpeechScoringClient;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.shared.exception.DomainException;
@@ -60,25 +60,18 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.lenient;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.mock;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.never;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.times;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.verify;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.verifyNoInteractions;
-import com.pte.shared.ai.AiCapabilityGate;
 
 import static org.mockito.Mockito.when;
 
@@ -121,7 +114,8 @@ class AiScoringWorkerTest {
     private AiScoringWorker workerWith(List<AiAnswerScorer> scorers) {
         return new AiScoringWorker(scoringAnswerRepository, speechScoringClient, essayScoringClient, scorers,
                 resultPersistenceService, Clock.fixed(NOW, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                rubricResolver, capability -> true);
+                rubricResolver, capability -> true,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     @Test
@@ -406,8 +400,8 @@ class AiScoringWorkerTest {
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
         EffectiveRubric pinned = rubric(ScoringConstants.TASK_TYPE_WRITE_ESSAY);
-        when(rubricResolver.resolveForExamDefinition(answer.getExamDefinitionPublicId(),
-                ScoringConstants.TASK_TYPE_WRITE_ESSAY)).thenReturn(new ResolvedRubric(PINNED_VERSION, pinned));
+        when(rubricResolver.resolveForExam(answer.getSessionPublicId(),
+                answer.getExamDefinitionPublicId(), ScoringConstants.TASK_TYPE_WRITE_ESSAY)).thenReturn(new ResolvedRubric(PINNED_VERSION, pinned));
 
         workerWith(List.of(scorer)).onAiScoringJob(job(answer, "AI_TEXT"));
 
@@ -445,7 +439,7 @@ class AiScoringWorkerTest {
         AiEvaluation answer = dispatched(ScoringConstants.TASK_TYPE_WRITE_ESSAY);
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
-        when(rubricResolver.resolveForExamDefinition(any(), any()))
+        when(rubricResolver.resolveForExam(any(), any(), any()))
                 .thenThrow(new DomainException(HttpStatus.NOT_FOUND, "RUBRIC_VERSION_NOT_FOUND") { });
 
         workerWith(List.of(scorer)).onAiScoringJob(job(answer, "AI_TEXT"));
@@ -474,7 +468,7 @@ class AiScoringWorkerTest {
     @Test
     void worker_modelThatKeepsBreakingTheSchema_isAskedThreeTimesThenTheAnswerIsScoringFailed() {
         StructuredModelClient gemini = mock(StructuredModelClient.class);
-        when(gemini.generate(any())).thenReturn(new GeminiResponse(JsonMapper.builder().build().readTree(
+        when(gemini.generate(any())).thenReturn(new ModelResponse(JsonMapper.builder().build().readTree(
                 "{\"CONTENT\": 7, \"DEVELOPMENT_STRUCTURE_COHERENCE\": 3.5, \"GRAMMAR\": 2, "
                         + "\"GENERAL_LINGUISTIC_RANGE\": 4, \"VOCABULARY_RANGE\": 1, \"feedback\": \"\", "
                         + "\"errors\": []}"), "gemini-test"));
@@ -482,7 +476,7 @@ class AiScoringWorkerTest {
         content(answer, "word word word word word word word word word word.", "Should cities ban cars?");
         when(scoringAnswerRepository.findByAnswerPublicId(answer.getAnswerPublicId()))
                 .thenReturn(Optional.of(answer));
-        when(rubricResolver.resolveForExamDefinition(any(), any())).thenReturn(
+        when(rubricResolver.resolveForExam(any(), any(), any())).thenReturn(
                 new ResolvedRubric(PINNED_VERSION, rubric(ScoringConstants.TASK_TYPE_WRITE_ESSAY)));
 
         workerWith(List.of(new WriteEssayScorer(gemini, JsonMapper.builder().build())))

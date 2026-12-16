@@ -14,6 +14,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.pte.itembank.internal.generation.live.GenerationLiveFeed;
+import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldException;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,16 +35,19 @@ public class GenerationJobRunner {
     private final GenerationCallerResolver callers;
     private final QuestionGenerationProperties properties;
     private final AiCapabilityGate aiCapabilityGate;
+    private final GenerationLiveFeed liveFeed;
 
     public GenerationJobRunner(JobLeaseService leases, GenerationItemStateService itemState,
                                GenerationPipeline pipeline, GenerationCallerResolver callers,
-                               QuestionGenerationProperties properties, AiCapabilityGate aiCapabilityGate) {
+                               QuestionGenerationProperties properties, AiCapabilityGate aiCapabilityGate,
+                               GenerationLiveFeed liveFeed) {
         this.leases = leases;
         this.itemState = itemState;
         this.pipeline = pipeline;
         this.callers = callers;
         this.properties = properties;
         this.aiCapabilityGate = aiCapabilityGate;
+        this.liveFeed = liveFeed;
     }
 
     public void run(JobClaim claim) {
@@ -75,7 +80,19 @@ public class GenerationJobRunner {
                 return;
             }
             // Renewed again before every provider call: one question may take many slow calls.
-            ItemOutcome outcome = pipeline.runItem(claim, caller.get(), index, () -> leases.renewLease(claim));
+            ItemOutcome outcome;
+            try {
+                outcome = pipeline.runItem(claim, caller.get(), index, () -> leases.renewLease(claim));
+            } catch (GenerationHeldException held) {
+                // Step by step: the question finished a step and the job waits for Continue, keeping its place.
+                Thread.interrupted();
+                if (leases.hold(claim, held.stage())) {
+                    // What the watchers saw is kept until Continue, however long the person takes.
+                    liveFeed.jobHeld(claim.jobPublicId());
+                    return;
+                }
+                outcome = ItemOutcome.STOPPED; // paused or cancelled meanwhile: settled below like any stop
+            }
             // Stopped by a cancel or a pause: whatever the item reported, the job stops now. Clearing the interrupt
             // flag first keeps the closing database calls from failing on it. Neither the flag nor the stop signal
             // says why, so the reason is read back from the job (a cancel wins over a pause).

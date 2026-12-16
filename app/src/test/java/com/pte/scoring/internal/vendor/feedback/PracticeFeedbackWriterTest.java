@@ -7,9 +7,9 @@ import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.AiScoreResult;
 import com.pte.scoring.internal.vendor.AiScoringRequest;
 import com.pte.scoring.internal.vendor.FeedbackLanguage;
-import com.pte.scoring.internal.vendor.gemini.GeminiRequest;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.ModelRequest;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
 import com.pte.scoring.support.SpeakingRubrics;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -54,7 +54,7 @@ class PracticeFeedbackWriterTest {
         assertThat(detail.path("tips").get(0).asText()).isEqualTo("Đọc theo cụm từ.");
         assertThat(detail.path("traitRationales").path("PRONUNCIATION").path("reason").asText()).isEqualTo("Rõ ràng.");
         assertThat(detail.path("omittedWords").get(0).asText()).as("the scorer's detail is kept").isEqualTo("as");
-        GeminiRequest sent = sent();
+        ModelRequest sent = sent();
         assertThat(sent.audio()).as("the model reads text only").isNull();
         assertThat(sent.promptKey()).isEqualTo("PRACTICE_FEEDBACK_READ_ALOUD");
         assertThat(sent.userText()).contains(PASSAGE, "Yellow is considered the most optimistic color",
@@ -98,11 +98,11 @@ class PracticeFeedbackWriterTest {
     }
 
     private void givenModelAnswers(String json) {
-        when(model.generate(any())).thenReturn(new GeminiResponse(JSON.readTree(json), "text-model"));
+        when(model.generate(any())).thenReturn(new ModelResponse(JSON.readTree(json), "text-model"));
     }
 
-    private GeminiRequest sent() {
-        ArgumentCaptor<GeminiRequest> captor = ArgumentCaptor.forClass(GeminiRequest.class);
+    private ModelRequest sent() {
+        ArgumentCaptor<ModelRequest> captor = ArgumentCaptor.forClass(ModelRequest.class);
         verify(model).generate(captor.capture());
         return captor.getValue();
     }

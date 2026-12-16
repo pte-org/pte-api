@@ -35,7 +35,8 @@ final class PromptVersionTestKit {
 
     final List<AiPromptVersion> rows = new ArrayList<>(PromptTestRegistry.seededVersions());
     final AiPromptVersionRepository repository = mock(AiPromptVersionRepository.class);
-    final PromptVersionMapper mapper = new PromptVersionMapper(CODEC, new PromptUserNames(mock(IdentityService.class)));
+    final PromptVersionMapper mapper = new PromptVersionMapper(CODEC, new PromptUserNames(mock(IdentityService.class)),
+            mock(com.pte.itembank.ScoringPromptSource.class));
     final AiPromptVersionCommandService commands;
 
     PromptVersionTestKit() {
@@ -95,7 +96,19 @@ final class PromptVersionTestKit {
             case "SCORING" -> AiPromptKind.SCORER;
             default -> AiPromptKind.GENERATOR;
         };
-        return commands.saveProposal(category, key, new PromptProposalRequest(changed(kind, key, extraLine), null), caller);
+        AiPromptVersion live = live(kind, key);
+        // Sent as an editor would: the lock of the open proposal, or the version in use it was loaded from.
+        Long lock = visible().filter(row -> row.getKind() == kind && row.getPromptKey().equals(key)
+                        && row.getVersionNo() > live.getVersionNo()
+                        && (row.getStatus() == AiPromptStatus.DRAFT || row.getStatus() == AiPromptStatus.REJECTED
+                        || row.getStatus() == AiPromptStatus.PENDING))
+                .map(AiPromptVersion::getLockVersion).findFirst().orElse(null);
+        return commands.saveProposal(category, key, new PromptProposalRequest(changed(kind, key, extraLine), lock,
+                live.getVersionNo()), caller);
+    }
+
+    List<AiPromptVersion> visibleForTest() {
+        return visible().toList();
     }
 
     AiPromptVersion live(AiPromptKind kind, String key) {

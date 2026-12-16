@@ -34,13 +34,13 @@ class PinnedRubricParametersServiceTest {
 
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final PinnedRubricParametersService service = new PinnedRubricParametersService(versions,
-            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class)));
+            new RubricResolver(versions, CATALOG, CODEC, mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     @ParameterizedTest
     @EnumSource(value = RubricVersionStatus.class, names = {"ACTIVE", "RETIRED"})
     void activeAndRetiredVersionsShowTheirStoredParametersForTheAttemptsTaskTypes(RubricVersionStatus status) {
         ScoringRubricVersion pinned = stored(status, editTask("DESCRIBE_IMAGE",
-                task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 3)));
+                task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
 
         RubricParametersView view = service.findReadable(pinned.getPublicId(), ATTEMPT_TASK_TYPES).orElseThrow();
 
@@ -49,9 +49,7 @@ class PinnedRubricParametersServiceTest {
         assertThat(view.taskTypes()).extracting(TaskTypeParametersView::taskType)
                 .containsExactlyInAnyOrder("DESCRIBE_IMAGE", "WRITE_ESSAY");
         TaskTypeParametersView describeImage = task(view, "DESCRIBE_IMAGE");
-        assertThat(describeImage.traitWeights()).containsEntry(RubricTraits.CONTENT, 3)
-                .containsEntry(RubricTraits.PRONUNCIATION, 5);
-        assertThat(describeImage.gateEnabled()).containsEntry(RubricTraits.CONTENT, true);
+        assertThat(describeImage.gateEnabled()).containsEntry(RubricTraits.CONTENT, false);
         assertThat(describeImage.formBands()).isNull();
         assertThat(describeImage.azureMappingVersion()).isEqualTo("1");
         assertThat(describeImage.azureMappingCalibrated()).isFalse();

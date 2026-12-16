@@ -190,7 +190,9 @@ public class AttendanceQueryService {
                     null,
                     null,
                     rs.getString("identity_status"),
-                    rs.getString("identity_note")
+                    rs.getString("identity_note"),
+                    null,
+                    null
             );
         }, dataParams.toArray());
 

@@ -39,7 +39,7 @@ class RubricReadServiceTest {
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricReadService service = new RubricReadService(versions, CATALOG,
             new RubricResolver(versions, CATALOG, CODEC,
-                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class)));
+                org.mockito.Mockito.mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)));
 
     @Test
     void listsAll22TaskTypesOfTheActiveVersionWithItsNumbers() {
@@ -63,7 +63,6 @@ class RubricReadServiceTest {
         TraitDetailsResponse content = describeImage.traits().get(0);
         assertThat(content.key()).isEqualTo(RubricTraits.CONTENT);
         assertThat(content.maxScore()).isEqualTo(6);
-        assertThat(content.weight()).isEqualTo(6);
         assertThat(content.levels()).hasSize(7).allSatisfy(level -> assertThat(level.text()).isNotBlank());
         assertThat(describeImage.gates()).singleElement()
                 .satisfies(gate -> assertThat(gate.enabled()).isTrue());
@@ -117,16 +116,6 @@ class RubricReadServiceTest {
         assertThat(single.traits()).isEmpty();
         assertThat(single.objectiveRule().code()).isEqualTo(RubricConstants.OBJECTIVE_CORRECT_INCORRECT);
         assertThat(single.azureMapping()).isNull();
-    }
-
-    @Test
-    void weightsShownAreTheStoredOnesNotTheCodeDefaults() {
-        active(editTask("DESCRIBE_IMAGE",
-                task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 2)));
-
-        TaskTypeRubricResponse describeImage = service.getTaskType("DESCRIBE_IMAGE", null);
-
-        assertThat(describeImage.traits().get(0).weight()).isEqualTo(2);
     }
 
     /** Level-text feature: an untouched version shows the Pearson levels and default thresholds as its own. */
@@ -231,7 +220,7 @@ class RubricReadServiceTest {
     void aVersionNamesItsAuthorAndWhoLastChangedItAndFallsBackToTheAuthor() {
         RubricUserNames names = mock(RubricUserNames.class);
         RubricReadService withNames = new RubricReadService(versions, CATALOG,
-                new RubricResolver(versions, CATALOG, CODEC, mock(com.pte.assessment.ExamDefinitionService.class)), names);
+                new RubricResolver(versions, CATALOG, CODEC, mock(com.pte.assessment.ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class)), names);
         ScoringRubricVersion edited = version(RubricVersionStatus.DRAFT, seedJson());
         java.util.UUID editor = java.util.UUID.randomUUID();
         edited.recordUpdater(editor);

@@ -36,17 +36,16 @@ final class RubricResponseMapper {
     private RubricResponseMapper() {
     }
 
-    static TaskTypeRubricResponse toTaskTypeResponse(EffectiveRubric rubric, ScoringRubricVersion version,
-                                                   java.util.Map<String, Integer> referenceWeights) {
+    static TaskTypeRubricResponse toTaskTypeResponse(EffectiveRubric rubric, ScoringRubricVersion version) {
         TaskRubric task = rubric.task();
         return new TaskTypeRubricResponse(task.taskType(), task.skills().stream().sorted().toList(),
                 version.getPublicId(), version.getVersionNo(), version.getCatalogVersion(),
-                task.traits().stream().map(trait -> toTrait(trait, rubric, referenceWeights.get(trait.key()))).toList(),
+                task.traits().stream().map(trait -> toTrait(trait, rubric)).toList(),
                 task.traits().stream().filter(trait -> task.gateTraits().contains(trait.key()))
                         .map(trait -> new GateTraitResponse(trait.key(), rubric.isGateEnabled(trait.key())))
                         .toList(),
                 toFormBands(rubric.effectiveFormRule()), toObjectiveRule(task.objectiveRule()),
-                toAzureMapping(rubric));
+                toAzureMapping(rubric), rubric.parameters().itemFormula(), rubric.parameters().itemRounding());
     }
 
     /** Without names: the answer to a change, which the page reloads from the read API. */
@@ -68,7 +67,7 @@ final class RubricResponseMapper {
                 names == null ? null : names.nameOf(updater).orElse(null));
     }
 
-    private static TraitDetailsResponse toTrait(TraitDefinition trait, EffectiveRubric rubric, int defaultWeight) {
+    private static TraitDetailsResponse toTrait(TraitDefinition trait, EffectiveRubric rubric) {
         TaskRubric task = rubric.task();
         LevelRules.ThresholdKind kind = LevelRules.thresholdKind(task, trait);
         List<Integer> pearsonThresholds = defaultThresholds(rubric, trait.key(), kind);
@@ -76,7 +75,7 @@ final class RubricResponseMapper {
         TraitScale scale = LevelRules.scaleOf(task, rubric.parameters(), trait);
         return new TraitDetailsResponse(trait.key(), trait.displayNameVi(), trait.displayNameEn(),
                 scale.fixedMax(), scale.isPerWord(), trait.source().name(),
-                rubric.weightOf(trait.key()), levels(rubric.levelsOf(trait)), defaultWeight, levels(trait.levels()),
+                levels(rubric.levelsOf(trait)), levels(trait.levels()),
                 LevelRules.countEditable(task, trait), kind.name(),
                 thresholds.isEmpty() ? pearsonThresholds : thresholds, pearsonThresholds);
     }

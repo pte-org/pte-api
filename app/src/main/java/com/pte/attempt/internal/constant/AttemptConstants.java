@@ -5,8 +5,6 @@ public final class AttemptConstants {
     public static final String ATTEMPT_NOT_FOUND = "ATTEMPT_NOT_FOUND";
     public static final String ALREADY_ATTEMPTED = "ALREADY_ATTEMPTED";
     public static final String RETRY_LIMIT_REACHED = "RETRY_LIMIT_REACHED";
-    public static final String RETRY_LIMIT_REACHED_MESSAGE =
-            "You have used all attempts for this exam. Please contact your host if you need help.";
     public static final String TASK_TIMING_NOT_CONFIGURED = "TASK_TIMING_NOT_CONFIGURED";
     public static final String NOT_CURRENT_TASK = "NOT_CURRENT_TASK";
     public static final String ATTEMPT_ALREADY_COMPLETE = "ATTEMPT_ALREADY_COMPLETE";
@@ -61,8 +59,6 @@ public final class AttemptConstants {
     public static final String MISSING_ITEM_FOR_ANSWER = "Exam item %s of a submitted answer is missing from its exam version";
     public static final String ATTEMPT_DISAPPEARED_MID_TRANSACTION = "Attempt disappeared mid-transaction: %s";
     public static final String EXAM_CONTENT_CACHE_SERIALIZATION_FAILED = "Failed to serialize exam content cache entry";
-    public static final String SNAPSHOT_TASK_TYPE_KEY_MISMATCH =
-            "task type key does not match the frozen task type";
 
     public static final String ATTEMPT_DEADLINE_PASSED = "ATTEMPT_DEADLINE_PASSED";
     public static final int DEFAULT_EXAM_ANSWER_GRACE_SECONDS = 120;

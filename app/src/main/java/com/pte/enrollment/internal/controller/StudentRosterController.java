@@ -35,10 +35,11 @@ public class StudentRosterController {
             @RequestParam(required = false) UUID classPublicId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String assignmentStatus,
+            @RequestParam(required = false) String photoStatus,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String direction) {
         CurrentUser caller = CurrentUserContext.required();
         return ApiResponse.success(queryService.search(page, size, search, programPublicId, classPublicId,
-                status, assignmentStatus, sort, direction, caller));
+                status, assignmentStatus, photoStatus, sort, direction, caller));
     }
 }

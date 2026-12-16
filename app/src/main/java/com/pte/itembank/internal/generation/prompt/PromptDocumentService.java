@@ -1,5 +1,7 @@
 package com.pte.itembank.internal.generation.prompt;
 
+import com.pte.itembank.internal.generation.prompt.version.PromptSections;
+
 import com.pte.itembank.PromptDocument;
 import com.pte.itembank.PromptDocument.Block;
 import com.pte.itembank.PromptDocument.Section;
@@ -55,26 +57,35 @@ public class PromptDocumentService {
     public PromptDocument document(String category, String key) {
         return switch (category) {
             case QuestionGenerationConstants.PROMPT_CATEGORY_GENERATION -> generationDocument(key);
-            case QuestionGenerationConstants.PROMPT_CATEGORY_SCORING -> scoring.find(key)
-                    .orElseThrow(GenerationPromptNotFoundException::new);
+            case QuestionGenerationConstants.PROMPT_CATEGORY_SCORING -> expertOnly(scoring.find(key)
+                    .orElseThrow(GenerationPromptNotFoundException::new));
             case QuestionGenerationConstants.PROMPT_CATEGORY_SHARED -> sharedDocument(key);
             default -> throw new GenerationPromptNotFoundException();
         };
     }
 
     private PromptDocument generationDocument(String key) {
-        PromptContent content = registry.generatorContent(key).orElseThrow(GenerationPromptNotFoundException::new);
+        PromptContent content = PromptSections.expertView(AiPromptKind.GENERATOR, key,
+                registry.generatorContent(key).orElseThrow(GenerationPromptNotFoundException::new));
         return new PromptDocument(QuestionGenerationConstants.PROMPT_CATEGORY_GENERATION, key, content.title(),
-                sectionsOf(content), registry.getCommonPrompt() + PARAGRAPH_BREAK + registry.getPrompt(key));
+                sectionsOf(content), PromptTextAssembler.assemble(content));
     }
 
     private PromptDocument sharedDocument(String key) {
         if (!QuestionGenerationConstants.PROMPT_KEY_COMMON_GENERATOR.equals(key)) {
             throw new GenerationPromptNotFoundException();
         }
-        PromptContent common = registry.commonContent().orElseThrow(GenerationPromptNotFoundException::new);
+        PromptContent common = PromptSections.expertView(AiPromptKind.SHARED, key,
+                registry.commonContent().orElseThrow(GenerationPromptNotFoundException::new));
         return new PromptDocument(QuestionGenerationConstants.PROMPT_CATEGORY_SHARED, key, common.title(),
-                sectionsOf(common), registry.getCommonPrompt());
+                sectionsOf(common), PromptTextAssembler.assemble(common));
+    }
+
+    /** A scoring prompt without the sections the system manages (Pearson levels, guard) or its full text. */
+    private static PromptDocument expertOnly(PromptDocument document) {
+        var system = PromptSections.shippedSystem(AiPromptKind.SCORER, document.key());
+        return new PromptDocument(document.category(), document.key(), document.title(), document.sections().stream()
+                .filter(section -> !system.contains(section.id())).toList(), "");
     }
 
     /** The stored prompt as the sections the admin page draws: its intro first, then its sections, then its tokens. */

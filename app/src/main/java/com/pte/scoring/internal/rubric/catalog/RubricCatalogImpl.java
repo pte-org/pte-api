@@ -15,7 +15,6 @@ import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricParameters;
 import com.pte.scoring.rubric.RubricScoreException;
 import com.pte.scoring.rubric.TaskRubric;
-import com.pte.scoring.rubric.TraitDefinition;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -62,14 +61,9 @@ public class RubricCatalogImpl implements RubricCatalog {
     public RubricParameters defaultParameters(String taskType) {
         TaskRubric rubric = find(taskType)
                 .orElseThrow(() -> new RubricScoreException(RubricConstants.RUBRIC_TASK_TYPE_UNKNOWN));
-        Map<String, Integer> weights = new LinkedHashMap<>();
-        for (TraitDefinition trait : rubric.traits()) {
-            weights.put(trait.key(), trait.scale().isPerWord()
-                    ? RubricConstants.DEFAULT_PER_WORD_WEIGHT : trait.scale().maxFor(null));
-        }
         Map<String, Boolean> gates = new LinkedHashMap<>();
         rubric.gateTraits().forEach(gate -> gates.put(gate, true));
-        return new RubricParameters(weights, rubric.formRule() == null ? null : rubric.formRule().bands(), gates,
+        return new RubricParameters(rubric.formRule() == null ? null : rubric.formRule().bands(), gates,
                 null);
     }
 }

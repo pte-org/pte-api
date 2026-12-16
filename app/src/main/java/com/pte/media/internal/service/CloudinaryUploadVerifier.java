@@ -14,6 +14,8 @@ import com.pte.shared.security.SecurityRoles;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /** Verifies Cloudinary's signed completion and checks that an uploaded asset may be used where it is referenced. */
@@ -54,6 +56,9 @@ class CloudinaryUploadVerifier {
         if (request.bytes() == null || request.bytes() <= 0 || request.bytes() > media.getSizeBytes()) {
             throw new MediaNotFoundException();
         }
+        if (MediaAccessGuard.isStudentPhoto(media) && !isStudentPhotoFormat(request.format())) {
+            throw new UnsupportedContentTypeException();
+        }
         if (MediaAccessGuard.isPracticeResponseAudio(media)
                 && (request.durationSeconds() == null
                         || request.durationSeconds() <= 0
@@ -70,7 +75,16 @@ class CloudinaryUploadVerifier {
         media.markUploaded();
     }
 
+    private static boolean isStudentPhotoFormat(String format) {
+        return format != null && Set.of("jpg", "jpeg", "png").contains(format.toLowerCase(Locale.ROOT));
+    }
+
     void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller) {
+        validateAuthoringMedia(mediaPublicId, assetKind, caller, null);
+    }
+
+    /** A non-null {@code authorPublicId} is the reviewed item's author: their media is usable by the reviewer. */
+    void validateAuthoringMedia(UUID mediaPublicId, String assetKind, CurrentUser caller, UUID authorPublicId) {
         MediaAsset media = repository.findByPublicId(mediaPublicId).orElseThrow(MediaNotFoundException::new);
         if (media.getCloudinaryPublicId() == null || media.getStatus() != MediaStatus.UPLOADED) {
             throw new MediaNotYetUploadedException();
@@ -82,7 +96,9 @@ class CloudinaryUploadVerifier {
         if (!contentTypeAllowed || media.isAudioPrompt() != audio) {
             throw new UnsupportedContentTypeException();
         }
-        if (!caller.hasRole(SecurityRoles.PLATFORM_ADMIN) && !media.getOwnerPublicId().equals(caller.userId())) {
+        UUID owner = media.getOwnerPublicId();
+        boolean ownedByAuthor = owner.equals(caller.userId()) || owner.equals(authorPublicId);
+        if (!caller.hasRole(SecurityRoles.PLATFORM_ADMIN) && !ownedByAuthor) {
             accessGuard.deny(caller, MediaConstants.MEDIA_ASSET_OWNED_BY_ANOTHER_AUTHOR);
         }
     }

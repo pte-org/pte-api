@@ -19,5 +19,6 @@ public record ScoreSimulationRequest(
         @NotNull(message = ReportingConstants.TASK_TYPE_AVERAGES_REQUIRED)
         Map<String, @NotNull @DecimalMin(value = "0", message = ReportingConstants.TASK_TYPE_AVERAGE_RANGE)
                 @DecimalMax(value = "100", message = ReportingConstants.TASK_TYPE_AVERAGE_RANGE) BigDecimal>
-                taskTypeAverages) {
+                taskTypeAverages,
+        UUID formulaVersionPublicId) {
 }

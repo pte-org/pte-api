@@ -59,6 +59,10 @@ public class QuestionGenerationBatch extends BaseEntity {
     @Column(name = "cancel_requested", nullable = false)
     private boolean cancelRequested;
 
+    /** Every child stops after each step and waits for Continue; children take it on when they start. */
+    @Column(name = "step_by_step", nullable = false)
+    private boolean stepByStep;
+
     @Column(name = "failure_code", length = 64)
     private String failureCode;
 

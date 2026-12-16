@@ -22,11 +22,6 @@ public final class AttendanceConstants {
     public static final String KEY_SEPARATOR = ":";
 
     public static final String BLOCK_NOT_ENROLLED = "NOT_ENROLLED";
-    public static final String BLOCK_SESSION_CANCELLED = "SESSION_CANCELLED";
-    public static final String BLOCK_SESSION_NOT_MODIFIABLE = "SESSION_NOT_MODIFIABLE";
-    public static final String BLOCK_SESSION_CLOSED = "SESSION_CLOSED";
-    public static final String BLOCK_BEFORE_WINDOW = "BEFORE_ATTENDANCE_WINDOW";
-    public static final String BLOCK_NOT_SCHEDULED_OR_OPEN = "SESSION_NOT_SCHEDULED_OR_OPEN";
 
     public static final String LABEL_ATTENDANCE_RECORD = "attendance";
     public static final String LABEL_ATTENDANCE_MODIFY = "attendance modification";

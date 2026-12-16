@@ -1,6 +1,5 @@
 package com.pte.attempt.internal.service.deadline;
 
-import com.pte.attempt.domain.ExamAttempt;
 import com.pte.attempt.domain.enums.AttemptStatus;
 import com.pte.attempt.internal.repository.AttemptAnswerRepository;
 import com.pte.attempt.internal.repository.ExamAttemptRepository;

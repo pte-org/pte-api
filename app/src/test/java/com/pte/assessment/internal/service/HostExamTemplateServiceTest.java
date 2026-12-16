@@ -52,7 +52,7 @@ class HostExamTemplateServiceTest {
     @BeforeEach
     void setUp() {
         service = new HostExamTemplateService(repository, null, null, null, null, com.pte.TestClocks.fixed(), null,
-                null, () -> Optional.of(UUID.randomUUID()));
+                null);
         host = new CurrentUser(UUID.randomUUID(), TENANT, List.of("HOST_ADMIN"));
     }
 
@@ -72,6 +72,7 @@ class HostExamTemplateServiceTest {
         assertThat(response.baseDefinitionPublicId()).isEqualTo(base.getPublicId());
         assertThat(response.code()).startsWith("HOST_");
         assertThat(response.items()).hasSize(base.getItems().size());
+        assertThat(response.rubricVersionPublicId()).isNull();
     }
 
     @Test
@@ -216,10 +217,10 @@ class HostExamTemplateServiceTest {
     @Test
     void list_returnsOnlyTheCallersTenant() {
         ExamDefinition own = hostTemplate(defaultTemplate(), ExamDefinitionStatus.DRAFT, "HOST_A");
-        when(repository.findAllByTenantIdOrderByCodeAscVersionDesc(TENANT)).thenReturn(List.of(own));
+        when(repository.findAllByTenantIdOrderByVersionDesc(TENANT)).thenReturn(List.of(own));
 
         assertThat(service.list(host)).extracting(ExamDefinitionResponse::tenantId).containsExactly(TENANT);
-        verify(repository, never()).findAllByTenantIdOrderByCodeAscVersionDesc(OTHER_TENANT);
+        verify(repository, never()).findAllByTenantIdOrderByVersionDesc(OTHER_TENANT);
     }
 
     // Phase 02 (1-7): a host template may only remove task types or lower counts/timing of the platform template.

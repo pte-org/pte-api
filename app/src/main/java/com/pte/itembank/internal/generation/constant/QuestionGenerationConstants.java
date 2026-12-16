@@ -35,6 +35,8 @@ public final class QuestionGenerationConstants {
             "You already have a generation job in progress.";
     public static final String GENERATION_JOB_NOT_FOUND_MESSAGE = "Generation job not found.";
     public static final String GENERATION_JOB_NOT_CANCELLABLE_MESSAGE = "This generation job already finished.";
+    public static final String GENERATION_STEP_UNKNOWN = "GENERATION_STEP_UNKNOWN";
+    public static final String GENERATION_STEP_UNKNOWN_MESSAGE = "The step must be WRITTEN, REVIEWED or MEDIA.";
 
     /** Provider failure codes (also stored as item failure codes). */
     public static final String GENERATION_PROVIDER_AUTH = "GENERATION_PROVIDER_AUTH";
@@ -99,7 +101,6 @@ public final class QuestionGenerationConstants {
     public static final String PROMPT_VERSION = "2026-11-07";
     public static final int ESTIMATED_SECONDS_TEXT = 45;
     public static final int ESTIMATED_SECONDS_MEDIA = 90;
-    public static final String EDITED_BY_HUMAN = "editedByHuman";
     public static final String WORKER_ID_PREFIX = "gen-";
     public static final String EXECUTOR_NAME = "questionGenerationExecutor";
     public static final String EXECUTOR_THREAD_PREFIX = "question-gen-";
@@ -121,8 +122,6 @@ public final class QuestionGenerationConstants {
     public static final String GENERATION_IMAGE_FAILED = "GENERATION_IMAGE_FAILED";
     public static final String GENERATION_IMAGE_KIND_INVALID = "GENERATION_IMAGE_KIND_INVALID";
     public static final String GENERATION_IMAGE_KIND_INVALID_MESSAGE = "Image kind must be AUTO, CHART or PICTURE.";
-    public static final String PICTURE_ATTEMPTS_INVALID = "maxImageAttempts must be a whole number from 1 to 5.";
-    public static final String PICTURE_FALLBACK_INVALID = "whenImageFails must be ASK or CHART.";
     public static final String IMAGE_FALLBACK_NOTE = "The AI picture could not be made; switched to a chart. ";
     public static final String GENERATION_IMAGE_REVIEW_FAILED = "GENERATION_IMAGE_REVIEW_FAILED";
     /** What the writer is told when a draft is sent back for something other than the content reviewer's notes. */

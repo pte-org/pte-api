@@ -52,7 +52,7 @@ class RubricRescoreServiceTest {
 
     private final ScoringRubricVersionRepository versions = mock(ScoringRubricVersionRepository.class);
     private final RubricResolver resolver = new RubricResolver(versions, CATALOG, CODEC,
-            mock(ExamDefinitionService.class));
+            mock(ExamDefinitionService.class), org.mockito.Mockito.mock(com.pte.session.SessionService.class));
     private final RubricRescoreService service = new RubricRescoreService(versions, resolver, CATALOG);
     private final ScoringRubricVersion pinned = stored(RubricVersionStatus.RETIRED, defaultsJson());
 
@@ -95,13 +95,25 @@ class RubricRescoreServiceTest {
     }
 
     @Test
+    void aPinnedVersionsFormulaIsUsedAndShownInTheTrace() {
+        ScoringRubricVersion formula = stored(RubricVersionStatus.ACTIVE, editTask(DI, task -> task
+                .putArray(RubricConstants.PARAM_ITEM_FORMULA).addObject().put("type", "NUMBER").put("value", "42")));
+        Map<String, Integer> traits = Map.of(RubricTraits.CONTENT, 4, RubricTraits.PRONUNCIATION, 3, RubricTraits.ORAL_FLUENCY, 2);
+
+        ScoreTrace trace = trace(aiAnswer(DI, 42, traits, formula.getPublicId(), null)).trace();
+
+        assertThat(trace.itemScore()).isEqualTo(42);
+        assertThat(trace.formula()).singleElement().satisfies(block -> assertThat(block.value()).isEqualTo("42"));
+    }
+
+    @Test
     void theAnswersOwnPinnedVersionIsUsedNotTheCodeDefaults() {
         ScoringRubricVersion edited = stored(RubricVersionStatus.ACTIVE,
-                editTask(DI, task -> child(task, RubricConstants.PARAM_TRAIT_WEIGHTS).put(RubricTraits.CONTENT, 1)));
-        Map<String, Integer> traits = Map.of(RubricTraits.CONTENT, 6, RubricTraits.PRONUNCIATION, 0, RubricTraits.ORAL_FLUENCY, 0);
+                editTask(DI, task -> child(task, RubricConstants.PARAM_GATE_ENABLED).put(RubricTraits.CONTENT, false)));
+        Map<String, Integer> traits = Map.of(RubricTraits.CONTENT, 0, RubricTraits.PRONUNCIATION, 5, RubricTraits.ORAL_FLUENCY, 5);
 
-        assertThat(trace(aiAnswer(DI, 0, traits, pinned.getPublicId(), null)).trace().itemScore()).isEqualTo(38);
-        assertThat(trace(aiAnswer(DI, 0, traits, edited.getPublicId(), null)).trace().itemScore()).isEqualTo(9);
+        assertThat(trace(aiAnswer(DI, 0, traits, pinned.getPublicId(), null)).trace().itemScore()).isZero();
+        assertThat(trace(aiAnswer(DI, 0, traits, edited.getPublicId(), null)).trace().itemScore()).isEqualTo(63);
     }
 
     @Test

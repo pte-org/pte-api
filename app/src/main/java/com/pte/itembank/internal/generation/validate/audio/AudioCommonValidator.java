@@ -1,6 +1,5 @@
 package com.pte.itembank.internal.generation.validate.audio;
 
-import com.pte.itembank.internal.generation.validate.DraftRuleValidator;
 import com.pte.itembank.internal.generation.validate.ValidationIssue;
 
 import java.util.ArrayList;
@@ -20,11 +19,11 @@ public class AudioCommonValidator {
         List<ValidationIssue> issues = new ArrayList<>();
 
         if (CONTAINS_DIGIT.matcher(text).find()) {
-            issues.add(new ValidationIssue(fieldName, "Numbers must be written as words, not digits"));
+            issues.add(ValidationIssue.advice(fieldName, "Numbers must be written as words, not digits"));
         }
 
         if (UPPERCASE_ABBREV.matcher(text).find()) {
-            issues.add(new ValidationIssue(fieldName, "Avoid uppercase abbreviations"));
+            issues.add(ValidationIssue.advice(fieldName, "Avoid uppercase abbreviations"));
         }
 
         return issues;

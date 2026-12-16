@@ -20,9 +20,9 @@ import com.pte.scoring.internal.service.objective.AnswerContentReader;
 import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
 import com.pte.scoring.internal.vendor.EssayScoringClient;
-import com.pte.scoring.internal.vendor.gemini.GeminiResponse;
-import com.pte.scoring.internal.vendor.gemini.StructuredModelClient;
-import com.pte.scoring.internal.vendor.gemini.scorer.WriteEssayScorer;
+import com.pte.scoring.internal.vendor.llm.ModelResponse;
+import com.pte.scoring.internal.vendor.llm.StructuredModelClient;
+import com.pte.scoring.internal.vendor.llm.scorer.WriteEssayScorer;
 import com.pte.scoring.internal.vendor.stub.StubSpeechScoringClient;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.RubricCatalog;
@@ -101,14 +101,15 @@ class SchemaViolationRescoreDatabaseTest {
                         ScoringConstants.TASK_TYPE_WRITE_ESSAY, essay(), null, null, false,
                         "Should cities ban cars?", null, null, null, null, "WRITING", null, null, null, null, null)));
         String we = ScoringConstants.TASK_TYPE_WRITE_ESSAY;
-        when(rubricResolver.resolveForExamDefinition(any(), eq(we))).thenReturn(new ResolvedRubric(VERSION,
+        when(rubricResolver.resolveForExam(any(), any(), eq(we))).thenReturn(new ResolvedRubric(VERSION,
                 new EffectiveRubric(CATALOG.find(we).orElseThrow(), CATALOG.defaultParameters(we))));
         AiScoringResultPersistenceService persistence = new AiScoringResultPersistenceService(answerRepository,
                 mock(SessionGradingGateway.class), JSON, mock(ApplicationEventPublisher.class), null,
                 com.pte.TestClocks.fixed());
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 List.of(new WriteEssayScorer(gemini, JSON)), persistence, Clock.fixed(T0, ZoneOffset.UTC),
-                new AiProviderProperties(), contentReader, rubricResolver, capability -> true);
+                new AiProviderProperties(), contentReader, rubricResolver, capability -> true,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     @Test
@@ -175,8 +176,8 @@ class SchemaViolationRescoreDatabaseTest {
         return answerRepository.findByAnswerPublicId(answer.getAnswerPublicId()).orElseThrow();
     }
 
-    private static GeminiResponse response(String json) {
-        return new GeminiResponse(JSON.readTree(json), "gemini-test");
+    private static ModelResponse response(String json) {
+        return new ModelResponse(JSON.readTree(json), "gemini-test");
     }
 
     /** 250 words in ten-word sentences: Form 2. */

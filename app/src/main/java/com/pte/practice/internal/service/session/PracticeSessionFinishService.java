@@ -6,7 +6,6 @@ import com.pte.practice.internal.domain.enums.PracticeResponseStatus;
 import com.pte.practice.internal.domain.enums.PracticeSessionKind;
 import com.pte.practice.internal.domain.enums.PracticeSessionStatus;
 import com.pte.practice.internal.domain.enums.PracticeTimingMode;
-import com.pte.practice.internal.exception.PracticeSessionException;
 import com.pte.practice.internal.exception.PracticeSessionNotFoundException;
 import com.pte.practice.internal.exception.PracticeSessionExpiredException;
 import com.pte.practice.internal.repository.PracticeSessionRepository;

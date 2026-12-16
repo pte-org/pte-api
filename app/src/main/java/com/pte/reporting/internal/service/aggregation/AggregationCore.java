@@ -4,14 +4,19 @@ import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.attempt.dto.response.AttemptScoreContextView;
 import com.pte.itembank.TaskTypeCodeCompatibility;
+import com.pte.reporting.FormulaResult;
+import com.pte.reporting.FormulaTerm;
+import com.pte.reporting.ScoreRange;
+import com.pte.reporting.SkillFormula;
 import com.pte.reporting.domain.enums.Skill;
 import com.pte.reporting.internal.constant.ReportingConstants;
+import com.pte.reporting.internal.formula.version.AppliedFormula;
 import com.pte.scoring.dto.response.ReportScoringAnswerView;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -23,18 +28,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The single computation behind every 10-90 score (FR-18/19/20) and its explanation (FR-07): every aggregate method
- * and the explanation read the numbers from the trace this core builds, so the explanation can never drift from the
- * published figures. Formula per skill: {@code 10 + 80 × Σ(w × avg / 100) / Σw}, rounded half-up, summed only over
- * the template's task types that carry a positive weight for that skill and have an average; a weighted task type
- * with nothing scored yet is excluded from both sums (never counted as 0), while an item left blank counts as 0 in
- * its task type's average. {@code Σw = 0} is insufficient data. Only tested skills are traced; Overall needs all four.
+ * The single computation behind every skill and Overall score (FR-18/19/20) and its explanation (FR-07): every
+ * aggregate method and the explanation read the numbers from the trace this core builds, so the explanation can never
+ * drift from the published figures. The arithmetic is the ACTIVE {@link SkillFormula}; this class chooses what it
+ * runs over: per skill, the template's task types that carry a positive weight for that skill and have an average. A
+ * weighted task type with nothing scored yet is left out (never counted as 0), while an item left blank counts as 0 in
+ * its task type's average. No task type left is insufficient data. Only tested skills are traced; Overall is the mean
+ * of the four skills before rounding, so it needs all four tested and scored.
  */
 public final class AggregationCore {
 
-    private static final int SCALE_FLOOR = 10;
-    private static final int SCALE_SPAN = 80;
-    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final MathContext MATH_CONTEXT = MathContext.DECIMAL64;
 
     private static final Map<Skill, Function<ExamDefinitionItemResponse, BigDecimal>> SKILL_WEIGHTS =
@@ -50,10 +53,31 @@ public final class AggregationCore {
     private AggregationCore() {
     }
 
+    /** The formula and the scales it gives with these template weights. */
+    public static ScoringBasis basis(List<ExamDefinitionItemResponse> items, AppliedFormula applied) {
+        SkillFormula formula = applied.formula();
+        Map<Skill, ScoreRange> scales = new EnumMap<>(Skill.class);
+        List<List<BigDecimal>> allWeights = new ArrayList<>();
+        for (Skill skill : Skill.values()) {
+            List<BigDecimal> weights = items.stream().map(SKILL_WEIGHTS.get(skill))
+                    .filter(weight -> weight != null && weight.signum() > 0).toList();
+            if (!weights.isEmpty()) {
+                allWeights.add(weights);
+                formula.displayRange(List.of(weights)).ifPresent(range -> scales.put(skill, range));
+            }
+        }
+        ScoreRange overall = allWeights.size() == Skill.values().length
+                ? formula.displayRange(allWeights).orElse(null)
+                : null;
+        FormulaUsed used = new FormulaUsed(applied.versionNo(), formula.expression(), formula.rounding(),
+                applied.blocks());
+        return new ScoringBasis(formula, used, scales, overall);
+    }
+
     /** {@code scoreOf} picks the selected score (reports) or the provisional one (the Host's live view). */
     public static AggregationTrace trace(List<ReportScoringAnswerView> answers,
             Function<ReportScoringAnswerView, Integer> scoreOf, AttemptScoreContextView context,
-            ExamDefinitionResponse template) {
+            ExamDefinitionResponse template, ScoringBasis basis) {
         List<TaskTypeAverageStep> averages = averages(answers, scoreOf, context.expectedItemsByTaskType());
         Map<String, BigDecimal> averageByTaskType = averages.stream()
                 .collect(Collectors.toMap(TaskTypeAverageStep::taskType, TaskTypeAverageStep::average));
@@ -61,17 +85,8 @@ public final class AggregationCore {
         Set<String> tested = ReportingConstants.TEMPLATE_POLICY_CUSTOM.equalsIgnoreCase(template.templatePolicy())
                 ? testedSkills(context.testedSections(), items)
                 : context.testedSections();
-        Map<Skill, SkillTrace> skills = new EnumMap<>(Skill.class);
-        for (Skill skill : Skill.values()) {
-            if (tested.contains(skill.name())) {
-                skills.put(skill, weighted(items, averageByTaskType, SKILL_WEIGHTS.get(skill)));
-            }
-        }
-        boolean allFourTested = Set.of(Skill.values()).stream().allMatch(skill -> tested.contains(skill.name()));
-        SkillTrace overall = allFourTested
-                ? weighted(items, averageByTaskType, ExamDefinitionItemResponse::overallWeight)
-                : null;
-        return new AggregationTrace(averages, skills, overall);
+        List<Skill> scored = Arrays.stream(Skill.values()).filter(skill -> tested.contains(skill.name())).toList();
+        return traced(averages, items, averageByTaskType, scored, basis);
     }
 
     /**
@@ -79,19 +94,25 @@ public final class AggregationCore {
      * a skill is traced when the template weights any task type for it, Overall when it weights all four. A task type
      * left without an average is excluded exactly as in a real attempt. No answer or attempt is read.
      */
-    public static AggregationTrace simulate(List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages) {
+    public static AggregationTrace simulate(List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages,
+            ScoringBasis basis) {
         Map<String, BigDecimal> averageByTaskType = new HashMap<>();
         averages.forEach((taskType, average) -> averageByTaskType.put(key(taskType), average));
+        List<Skill> weighted = Arrays.stream(Skill.values())
+                .filter(skill -> weighs(items, SKILL_WEIGHTS.get(skill))).toList();
+        return traced(List.of(), items, averageByTaskType, weighted, basis);
+    }
+
+    private static AggregationTrace traced(List<TaskTypeAverageStep> averageSteps,
+            List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages, List<Skill> traced,
+            ScoringBasis basis) {
         Map<Skill, SkillTrace> skills = new EnumMap<>(Skill.class);
-        for (Skill skill : Skill.values()) {
-            if (weighs(items, SKILL_WEIGHTS.get(skill))) {
-                skills.put(skill, weighted(items, averageByTaskType, SKILL_WEIGHTS.get(skill)));
-            }
+        Map<Skill, FormulaResult> results = new EnumMap<>(Skill.class);
+        for (Skill skill : traced) {
+            skills.put(skill, skill(items, averages, skill, basis, results));
         }
-        SkillTrace overall = skills.size() == Skill.values().length
-                ? weighted(items, averageByTaskType, ExamDefinitionItemResponse::overallWeight)
-                : null;
-        return new AggregationTrace(List.of(), skills, overall);
+        SkillTrace overall = results.size() == Skill.values().length ? overall(results, basis) : null;
+        return new AggregationTrace(averageSteps, skills, overall, basis.used());
     }
 
     private static boolean weighs(List<ExamDefinitionItemResponse> items,
@@ -148,34 +169,37 @@ public final class AggregationCore {
         return result;
     }
 
-    private static SkillTrace weighted(List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages,
-            Function<ExamDefinitionItemResponse, BigDecimal> weightOf) {
-        List<SkillTermStep> terms = new ArrayList<>();
-        BigDecimal weightedSum = BigDecimal.ZERO;
+    private static SkillTrace skill(List<ExamDefinitionItemResponse> items, Map<String, BigDecimal> averages,
+            Skill skill, ScoringBasis basis, Map<Skill, FormulaResult> results) {
+        List<SkillTermStep> steps = new ArrayList<>();
+        List<FormulaTerm> terms = new ArrayList<>();
         BigDecimal totalWeight = BigDecimal.ZERO;
         for (ExamDefinitionItemResponse item : items) {
-            BigDecimal weight = weightOf.apply(item);
+            BigDecimal weight = SKILL_WEIGHTS.get(skill).apply(item);
             if (weight == null || weight.signum() <= 0) {
                 continue;
             }
             BigDecimal average = averages.get(key(item.taskType()));
-            if (average == null) {
-                terms.add(new SkillTermStep(item.taskType(), weight, null, null, true));
-                continue;
+            steps.add(new SkillTermStep(item.taskType(), weight, average, null, average == null));
+            if (average != null) {
+                terms.add(new FormulaTerm(item.taskType(), weight, average));
+                totalWeight = totalWeight.add(weight);
             }
-            BigDecimal contribution = weight.multiply(average, MATH_CONTEXT).divide(HUNDRED, MATH_CONTEXT);
-            terms.add(new SkillTermStep(item.taskType(), weight, average, contribution, false));
-            weightedSum = weightedSum.add(contribution);
-            totalWeight = totalWeight.add(weight);
         }
-        if (totalWeight.signum() <= 0) {
-            return new SkillTrace(terms, weightedSum, totalWeight, null, null, null, false);
-        }
-        BigDecimal ratio = weightedSum.divide(totalWeight, MATH_CONTEXT);
-        BigDecimal scaled = BigDecimal.valueOf(SCALE_FLOOR)
-                .add(BigDecimal.valueOf(SCALE_SPAN).multiply(ratio, MATH_CONTEXT));
-        return new SkillTrace(terms, weightedSum, totalWeight, ratio, scaled,
-                scaled.setScale(0, RoundingMode.HALF_UP).intValue(), true);
+        FormulaResult result = basis.formula().evaluate(terms);
+        results.put(skill, result);
+        ScoreRange scale = basis.skillScales().get(skill);
+        return new SkillTrace(steps, null, totalWeight, null, result.raw(), result.score(), result.sufficientData(),
+                result.sums(), Map.of(), scale == null ? null : scale.min(), scale == null ? null : scale.max());
+    }
+
+    private static SkillTrace overall(Map<Skill, FormulaResult> results, ScoringBasis basis) {
+        FormulaResult result = basis.formula().overall(List.copyOf(results.values()));
+        Map<Skill, BigDecimal> inputs = new EnumMap<>(Skill.class);
+        results.forEach((skill, skillResult) -> inputs.put(skill, skillResult.raw()));
+        ScoreRange scale = basis.overallScale();
+        return new SkillTrace(List.of(), null, null, null, result.raw(), result.score(), result.sufficientData(),
+                List.of(), inputs, scale == null ? null : scale.min(), scale == null ? null : scale.max());
     }
 
     private static String key(String taskType) {

@@ -28,7 +28,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -64,7 +63,7 @@ class ScoringReviewAiDetailTest {
     @BeforeEach
     void setUp() {
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, null, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, null, com.pte.TestClocks.fixed());
         host = new CurrentUser(UUID.randomUUID(), tenantId, List.of("HOST_ADMIN"));
     }
 
@@ -83,6 +82,31 @@ class ScoringReviewAiDetailTest {
         AnswerReviewDetailResponse detail = service.getAnswerForReview(answer.getAnswerPublicId(), host);
 
         assertThat(detail.ai()).isSameAs(ai);
+        assertThat(detail.rubric()).isNull();
+        assertThat(detail.aiTraitScores()).isEmpty();
+    }
+
+    @Test
+    void detailCarriesTheRubricTheAiScoredAgainstAndItsChosenBands() {
+        var traitScores = org.mockito.Mockito.mock(
+                com.pte.scoring.internal.service.examiner.trait.ExaminerTraitScoreResolver.class);
+        service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, null, aiDetails,
+                eligibility, null, contentReader, null, traitScores, com.pte.TestClocks.fixed());
+        AiEvaluation answer = answer(tenantId);
+        when(answerRepository.findByAnswerPublicId(answer.getAnswerPublicId())).thenReturn(Optional.of(answer));
+        SubmittedAnswerView content = SubmittedAnswerFixtures.answer("WRITE_ESSAY", null, "x");
+        when(contentReader.one(answer.getAnswerPublicId(), tenantId)).thenReturn(Optional.of(content));
+        when(decoder.decode(content)).thenReturn(new DecodedAnswerPayload(
+                AnswerPayloadKind.TEXT, "x", null, null, null, null, null));
+        var rubric = new com.pte.scoring.dto.response.ExaminerRubricResponse(UUID.randomUUID(), "WRITE_ESSAY",
+                List.of(), Map.of());
+        when(traitScores.aiExplanation(answer)).thenReturn(Optional.of(
+                new com.pte.scoring.internal.service.examiner.trait.AiRubricExplanation(rubric, Map.of("CONTENT", 3))));
+
+        AnswerReviewDetailResponse detail = service.getAnswerForReview(answer.getAnswerPublicId(), host);
+
+        assertThat(detail.rubric()).isSameAs(rubric);
+        assertThat(detail.aiTraitScores()).containsEntry("CONTENT", 3);
     }
 
     @Test
@@ -174,7 +198,7 @@ class ScoringReviewAiDetailTest {
     void listOfOneAttemptReportsHowManyExpectedItemsWereLeftBlank() {
         com.pte.attempt.AttemptService attempts = org.mockito.Mockito.mock(com.pte.attempt.AttemptService.class);
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, attempts, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, null, com.pte.TestClocks.fixed());
         AiEvaluation mine = answer(tenantId);
         UUID sessionId = mine.getSessionPublicId();
         UUID attemptId = mine.getAttemptPublicId();
@@ -202,7 +226,7 @@ class ScoringReviewAiDetailTest {
     void listOfOneAttemptIsOrderedByQuestionNumberAcrossPages() {
         com.pte.attempt.AttemptService attempts = org.mockito.Mockito.mock(com.pte.attempt.AttemptService.class);
         service = new ScoringReviewService(answerRepository, decoder, mediaService, null, null, attempts, aiDetails,
-                eligibility, null, contentReader, com.pte.TestClocks.fixed());
+                eligibility, null, contentReader, null, null, com.pte.TestClocks.fixed());
         AiEvaluation third = answer(tenantId);
         AiEvaluation first = EvaluationFixtures.ai(tenantId, third.getSessionPublicId(), "READ_ALOUD",
                 ScoringMethod.AI_SPEECH);

@@ -61,6 +61,7 @@ import java.time.Instant;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,6 +95,8 @@ class ExamWorkflowServicesTest {
     private AssessmentService assessmentService;
     @Mock
     private ExamDefinitionService examDefinitionService;
+    @Mock
+    private com.pte.assessment.ActiveRubricVersionPin activeRubricVersionPin;
     @Mock
     private BillingService billingService;
     @Mock
@@ -135,9 +138,12 @@ class ExamWorkflowServicesTest {
         audienceService = new ExamAudienceService(sourceRepository, registrationRepository, access, resolver,
                 enrollmentModuleService);
         publishService = new ExamPublishService(sessionRepository, access, sessionLifecycleService,
-                enrollmentService, assessmentService, billingService, resolver, registrationRepository,
+                enrollmentService, assessmentService, activeRubricVersionPin, billingService, resolver, registrationRepository,
                 new com.pte.session.internal.service.draft.PublishedAudienceReconciler(registrationRepository),
                 eventPublisher, com.pte.TestClocks.fixed());
+        // Every student has a reference photo unless a test says otherwise.
+        org.mockito.Mockito.lenient().when(identityService.findStudentPublicIdsWithPhoto(any(), any()))
+                .thenAnswer(invocation -> invocation.<java.util.Collection<UUID>>getArgument(1) == null ? new java.util.HashSet<UUID>() : new java.util.HashSet<UUID>(invocation.<java.util.Collection<UUID>>getArgument(1)));
         tenantId = UUID.randomUUID();
         templateId = UUID.randomUUID();
         subscriptionId = UUID.randomUUID();
@@ -525,6 +531,32 @@ class ExamWorkflowServicesTest {
     }
 
     @Test
+    void publish_isBlockedWhileAnAudienceStudentHasNoPhoto_andNobodyIsEnrolled() {
+        ExamSession session = readyPublishSession();
+        UUID withPhoto = UUID.randomUUID();
+        UUID withoutPhoto = UUID.randomUUID();
+        stubPublishDependencies(session, List.of(audienceMember(session, withPhoto),
+                audienceMember(session, withoutPhoto)));
+        when(identityService.findStudentPublicIdsWithPhoto(eq(tenantId), any())).thenReturn(Set.of(withPhoto));
+
+        assertThatThrownBy(() -> publishService.publish(session.getPublicId(), hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.draft.ExamPublishBlockedException.class)
+                .satisfies(error -> {
+                    var preflight = (com.pte.session.internal.dto.response.ExamPreflightResponse)
+                            ((DomainException) error).getData();
+                    assertThat(preflight.issues()).contains(SessionConstants.PREFLIGHT_AUDIENCE_MISSING_PHOTO);
+                    assertThat(preflight.audience().members())
+                            .filteredOn(member -> member.studentPublicId().equals(withoutPhoto))
+                            .singleElement()
+                            .satisfies(member -> {
+                                assertThat(member.status()).isEqualTo(AudienceMemberStatus.EXCLUDED);
+                                assertThat(member.reason()).isEqualTo(AudienceDecisionReason.MISSING_PHOTO);
+                            });
+                });
+        verify(enrollmentService, never()).bulkEnrollPublishedExam(any(), any());
+    }
+
+    @Test
     void publish_allConflictsKeepsSessionReadyAndReturnsConflict() {
         ExamSession session = readyPublishSession();
         UUID studentId = UUID.randomUUID();
@@ -717,11 +749,14 @@ class ExamWorkflowServicesTest {
                 UUID.randomUUID(), templateId, 3, tenantId, List.of());
         when(assessmentService.generateDeterministic(eq(session.getName()), eq(templateId), anyLong(), eq(hostAdmin),
                 any(), any(), anyBoolean())).thenReturn(snapshot);
+        UUID activeRubric = UUID.randomUUID();
+        when(activeRubricVersionPin.activeRubricVersionPublicId()).thenReturn(Optional.of(activeRubric));
 
         var response = publishService.generate(session.getPublicId(), "key-1", hostAdmin);
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.READY);
         assertThat(session.getExamVersionPublicId()).isEqualTo(examVersionId);
+        assertThat(session.getRubricVersionPublicId()).isEqualTo(activeRubric);
         assertThat(response.publicId()).isEqualTo(examVersionId);
         assertThat(response.formsTotal()).isEqualTo(1);
         verify(auditLogService).record(hostAdmin, SessionConstants.AGGREGATE_EXAM_SESSION,
@@ -733,6 +768,24 @@ class ExamWorkflowServicesTest {
                 && preview.snapshotPublicId().equals(examVersionId)
                 && preview.sessionCode().equals(session.getSessionCode())
                 && preview.actorUserPublicId().equals(hostAdmin.userId())));
+    }
+
+    @Test
+    void generate_withoutAnActiveRubric_buildsNothingAndLeavesTheDraftAlone() {
+        ExamSession session = draftSession(ExamMode.OFFICIAL_EXAM,
+                com.pte.session.domain.enums.LockdownMode.STRICT);
+        ExamRegistration member = audienceMember(session, UUID.randomUUID());
+        stubPublishDependencies(session, List.of(member));
+        when(sessionLifecycleService.findOwnedWithLock(session.getPublicId(), hostAdmin)).thenReturn(session);
+        when(activeRubricVersionPin.activeRubricVersionPublicId()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> publishService.generate(session.getPublicId(), "key-3", hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.draft.ExamRubricNotActiveException.class);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.DRAFT);
+        assertThat(session.getRubricVersionPublicId()).isNull();
+        verify(assessmentService, org.mockito.Mockito.never()).generateDeterministic(any(), any(), anyLong(), any(),
+                any(), any(), anyBoolean());
     }
 
     @Test

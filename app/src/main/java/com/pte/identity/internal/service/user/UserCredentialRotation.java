@@ -10,7 +10,7 @@ import com.pte.identity.internal.dto.response.GeneratedCredentialsResponse;
 import com.pte.identity.internal.dto.response.UserResponse;
 import com.pte.identity.internal.exception.ForbiddenPasswordResetException;
 import com.pte.identity.internal.exception.InvalidLoginException;
-import com.pte.identity.internal.exception.StudentAttemptInProgressException;
+import com.pte.identity.internal.exception.student.StudentAttemptInProgressException;
 import com.pte.identity.internal.exception.UserEmailRequiredException;
 import com.pte.identity.internal.exception.UserNotFoundException;
 import com.pte.identity.internal.repository.UserRepository;

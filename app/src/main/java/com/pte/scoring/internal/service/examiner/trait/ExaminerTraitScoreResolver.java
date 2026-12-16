@@ -11,7 +11,7 @@ import com.pte.scoring.internal.exception.examiner.InvalidExaminerScoreException
 import com.pte.scoring.internal.rubric.service.ResolvedRubric;
 import com.pte.scoring.internal.rubric.speech.ReadAloudContent;
 import com.pte.scoring.internal.service.objective.AnswerContentReader;
-import com.pte.scoring.internal.vendor.gemini.FormCheck;
+import com.pte.scoring.internal.vendor.llm.FormCheck;
 import com.pte.scoring.rubric.*;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -80,18 +80,38 @@ public class ExaminerTraitScoreResolver {
         List<AiEvaluation> scored = answers.stream().filter(ExaminerTraitScoreResolver::isRubric).toList();
         var resolved = rubrics.readMany(scored); Map<UUID, ExaminerRubricResponse> result = new LinkedHashMap<>();
         for (AiEvaluation answer : scored) {
-            var value = resolved.get(answer.getAnswerPublicId());
-            var submission = submissions.get(answer.getAnswerPublicId());
-            Integer words = wordCount(answer, submission);
-            Integer form = formBand(value.rubric(), submission);
-            var traits = value.rubric().task().traits().stream().map(trait -> new ExaminerRubricResponse.Trait(trait.key(),
-                    trait.displayNameVi(), trait.displayNameEn(), value.rubric().maxOf(trait, words), trait.source().name(),
-                    !RubricTraits.FORM.equals(trait.key()), trait.source() == TraitSource.AZURE,
-                    value.rubric().levelsOf(trait).stream().map(level -> new ExaminerRubricResponse.Level(level.level(), level.text())).toList())).toList();
-            result.put(answer.getAnswerPublicId(), new ExaminerRubricResponse(value.versionPublicId(), answer.getTaskType(), traits,
-                    form == null ? Map.of() : Map.of(RubricTraits.FORM, form)));
+            result.put(answer.getAnswerPublicId(), schema(answer, resolved.get(answer.getAnswerPublicId()),
+                    submissions.get(answer.getAnswerPublicId())));
         }
         return result;
+    }
+
+    /**
+     * The rubric version the AI scored this answer against, with the band it chose per trait; empty when the AI left
+     * no rubric trait scores. Read-only: a version that can no longer be read hides the explanation, never the answer.
+     */
+    public Optional<AiRubricExplanation> aiExplanation(AiEvaluation answer) {
+        if (!isRubric(answer) || !answer.hasPublishableAiScore()) return Optional.empty();
+        CriteriaScores ai = CriteriaScores.read(json, answer.getCriteriaScoresJson());
+        if (!ai.isPearson() || ai.rubricVersion() == null) return Optional.empty();
+        try {
+            ResolvedRubric resolved = rubrics.stored(ai.rubricVersion(), answer.getTaskType());
+            var submission = content.one(answer.getAnswerPublicId(), answer.getTenantId()).orElse(null);
+            return Optional.of(new AiRubricExplanation(schema(answer, resolved, submission), ai.traits()));
+        } catch (InvalidExaminerScoreException unreadable) {
+            return Optional.empty();
+        }
+    }
+
+    private ExaminerRubricResponse schema(AiEvaluation answer, ResolvedRubric value, SubmittedAnswerView submission) {
+        Integer words = wordCount(answer, submission);
+        Integer form = formBand(value.rubric(), submission);
+        var traits = value.rubric().task().traits().stream().map(trait -> new ExaminerRubricResponse.Trait(trait.key(),
+                trait.displayNameVi(), trait.displayNameEn(), value.rubric().maxOf(trait, words), trait.source().name(),
+                !RubricTraits.FORM.equals(trait.key()), trait.source() == TraitSource.AZURE,
+                value.rubric().levelsOf(trait).stream().map(level -> new ExaminerRubricResponse.Level(level.level(), level.text())).toList())).toList();
+        return new ExaminerRubricResponse(value.versionPublicId(), answer.getTaskType(), traits,
+                form == null ? Map.of() : Map.of(RubricTraits.FORM, form));
     }
 
     private String storedJson(UUID version, Map<String, Integer> traits, Integer words) {

@@ -203,7 +203,7 @@ public class ReportPublishService {
                 : answeredAttemptIds(sessionPublicId, tenantId, attemptsWithoutInputs);
         for (UUID attemptId : attemptIds) {
             List<ReportScoringAnswerView> attemptInputs = inputsByAttempt.getOrDefault(attemptId, List.of());
-            // A student who answered nothing is publishable (every skill scores the 10 floor); only answers that
+            // A student who answered nothing is publishable (scored on blanks alone); only answers that
             // never reached scoring are a missing input.
             if (attemptInputs.isEmpty() && attemptsWithAnswers.contains(attemptId)) {
                 blockers.add(new ReportPublicationBlockerResponse(attemptId, null, null, null,

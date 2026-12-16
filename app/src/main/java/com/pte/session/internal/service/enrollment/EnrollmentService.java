@@ -16,6 +16,7 @@ import com.pte.session.internal.dto.response.enrollment.StudentEnrollmentRespons
 import com.pte.session.internal.exception.enrollment.AlreadyEnrolledException;
 import com.pte.session.internal.exception.enrollment.EnrolledStudentAlreadyStartedException;
 import com.pte.session.internal.exception.enrollment.EnrollmentNotFoundException;
+import com.pte.session.internal.exception.enrollment.StudentPhotoMissingException;
 import com.pte.session.internal.exception.audience.ExamAudienceLockedException;
 import com.pte.session.internal.exception.capacity.SessionCapacityExceededException;
 import com.pte.session.internal.exception.capacity.SessionTimeConflictException;
@@ -84,6 +85,7 @@ public class EnrollmentService {
         if (existing != null && existing.isEnrolled()) {
             throw new AlreadyEnrolledException();
         }
+        requireReferencePhotos(session, List.of(studentPublicId));
         List<SlotConflict> conflicts = findConflicts(session, List.of(studentPublicId));
         if (!conflicts.isEmpty()) {
             throw new SessionTimeConflictException(conflicts.get(0).conflictingSessionPublicId(),
@@ -137,6 +139,7 @@ public class EnrollmentService {
                 candidates.add(studentPublicId);
             }
         }
+        requireReferencePhotos(session, candidates);
         List<SlotConflict> skippedByConflict = findConflicts(session, candidates);
         Set<UUID> conflicted = skippedByConflict.stream().map(SlotConflict::studentPublicId)
                 .collect(Collectors.toSet());
@@ -217,6 +220,21 @@ public class EnrollmentService {
         registration.setPriorStatus(null);
         registration.setPublishedAt(now);
         return registration;
+    }
+
+    /**
+     * Fails the whole call, before any write, when someone about to be enrolled has no reference photo: the proctor
+     * checks them in by it. The picker already refuses such students, so reaching this means a stale screen or a
+     * direct API call. Students already enrolled are not passed in, so a roster built before photos existed stays valid.
+     */
+    private void requireReferencePhotos(ExamSession session, List<UUID> studentPublicIds) {
+        if (studentPublicIds.isEmpty()) {
+            return;
+        }
+        if (!identityService.findStudentPublicIdsWithPhoto(session.getTenantId(), studentPublicIds)
+                .containsAll(studentPublicIds)) {
+            throw new StudentPhotoMissingException();
+        }
     }
 
     private ExamRegistration save(ExamRegistration registration) {

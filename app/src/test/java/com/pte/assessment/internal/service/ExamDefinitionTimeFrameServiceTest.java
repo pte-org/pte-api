@@ -38,7 +38,7 @@ class ExamDefinitionTimeFrameServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExamDefinitionAdminService(repository, null, null, null, null, null, null,
-                com.pte.TestClocks.fixed(), null, () -> java.util.Optional.of(java.util.UUID.randomUUID()), null);
+                com.pte.TestClocks.fixed(), null, null);
     }
 
     private ExamDefinition template(UUID publicId, ExamDefinitionStatus status) {
@@ -94,7 +94,7 @@ class ExamDefinitionTimeFrameServiceTest {
         ExamDefinition source = template(sourceId, ExamDefinitionStatus.ACTIVE);
         source.setTimeFrame(new ExamTimeFrame(4560, 5040, 1380, 1800, 1860, 2340, 8100));
         when(repository.findWithItemsByPublicIdAndTenantIdIsNull(sourceId)).thenReturn(Optional.of(source));
-        when(repository.findMaxVersionByCode("PTE")).thenReturn(1);
+        when(repository.findMaxPlatformVersion()).thenReturn(1);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ExamDefinitionResponse clone = service.cloneToDraft(sourceId, null);

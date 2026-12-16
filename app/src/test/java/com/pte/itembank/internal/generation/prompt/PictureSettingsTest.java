@@ -5,46 +5,27 @@ import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PictureSettingsTest {
 
-    private static final PictureSettings DEFAULTS = new PictureSettings(2, true);
-
-    private static PromptContent withSettings(String... rows) {
-        return new PromptContent("Picture", List.of(Block.text("", "Paint it.")), List.of(
-                new PromptContent.Section("image-settings", "Image Settings", List.of(Block.fields("", List.of(rows))))));
-    }
-
     @Test
-    void theShippedPicturePromptCarriesItsSettingsButTheWriterNeverSeesThem() {
+    void theShippedPicturePromptNoLongerCarriesTheSettings() {
         PromptContent shipped = PromptTestRegistry.codec().read(PromptTestRegistry
                 .find(AiPromptKind.GENERATOR, "DESCRIBE_IMAGE_PICTURE").orElseThrow().getContent());
 
-        assertThat(PictureSettings.from(Optional.of(shipped), new PictureSettings(9, false)))
-                .isEqualTo(new PictureSettings(2, false));
-        assertThat(PromptTextAssembler.assemble(PictureSettings.withoutSettings(shipped)))
-                .doesNotContain("maxImageAttempts");
+        assertThat(shipped.sections()).extracting(PromptContent.Section::id).doesNotContain(PictureSettings.SECTION_ID);
+        assertThat(PromptTextAssembler.assemble(shipped)).doesNotContain("maxImageAttempts");
     }
 
     @Test
-    void editedValuesAreReadAndBadOnesKeepTheDefaults() {
-        assertThat(PictureSettings.from(Optional.of(withSettings("maxImageAttempts: 4", "whenImageFails: ASK")),
-                DEFAULTS)).isEqualTo(new PictureSettings(4, false));
-        assertThat(PictureSettings.from(Optional.of(withSettings("maxImageAttempts: 9", "whenImageFails: CHART")),
-                DEFAULTS)).isEqualTo(new PictureSettings(2, true));
-        assertThat(PictureSettings.from(Optional.of(withSettings("maxImageAttempts: 9")), DEFAULTS))
-                .isEqualTo(DEFAULTS);
-        assertThat(PictureSettings.from(Optional.empty(), DEFAULTS)).isEqualTo(DEFAULTS);
-    }
+    void theSettingsSectionOfAnOlderVersionIsNeverSentToTheWriter() {
+        PromptContent older = new PromptContent("Picture", List.of(Block.text("", "Paint it.")), List.of(
+                new PromptContent.Section(PictureSettings.SECTION_ID, "Image Settings",
+                        List.of(Block.fields("", List.of("maxImageAttempts: 4", "whenImageFails: ASK"))))));
 
-    @Test
-    void savingOutOfRangeValuesIsRefusedOnlyForThePicturePrompt() {
-        PromptContent bad = withSettings("maxImageAttempts: 0", "whenImageFails: RETRY");
-
-        assertThat(PictureSettings.problems("DESCRIBE_IMAGE_PICTURE", bad)).hasSize(2);
-        assertThat(PictureSettings.problems("DESCRIBE_IMAGE", bad)).isEmpty();
+        assertThat(PromptTextAssembler.assemble(PictureSettings.withoutSettings(older)))
+                .contains("Paint it.").doesNotContain("maxImageAttempts");
     }
 }

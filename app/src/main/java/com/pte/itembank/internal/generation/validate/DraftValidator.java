@@ -44,9 +44,15 @@ public class DraftValidator {
     }
 
     /**
-     * Validate a draft. Returns list of ValidationIssues (empty list = no issues).
+     * The issues that block a draft (empty list = valid): what the app needs to show and score the question. Editorial
+     * rules are left to the task type's prompt and the AI reviewer, so they never reject a draft here.
      */
     public List<ValidationIssue> validate(ItemDraft draft, String taskTypeKey) {
+        return allIssues(draft, taskTypeKey).stream().filter(issue -> !issue.advisory()).toList();
+    }
+
+    /** Every issue, advisory ones included. */
+    public List<ValidationIssue> allIssues(ItemDraft draft, String taskTypeKey) {
         // Common validation for all drafts
         var issues = CommonDraftValidator.validateCommon(draft);
         if (!issues.isEmpty()) {

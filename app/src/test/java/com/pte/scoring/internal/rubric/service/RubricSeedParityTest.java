@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.seedWithoutWeights;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.CATALOG;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.CODEC;
 import static com.pte.scoring.internal.rubric.service.RubricVersionFixtures.JSON;
@@ -49,7 +50,6 @@ class RubricSeedParityTest {
         for (TaskRubric task : CATALOG.all()) {
             RubricParameters stored = seed.taskTypes().get(task.taskType());
             RubricParameters defaults = CATALOG.defaultParameters(task.taskType());
-            assertThat(stored.traitWeights()).as(task.taskType() + " weights").isEqualTo(defaults.traitWeights());
             assertThat(stored.formBands()).as(task.taskType() + " Form bands").isEqualTo(defaults.formBands());
             assertThat(stored.gateEnabled()).as(task.taskType() + " gates").isEqualTo(defaults.gateEnabled());
         }
@@ -69,7 +69,7 @@ class RubricSeedParityTest {
 
     @Test
     void theSeedIsExactlyWhatTheCodecWritesForTheCatalogDefaults() {
-        assertThat(JSON.readTree(seedJson())).isEqualTo(JSON.readTree(RubricVersionFixtures.defaultsJson()));
+        assertThat(seedWithoutWeights()).isEqualTo(JSON.readTree(RubricVersionFixtures.defaultsJson()));
     }
 
     @Test
