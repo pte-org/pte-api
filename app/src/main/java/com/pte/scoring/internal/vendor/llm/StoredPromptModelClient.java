@@ -1,6 +1,8 @@
 package com.pte.scoring.internal.vendor.llm;
 
 import com.pte.itembank.PromptTexts;
+import com.pte.scoring.internal.constant.ScoringConstants;
+import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.FeedbackLanguage;
 
 import java.nio.charset.StandardCharsets;
@@ -30,11 +32,7 @@ public class StoredPromptModelClient implements StructuredModelClient {
         if (request.promptKey() == null) {
             return delegate.generate(request.withSystemInstruction(FeedbackLanguage.apply(request.systemInstruction())));
         }
-        // The locked level descriptions follow the answer's rubric version, never whichever version is ACTIVE now.
-        Optional<PromptTexts.ActivePrompt> stored = (request.lockedSections().isEmpty()
-                ? prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
-                : prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey(), request.lockedSections()))
-                .filter(prompt -> !prompt.text().isBlank());
+        Optional<PromptTexts.ActivePrompt> stored = storedPrompt(request).filter(prompt -> !prompt.text().isBlank());
         ModelRequest chosen = stored.map(prompt -> {
             ModelRequest withPrompt = request.withSystemInstruction(prompt.text());
             // The administrator's own instructions are repeated beside the answer, where the model weighs them most.
@@ -48,6 +46,22 @@ public class StoredPromptModelClient implements StructuredModelClient {
                 .orElseGet(() -> new PromptUsed(request.promptKey(), PromptUsed.SOURCE_CATALOG, null, null,
                         sha256(sent.systemInstruction())));
         return delegate.generate(sent).withPrompt(used);
+    }
+
+    /**
+     * The version the answer's exam session is pinned to, else the version in use. The locked level descriptions
+     * follow the answer's rubric version either way, never whichever rubric version is ACTIVE now. A pinned version
+     * that no longer resolves fails the answer instead of scoring it with another prompt than the rest of its session.
+     */
+    private Optional<PromptTexts.ActivePrompt> storedPrompt(ModelRequest request) {
+        if (request.promptVersionPublicId() != null) {
+            return Optional.of(prompts.version(PromptTexts.SCORING_CATEGORY, request.promptKey(),
+                            request.promptVersionPublicId(), request.lockedSections())
+                    .orElseThrow(() -> new AiProviderException(ScoringConstants.AI_PROMPT_PIN_UNRESOLVED)));
+        }
+        return request.lockedSections().isEmpty()
+                ? prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey())
+                : prompts.active(PromptTexts.SCORING_CATEGORY, request.promptKey(), request.lockedSections());
     }
 
     static String sha256(String text) {

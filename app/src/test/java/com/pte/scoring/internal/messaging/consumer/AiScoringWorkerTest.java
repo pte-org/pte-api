@@ -114,7 +114,8 @@ class AiScoringWorkerTest {
     private AiScoringWorker workerWith(List<AiAnswerScorer> scorers) {
         return new AiScoringWorker(scoringAnswerRepository, speechScoringClient, essayScoringClient, scorers,
                 resultPersistenceService, Clock.fixed(NOW, ZoneOffset.UTC), new AiProviderProperties(), contentReader,
-                rubricResolver, capability -> true);
+                rubricResolver, capability -> true,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     @Test

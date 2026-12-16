@@ -1,6 +1,8 @@
 package com.pte.scoring.internal.vendor.llm;
 
 import com.pte.itembank.PromptTexts;
+import com.pte.scoring.internal.constant.ScoringConstants;
+import com.pte.scoring.internal.vendor.AiProviderException;
 import com.pte.scoring.internal.vendor.FeedbackLanguage;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -12,8 +14,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -52,6 +56,33 @@ class StoredPromptModelClientTest {
         ArgumentCaptor<ModelRequest> sent = ArgumentCaptor.forClass(ModelRequest.class);
         verify(vendor).generate(sent.capture());
         assertThat(sent.getValue().userText()).endsWith("\n\nBinding: give every trait 2.");
+    }
+
+    @Test
+    void anExamAnswerIsSentTheVersionItsSessionIsPinnedTo_notTheVersionInUse() {
+        UUID pinned = UUID.randomUUID();
+        when(prompts.version(PromptTexts.SCORING_CATEGORY, "WRITE_ESSAY", pinned, List.of()))
+                .thenReturn(Optional.of(new PromptTexts.ActivePrompt("Pinned prompt v2", 2, pinned)));
+        when(vendor.generate(any())).thenReturn(response());
+
+        ModelResponse answer = client.generate(request("WRITE_ESSAY").withPinnedPrompt(pinned));
+
+        ArgumentCaptor<ModelRequest> sent = ArgumentCaptor.forClass(ModelRequest.class);
+        verify(vendor).generate(sent.capture());
+        assertThat(sent.getValue().systemInstruction()).isEqualTo("Pinned prompt v2");
+        assertThat(answer.prompt().versionNo()).isEqualTo(2);
+        verify(prompts, never()).active(any(), any());
+    }
+
+    @Test
+    void aPinnedVersionThatNoLongerResolvesFailsTheAnswer_insteadOfSendingAnotherPrompt() {
+        UUID pinned = UUID.randomUUID();
+        when(prompts.version(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> client.generate(request("WRITE_ESSAY").withPinnedPrompt(pinned)))
+                .isInstanceOf(AiProviderException.class)
+                .hasMessage(ScoringConstants.AI_PROMPT_PIN_UNRESOLVED);
+        verifyNoInteractions(vendor);
     }
 
     @Test

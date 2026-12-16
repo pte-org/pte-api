@@ -122,8 +122,6 @@ public final class QuestionGenerationConstants {
     public static final String GENERATION_IMAGE_FAILED = "GENERATION_IMAGE_FAILED";
     public static final String GENERATION_IMAGE_KIND_INVALID = "GENERATION_IMAGE_KIND_INVALID";
     public static final String GENERATION_IMAGE_KIND_INVALID_MESSAGE = "Image kind must be AUTO, CHART or PICTURE.";
-    public static final String PICTURE_ATTEMPTS_INVALID = "maxImageAttempts must be a whole number from 1 to 5.";
-    public static final String PICTURE_FALLBACK_INVALID = "whenImageFails must be ASK or CHART.";
     public static final String IMAGE_FALLBACK_NOTE = "The AI picture could not be made; switched to a chart. ";
     public static final String GENERATION_IMAGE_REVIEW_FAILED = "GENERATION_IMAGE_REVIEW_FAILED";
     /** What the writer is told when a draft is sent back for something other than the content reviewer's notes. */

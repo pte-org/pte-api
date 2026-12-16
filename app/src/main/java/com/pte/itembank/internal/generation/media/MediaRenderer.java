@@ -9,8 +9,8 @@ import com.pte.itembank.internal.generation.exception.GenerationMediaException;
 import com.pte.itembank.internal.generation.config.QuestionGenerationProperties;
 import com.pte.itembank.internal.generation.llm.LlmGateway;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
+import com.pte.itembank.internal.generation.config.GenerationLimits;
 import com.pte.itembank.internal.generation.prompt.PictureSettings;
-import com.pte.itembank.internal.generation.prompt.PromptRegistry;
 import com.pte.itembank.internal.generation.stop.GenerationStoppedException;
 import com.pte.media.MediaService;
 import com.pte.shared.security.CurrentUser;
@@ -52,14 +52,14 @@ public class MediaRenderer {
     private final MediaService media;
     private final ObjectProvider<LlmGateway> painter;
     private final QuestionGenerationProperties properties;
-    private final PromptRegistry prompts;
+    private final GenerationLimits limits;
 
     public MediaRenderer(KokoroSpeechClient speech, VoicePicker voices, AudioDurationProbe probe,
                          DialogueSynthesizer dialogue, ChartRenderer charts, MediaService media,
                          ObjectProvider<LlmGateway> painter, QuestionGenerationProperties properties,
-                         PromptRegistry prompts, SpeechFitter fitter) {
+                         GenerationLimits limits, SpeechFitter fitter) {
         this.fitter = fitter;
-        this.prompts = prompts;
+        this.limits = limits;
         this.painter = painter;
         this.properties = properties;
         this.speech = speech;
@@ -204,9 +204,9 @@ public class MediaRenderer {
         throw new GenerationMediaException(QuestionGenerationConstants.GENERATION_IMAGE_FAILED, lastFailure);
     }
 
-    /** The picture settings in use: those on the picture prompt page, else the configured defaults. */
+    /** The picture settings in use: the generation limits set on the AI overview page. */
     public PictureSettings pictureSettings() {
-        return prompts.pictureSettings(new PictureSettings(properties.getLlm().getImageMaxAttempts(), false));
+        return new PictureSettings(limits.maxImageAttempts(), limits.imageFallbackToChart());
     }
 
     /** Removes the stored media of a draft that will not be used; nothing when null. Never throws. */
