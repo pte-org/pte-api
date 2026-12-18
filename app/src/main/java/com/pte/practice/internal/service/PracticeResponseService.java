@@ -22,6 +22,9 @@ import com.pte.practice.internal.repository.PracticeResponseRepository;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.practice.PracticeResponseMediaValidator;
 import com.pte.scoring.ScoringService;
+import com.pte.reporting.SkillFormulaProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,12 +42,21 @@ import java.util.UUID;
 @Service
 public class PracticeResponseService {
 
+    private static final Logger log = LoggerFactory.getLogger(PracticeResponseService.class);
+
     private final PracticeResponseRepository itemRepository;
     private final PracticeAnswerValidationService answerValidationService;
     private final PracticeResponseMediaValidator mediaValidator;
     private final PracticeScoringStateService scoringStateService;
     private final PracticeAnswerScoringRouter scoringRouter;
     private final PracticeResponseFactory responseFactory;
+    private final ScoringService scoringService;
+    private SkillFormulaProvider skillFormulas;
+
+    @Autowired(required = false)
+    void setSkillFormulas(SkillFormulaProvider skillFormulas) {
+        this.skillFormulas = skillFormulas;
+    }
 
     @Autowired(required = false)
     void setMockTestService(PracticeMockTestService mockTestService) {
@@ -89,6 +101,7 @@ public class PracticeResponseService {
         this.scoringStateService = scoringStateService;
         this.scoringRouter = new PracticeAnswerScoringRouter(scoringService, scoringStateService,
                 scoringRequestFactory);
+        this.scoringService = scoringService;
     }
 
     public void createItemsIfNeeded(PracticeSession session) {
@@ -153,6 +166,31 @@ public class PracticeResponseService {
         if (!items.isEmpty() && items.stream().noneMatch(item -> item.getStatus() == PracticeResponseStatus.PENDING)) {
             session.setStatus(PracticeSessionStatus.COMPLETED);
             session.setCompletedAt(now);
+            pinScoringVersions(session);
+        }
+    }
+
+    /**
+     * Pins the skill score formula and the scoring rubric in force on a session, so its answers are scored and its
+     * estimate is computed with them when other versions are activated later (as an exam session keeps the rubric
+     * pinned when its paper is generated). A session is pinned when it starts; completing calls it again only for a
+     * session started before the pin existed. A version already pinned is kept, and one that cannot be read stays
+     * empty (the session then uses the ACTIVE one) rather than stopping the student.
+     */
+    public void pinScoringVersions(PracticeSession session) {
+        if (skillFormulas != null && session.getSkillFormulaPublicId() == null) {
+            try {
+                session.setSkillFormulaPublicId(skillFormulas.activeVersionPublicId());
+            } catch (RuntimeException ex) {
+                log.warn("No active skill score formula to pin on practice session {}", session.getPublicId());
+            }
+        }
+        if (scoringService != null && session.getRubricVersionPublicId() == null) {
+            try {
+                session.setRubricVersionPublicId(scoringService.activeRubricVersionPublicId());
+            } catch (RuntimeException ex) {
+                log.warn("No active scoring rubric to pin on practice session {}", session.getPublicId());
+            }
         }
     }
 

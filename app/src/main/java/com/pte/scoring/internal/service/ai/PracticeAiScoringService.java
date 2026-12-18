@@ -50,8 +50,8 @@ import java.util.Map;
  * Practice adapter over the scorers the exam already uses. {@link #score} mirrors
  * {@code AiScoringWorker.callVendor}: the task-specific scorer when one is
  * registered, otherwise the generic speech or essay client, always inside one
- * {@link AiJobBudget}. A rubric-scored task type is scored with the ACTIVE
- * rubric version (practice has no exam definition to pin one) and only by its
+ * {@link AiJobBudget}. A rubric-scored task type is scored with the rubric its
+ * session pinned at start (else the ACTIVE one), however late, and only by its
  * task-specific scorer, never by a generic client. Practice speaking is scored as
  * in the exam (Azure hears it; {@link PracticeSpeechRouter} picks the connections),
  * and an answer whose scorer wrote no feedback gets it from
@@ -113,6 +113,9 @@ public class PracticeAiScoringService {
         this.speechRouter = speechRouter;
     }
 
+    /** The rubric version in force now, which a practice session pins when it starts. */
+    public java.util.UUID activeRubricVersionPublicId() { return rubricResolver.activeVersionPublicId(); }
+
     /** Classifies a task type from the exam's runtime profile table; unknown codes are UNSUPPORTED. */
     public PracticeScoringRoute routeFor(String taskType) {
         return routeOf(runtimeFor(taskType));
@@ -165,7 +168,8 @@ public class PracticeAiScoringService {
         }
         AiScoringRequest aiRequest = new AiScoringRequest(taskType, request.payload(), request.promptText(),
                 request.referenceAnswerText(), request.correctAnswerText(), request.imagePromptRef(),
-                request.minWordCount(), request.maxWordCount(), request.tenantId());
+                request.minWordCount(), request.maxWordCount(), request.tenantId(), null,
+                request.rubricVersionPublicId()); // the session's pin; withRubric resolves it
         AiScoreResult result;
         try {
             result = FeedbackLanguage.with(request.feedbackLanguage(), () -> AiJobBudget.run(clock,
@@ -203,7 +207,7 @@ public class PracticeAiScoringService {
         if (feedbackWriter == null || !ScoringConstants.RUBRIC_SCORED_TASK_TYPES.contains(request.taskType())) {
             return scored;
         }
-        return feedbackWriter.complete(withActiveRubric(request), scored);
+        return feedbackWriter.complete(withRubric(request), scored);
     }
 
     private AiScoreResult byScorers(PracticeScoringRoute route, AiScoringRequest request) {
@@ -213,7 +217,7 @@ public class PracticeAiScoringService {
                 throw new AiProviderException(AiFailureReason.PROVIDER_UNAVAILABLE,
                         ScoringConstants.AI_RUBRIC_SCORER_UNAVAILABLE);
             }
-            return scorer.score(withActiveRubric(request));
+            return scorer.score(withRubric(request));
         }
         if (scorer != null) {
             return scorer.score(request);
@@ -223,9 +227,11 @@ public class PracticeAiScoringService {
                 : essayScoringClient.score(request.payload(), request.correctAnswerText());
     }
 
-    /** A rubric that cannot be resolved escapes as a domain error, which {@link #scoreAi} reports as INTERNAL. */
-    private AiScoringRequest withActiveRubric(AiScoringRequest request) {
-        ResolvedRubric active = rubricResolver.resolveActiveVersion(request.taskType());
+    /** The session's pinned rubric, else the ACTIVE one; an unreadable pin fails as INTERNAL, never falls back. */
+    private AiScoringRequest withRubric(AiScoringRequest request) {
+        var pin = request.rubricVersionPublicId();
+        ResolvedRubric active = pin == null ? rubricResolver.resolveActiveVersion(request.taskType())
+                : new ResolvedRubric(pin, rubricResolver.resolve(pin, request.taskType()));
         return new AiScoringRequest(request.taskType(), request.payload(), request.promptText(),
                 request.referenceAnswerText(), request.correctAnswerText(), request.imagePromptRef(),
                 request.minWordCount(), request.maxWordCount(), request.tenantId(), active.rubric(),

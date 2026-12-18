@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
@@ -41,8 +42,12 @@ class PracticeSessionStarter {
     private final PracticeTimingService timingService;
     private final Clock clock;
     private PracticeMockTestService mockTestService;
+    private Consumer<PracticeSession> scoringPins = session -> { };
 
     void setMockTestService(PracticeMockTestService service) { this.mockTestService = service; }
+
+    /** Pins the skill formula and rubric in force on a new session; see PracticeResponseService#pinScoringVersions. */
+    void setScoringPins(Consumer<PracticeSession> scoringPins) { this.scoringPins = scoringPins; }
 
     PracticeSessionStarter(PracticeSessionRepository sessionRepository,
             PracticeSessionPersistenceService sessionPersistenceService, PracticeCatalogService catalogService,
@@ -97,6 +102,7 @@ class PracticeSessionStarter {
         session.setStartIdempotencyKey(idempotencyKey);
         session.setStartRequestHash(requestHash);
         session.setStatus(PracticeSessionStatus.OVERVIEW);
+        scoringPins.accept(session);
         try {
             return responseMapper.toResponse(sessionPersistenceService.saveStart(session));
         } catch (DataIntegrityViolationException ex) {
@@ -144,6 +150,7 @@ class PracticeSessionStarter {
         session.setStartIdempotencyKey(idempotencyKey);
         session.setStartRequestHash(requestHash);
         session.setStatus(PracticeSessionStatus.OVERVIEW);
+        scoringPins.accept(session);
         // Restarting discards the old attempt and inserts the new one together; see replaceStart for why.
         PracticeSession saved = unfinished.isPresent()
                 ? sessionPersistenceService.replaceStart(unfinished.get().getId(), clock.instant(), session)

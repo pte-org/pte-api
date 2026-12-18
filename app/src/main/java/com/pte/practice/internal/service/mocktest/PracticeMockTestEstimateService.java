@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
 
 /**
  * Estimated overall scores of many mock test sessions at once, for the history list. Same rule as the review:
- * only a completed mock test has one, and it uses the template its test was built from (or the active one).
+ * only a completed mock test has one, and it uses the template its test was built from (or the active one) and the
+ * skill formula pinned when the session started (or the active one).
  */
 @Service
 public class PracticeMockTestEstimateService {
@@ -56,20 +57,28 @@ public class PracticeMockTestEstimateService {
         }
         Map<Long, ExamDefinitionResponse> templates = templatesByMockTestId(
                 finished.stream().map(PracticeSession::getMockTestId).collect(Collectors.toSet()));
-        SkillFormula formula = estimator.currentFormula();
+        // Each session keeps the formula pinned when it started (null key: the active one); read each version once.
+        Map<UUID, SkillFormula> formulas = new HashMap<>();
         Map<Long, Estimate> overalls = new HashMap<>();
-        Map<UUID, ScoreRange> scales = new HashMap<>();
+        Map<String, ScoreRange> scales = new HashMap<>();
         for (PracticeSession session : finished) {
             ExamDefinitionResponse template = templates.get(session.getMockTestId());
             if (template == null) {
                 continue;
             }
-            Integer overall = estimator.overall(formula,
+            UUID pinned = session.getSkillFormulaPublicId();
+            SkillFormula formula = formulas.get(pinned);
+            if (formula == null) {
+                formula = estimator.formulaFor(pinned);
+                formulas.put(pinned, formula);
+            }
+            SkillFormula used = formula;
+            Integer overall = estimator.overall(used,
                     itemsBySessionId.getOrDefault(session.getId(), List.of()).stream()
                             .map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
             if (overall != null) {
-                ScoreRange scale = scales.computeIfAbsent(template.publicId(),
-                        id -> estimator.overallScale(formula, template.items()));
+                ScoreRange scale = scales.computeIfAbsent(template.publicId() + "|" + pinned,
+                        id -> estimator.overallScale(used, template.items()));
                 overalls.put(session.getId(), new Estimate(overall, scale));
             }
         }
