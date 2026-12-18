@@ -129,6 +129,14 @@ public class PracticeSessionController {
                 language));
     }
 
+    /** "Chấm lại các câu lỗi" on a finished mock test: queues again every failed answer that may still be retried. */
+    @PostMapping("/{publicId}/scoring/retry")
+    public ApiResponse<PracticeMockTestScoringResponse> retryMockTestScoring(@PathVariable UUID publicId,
+            @RequestParam(name = "language", required = false) String language) {
+        return ApiResponse.success(scoringRequestService.retryMockTest(publicId, CurrentUserContext.required(),
+                language));
+    }
+
     @PostMapping("/{publicId}/items/{itemPublicId}/scoring/retry")
     public ApiResponse<PracticeItemResultResponse> retryScoring(
             @PathVariable UUID publicId,
