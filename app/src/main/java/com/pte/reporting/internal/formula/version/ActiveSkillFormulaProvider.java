@@ -28,6 +28,18 @@ public class ActiveSkillFormulaProvider implements SkillFormulaProvider {
         return applied().formula();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public UUID activeVersionPublicId() {
+        return versions.findByStatus(Status.ACTIVE).orElseThrow(SkillFormulaCodec::unavailable).getPublicId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SkillFormula version(UUID versionPublicId) {
+        return applied(versionPublicId).formula();
+    }
+
     /** As {@link #active}, for a report that records which formula scored it. */
     @Transactional(readOnly = true)
     public AppliedFormula applied() {

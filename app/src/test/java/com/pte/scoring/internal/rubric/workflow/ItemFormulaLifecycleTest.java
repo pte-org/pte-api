@@ -45,7 +45,7 @@ class ItemFormulaLifecycleTest {
     void anActivatedFormulaIsWhatTheSimulatorAndTheScorerUse() {
         String parameters = editTask(DI, task -> {
             ItemFormulaJson.encode(task.putArray(RubricConstants.PARAM_ITEM_FORMULA), FORMULA);
-            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "CEILING");
+            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "HALF_DOWN");
         });
         var author = fixture.caller(SecurityRoles.ACADEMIC_STAFF);
         var draft = fixture.commands.createDraft(new RubricWriteRequest(JSON.readTree(parameters), null), author);
@@ -55,7 +55,7 @@ class ItemFormulaLifecycleTest {
         var changes = fixture.diffs.read(draft.publicId()).changes();
         assertThat(changes).extracting(change -> change.path() + "=" + change.afterValue()).containsExactly(
                 "taskTypes." + DI + ".itemFormula=\"score:CONTENT * 10\"",
-                "taskTypes." + DI + ".itemRounding=\"CEILING\"");
+                "taskTypes." + DI + ".itemRounding=\"HALF_DOWN\"");
 
         var diff = fixture.diffs.read(draft.publicId());
         fixture.commands.activate(draft.publicId(), new RubricStatusRequest(RubricStatusRequest.Action.ACTIVATE, null,
@@ -76,6 +76,6 @@ class ItemFormulaLifecycleTest {
 
         var read = new RubricReadService(fixture.versions, CATALOG, resolver).getTaskType(DI, null);
         assertThat(read.itemFormula()).isEqualTo(FORMULA);
-        assertThat(read.itemRounding().name()).isEqualTo("CEILING");
+        assertThat(read.itemRounding().name()).isEqualTo("HALF_DOWN");
     }
 }

@@ -84,7 +84,7 @@ class SkillFormulaLifecycleIT {
         assertThat(previous.getName()).isNotBlank();
 
         SkillFormulaVersion edited = drafts.updateDraft(draft.getPublicId(),
-                change(FLAT, ScoreRounding.FLOOR, draft.getLockVersion()), staff);
+                change(FLAT, ScoreRounding.HALF_DOWN, draft.getLockVersion()), staff);
         assertThat(edited.getExpression()).isEqualTo("20 + 30");
         SkillFormulaVersion submitted = approvals.submit(draft.getPublicId(), staff);
         approvals.activate(draft.getPublicId(), previous.getPublicId(), submitted.getLockVersion(), manager);

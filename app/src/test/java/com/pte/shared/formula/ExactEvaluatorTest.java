@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 import java.util.List;
@@ -30,17 +31,26 @@ class ExactEvaluatorTest {
         Fraction value = evaluate(Map.of(), number("1"), operator("/"), number("3"), operator("*"), number("3"))
                 .orElseThrow();
         assertThat(value).isEqualTo(Fraction.of(1));
-        assertThat(value.round(ScoreRounding.FLOOR)).isEqualTo(BigInteger.ONE);
+        assertThat(value.round(ScoreRounding.HALF_DOWN)).isEqualTo(BigInteger.ONE);
     }
 
     /** 100 × a ÷ b with a = 5 and b = 8 is exactly 62.5. */
     @ParameterizedTest
-    @CsvSource({"HALF_UP, 63", "HALF_EVEN, 62", "FLOOR, 62", "CEILING, 63"})
+    @CsvSource({"HALF_UP, 63", "HALF_DOWN, 62"})
     void aValueOnTheHalfIsRoundedByTheChosenMode(ScoreRounding rounding, int expected) {
         Fraction value = evaluate(Map.of("a", 5, "b", 8),
                 number("100"), operator("*"), variable("a"), operator("/"), variable("b")).orElseThrow();
         assertThat(value.toDecimal(MathContext.DECIMAL64)).isEqualByComparingTo("62.5");
         assertThat(value.round(rounding)).isEqualTo(BigInteger.valueOf(expected));
+    }
+
+    /** Only an exact half tells the two apart; a negative half goes toward zero with half down, away with half up. */
+    @ParameterizedTest
+    @CsvSource({"2.4, 2, 2", "2.5, 3, 2", "2.6, 3, 3", "-2.5, -3, -2"})
+    void halfUpAndHalfDownDifferOnlyOnAnExactHalf(String decimal, int halfUp, int halfDown) {
+        Fraction value = Fraction.of(new BigDecimal(decimal));
+        assertThat(value.round(ScoreRounding.HALF_UP)).isEqualTo(BigInteger.valueOf(halfUp));
+        assertThat(value.round(ScoreRounding.HALF_DOWN)).isEqualTo(BigInteger.valueOf(halfDown));
     }
 
     @Test

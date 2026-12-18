@@ -83,6 +83,7 @@ public class PracticeSessionService {
         this.clock = clock;
         this.sessionStarter = new PracticeSessionStarter(sessionRepository, sessionPersistenceService,
                 catalogService, responseMapper, entitlementService, timingService, clock);
+        sessionStarter.setScoringPins(itemService == null ? pinned -> { } : itemService::pinScoringVersions);
         this.stateGuard = new PracticeSessionStateGuard(sessionRepository, responseMapper, clock);
         this.operationLedger = new PracticeSessionOperationLedger(idempotencyKeyService, clock);
     }

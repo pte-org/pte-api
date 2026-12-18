@@ -56,9 +56,7 @@ class CompiledSkillFormulaTest {
         List<FormulaTerm> terms = List.of(term("RA", "100", "55.625"));
 
         assertThat(compile(seeded(), ScoreRounding.HALF_UP).evaluate(terms).score()).isEqualTo(55);
-        assertThat(compile(seeded(), ScoreRounding.HALF_EVEN).evaluate(terms).score()).isEqualTo(54);
-        assertThat(compile(seeded(), ScoreRounding.FLOOR).evaluate(terms).score()).isEqualTo(54);
-        assertThat(compile(seeded(), ScoreRounding.CEILING).evaluate(terms).score()).isEqualTo(55);
+        assertThat(compile(seeded(), ScoreRounding.HALF_DOWN).evaluate(terms).score()).isEqualTo(54);
     }
 
     @Test

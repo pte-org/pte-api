@@ -33,7 +33,7 @@ class TraitContributionCompatibilityTest {
                 java.util.List.of(new TraitContribution("CONTENT", 4, 6)),
                 java.util.List.of(com.pte.shared.formula.FormulaBlock.group(
                         com.pte.shared.formula.FormulaBlock.variable("score:CONTENT"))),
-                com.pte.shared.formula.ScoreRounding.FLOOR);
+                com.pte.shared.formula.ScoreRounding.HALF_DOWN);
         assertThat(json.readValue(json.writeValueAsString(current), ScoreTrace.class)).isEqualTo(current);
     }
 }

@@ -106,7 +106,7 @@ class RubricScorerFormulaTest {
 
     /** Pronunciation 3 of 5 and fluency 2 of 5 with Content 2.5 of the passage: exactly 62.5. */
     @ParameterizedTest
-    @CsvSource({"HALF_UP, 63", "HALF_EVEN, 62", "FLOOR, 62", "CEILING, 63"})
+    @CsvSource({"HALF_UP, 63", "HALF_DOWN, 62"})
     void theChosenRoundingAppliesToTheDefaultFormulaToo(ScoreRounding rounding, int expected) {
         ScoreTrace trace = RubricScorer.score(with("DESCRIBE_IMAGE", rounding),
                 set(scores("CONTENT", 4, "PRONUNCIATION", 3, "ORAL_FLUENCY", 3)));
