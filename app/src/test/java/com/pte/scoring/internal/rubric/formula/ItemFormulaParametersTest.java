@@ -61,14 +61,14 @@ class ItemFormulaParametersTest {
     void aFormulaAndItsRoundingSurviveStorage() {
         String parameters = editTask(DI, task -> {
             ItemFormulaJson.encode(task.putArray(RubricConstants.PARAM_ITEM_FORMULA), CONTENT_ONLY);
-            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "FLOOR");
+            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "HALF_DOWN");
         });
 
         var stored = validator.validate(parameters, RubricConstants.CATALOG_VERSION);
 
         RubricParameters task = stored.taskTypes().get(DI);
         assertThat(task.itemFormula()).isEqualTo(CONTENT_ONLY);
-        assertThat(task.itemRounding()).isEqualTo(ScoreRounding.FLOOR);
+        assertThat(task.itemRounding()).isEqualTo(ScoreRounding.HALF_DOWN);
         assertThat(JSON.readTree(CODEC.encode(stored))).isEqualTo(JSON.readTree(parameters));
     }
 
@@ -141,7 +141,7 @@ class ItemFormulaParametersTest {
         assertRefused(withFormula("MC_READING_SINGLE", List.of(number("1"))),
                 RubricConstants.ITEM_FORMULA_NOT_ALLOWED);
         assertRefused(editTask("MC_READING_SINGLE",
-                        task -> task.put(RubricConstants.PARAM_ITEM_ROUNDING, "FLOOR")),
+                        task -> task.put(RubricConstants.PARAM_ITEM_ROUNDING, "HALF_DOWN")),
                 RubricConstants.ITEM_FORMULA_NOT_ALLOWED);
     }
 
