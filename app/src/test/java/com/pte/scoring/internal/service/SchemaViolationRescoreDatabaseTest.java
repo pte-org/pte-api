@@ -108,7 +108,8 @@ class SchemaViolationRescoreDatabaseTest {
                 com.pte.TestClocks.fixed());
         worker = new AiScoringWorker(answerRepository, new StubSpeechScoringClient(), mock(EssayScoringClient.class),
                 List.of(new WriteEssayScorer(gemini, JSON)), persistence, Clock.fixed(T0, ZoneOffset.UTC),
-                new AiProviderProperties(), contentReader, rubricResolver, capability -> true);
+                new AiProviderProperties(), contentReader, rubricResolver, capability -> true,
+                (tenant, session, key) -> java.util.Optional.empty());
     }
 
     @Test

@@ -28,6 +28,9 @@ public enum QuestionGenerationLimit {
      * 0 keeps a paused batch until a person resumes or cancels it. The expiry is read when it is checked, so a new
      * value applies to the batches already paused too.
      */
+    /** Paint failures and image-review refusals both use an attempt; the image model is slow and costly, hence 5. */
+    IMAGE_ATTEMPTS("question_generation_max_image_attempts", 2, 1, 5, "attempts",
+            "Times an AI-painted Describe Image picture is tried before giving up"),
     PAUSED_BATCH_EXPIRY_HOURS("question_generation_paused_batch_expiry_hours", 24, 0, 168, "hours",
             "Hours a paused generation batch is kept before it is cancelled (0 keeps it); applies to batches already paused");
 

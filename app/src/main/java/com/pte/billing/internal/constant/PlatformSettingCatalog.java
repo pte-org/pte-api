@@ -158,6 +158,13 @@ public final class PlatformSettingCatalog {
     private static final Definition AI_PICTURE_GENERATION_ENABLED = aiSwitch("ai_picture_generation_enabled",
             "Enable AI-painted Describe Image pictures; charts are drawn either way.");
 
+    /** What happens to a picture that failed every attempt: false asks the person first (the default). */
+    private static final Definition GENERATION_IMAGE_FALLBACK_TO_CHART = new Definition(
+            "question_generation_image_fallback_to_chart", CATEGORY_AI, TYPE_BOOLEAN, "false", null, null, null, true,
+            false, SCOPE_NEXT_GENERATED_QUESTION,
+            "When an AI picture fails every attempt: true makes the question again as a chart at once, false asks first; "
+                    + "applies to questions started after this value is saved.");
+
     private static final Definition CHAT_DAILY_LIMIT = new Definition("chat_daily_limit", CATEGORY_AI, TYPE_INTEGER, "20",
             "messages/day", 0, null, true, false, "IMMEDIATE",
             "Chat messages per student per day (0 = unlimited); applies to the next message.");
@@ -166,7 +173,7 @@ public final class PlatformSettingCatalog {
             Stream.of(FREE_STUDENT_LIMIT, TENANT_APPLICATION_RESPONSE_SLA_HOURS, ORDER_PENDING_TTL_MINUTES, EXAM_ANSWER_GRACE_SECONDS,
                     AI_QUESTION_GENERATION_ENABLED, AI_EXAM_SCORING_ENABLED, AI_PRACTICE_SCORING_ENABLED, AI_CHAT_ENABLED,
                     PRACTICE_SCORING_RATE_LIMIT_PER_MINUTE, PRACTICE_SCORING_MAX_RETRIES,
-                    AI_PICTURE_GENERATION_ENABLED, CHAT_DAILY_LIMIT),
+                    AI_PICTURE_GENERATION_ENABLED, GENERATION_IMAGE_FALLBACK_TO_CHART, CHAT_DAILY_LIMIT),
             Arrays.stream(QuestionGenerationLimit.values()).map(PlatformSettingCatalog::generationLimit)).toList();
 
     private static final Map<String, Definition> DEFINITIONS = ACTIVE_DEFINITIONS.stream()

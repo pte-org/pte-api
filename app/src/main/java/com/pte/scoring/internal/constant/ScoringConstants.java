@@ -105,6 +105,8 @@ public final class ScoringConstants {
     public static final String AI_RUBRIC_SCORER_UNAVAILABLE = "AI_RUBRIC_SCORER_UNAVAILABLE";
     public static final String AI_RUBRIC_UNRESOLVED = "AI_RUBRIC_UNRESOLVED";
     public static final String AI_RUBRIC_MISSING = "AI_RUBRIC_MISSING";
+    /** The prompt version an exam session was pinned to is gone or no longer one the session may be sent. */
+    public static final String AI_PROMPT_PIN_UNRESOLVED = "AI_PROMPT_PIN_UNRESOLVED";
     /** The rubric version names an Azure band-mapping table this code does not declare; the answer is not scored. */
     public static final String AI_AZURE_BAND_MAPPING_UNKNOWN = "AI_AZURE_BAND_MAPPING_UNKNOWN";
     /**

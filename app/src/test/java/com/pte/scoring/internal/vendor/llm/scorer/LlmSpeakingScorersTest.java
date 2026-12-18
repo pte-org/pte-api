@@ -160,7 +160,8 @@ class LlmSpeakingScorersTest {
                 .contains("Pronunciation and oral fluency are measured").contains(LlmScorers.GUARD)
                 .doesNotContain("0-100");
         assertThat(sent.userText()).contains("\"\"\"\n" + LECTURE + "\n\"\"\"")
-                .contains("\"\"\"\n" + HEARD + "\n\"\"\"");
+                .contains("\"\"\"\n" + HEARD + "\n\"\"\"")
+                .endsWith(com.pte.itembank.PromptTexts.SCORING_HONEST_REASON);
         assertThat(sent.responseSchema().get("required")).isEqualTo(List.of("CONTENT", "feedback", "traitRationales", "missed_points"));
         assertThat(sent.responseSchema().get("properties")).asInstanceOf(
                 org.assertj.core.api.InstanceOfAssertFactories.MAP)

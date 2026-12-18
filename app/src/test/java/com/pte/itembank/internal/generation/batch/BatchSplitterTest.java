@@ -30,17 +30,25 @@ class BatchSplitterTest {
     }
 
     @Test
-    void questionsAreSpreadEvenlyOverTheTopicsThenOverTheRuns() {
-        List<ChildPlan> children = BatchSplitter.split(List.of(row(25, "a", "b", "c")), 2);
+    void eachTopicLineIsOneQuestionInOrder() {
+        List<ChildPlan> children = BatchSplitter.split(List.of(row(3, "a", "b", "c")), 2);
 
-        assertThat(children).extracting(ChildPlan::count).containsExactly(5, 4, 4, 4, 4, 4);
-        assertThat(children).extracting(ChildPlan::topicHint).containsExactly("a", "a", "b", "b", "c", "c");
+        assertThat(children).extracting(ChildPlan::topicHint).containsExactly("a", "b", "c");
+        assertThat(children).extracting(ChildPlan::count).containsExactly(1, 1, 1);
     }
 
     @Test
-    void fewerQuestionsThanTopicsSkipsTheEmptyTopics() {
+    void topicsBeyondTheCountAreDropped() {
         assertThat(BatchSplitter.split(List.of(row(2, "a", "b", "c")), 3))
                 .extracting(ChildPlan::topicHint).containsExactly("a", "b");
+    }
+
+    @Test
+    void questionsBeyondTheTopicsGetNoTopicAndShareTheRuns() {
+        List<ChildPlan> children = BatchSplitter.split(List.of(row(7, "a", "b")), 2);
+
+        assertThat(children).extracting(ChildPlan::topicHint).containsExactly("a", "b", null, null);
+        assertThat(children).extracting(ChildPlan::count).containsExactly(1, 1, 3, 2);
     }
 
     @Test
@@ -52,8 +60,8 @@ class BatchSplitterTest {
     void runOrderIsContinuousAcrossRowsInRowOrder() {
         List<ChildPlan> children = BatchSplitter.split(List.of(row(12), row(3, "x")), 2);
 
-        assertThat(children).extracting(ChildPlan::seq).containsExactly(0, 1, 2, 3);
-        assertThat(children).extracting(ChildPlan::rowIndex).containsExactly(0, 0, 1, 1);
+        assertThat(children).extracting(ChildPlan::seq).containsExactly(0, 1, 2, 3, 4);
+        assertThat(children).extracting(ChildPlan::rowIndex).containsExactly(0, 0, 1, 1, 1);
         assertThat(children.stream().mapToInt(ChildPlan::count).sum()).isEqualTo(15);
     }
 }

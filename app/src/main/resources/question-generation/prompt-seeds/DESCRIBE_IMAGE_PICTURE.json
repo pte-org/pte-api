@@ -64,31 +64,6 @@
           "sentToAi": true
         }
       ]
-    },
-    {
-      "id": "image-settings",
-      "title": "Image Settings",
-      "blocks": [
-        {
-          "type": "TEXT",
-          "label": "",
-          "text": "Read by the system and not sent to the AI. maxImageAttempts: how many times a picture is painted (1 to 5) before giving up. whenImageFails: ASK shows the person a message and makes the question as a chart only if they agree; CHART makes it as a chart at once.",
-          "items": [],
-          "levels": [],
-          "sentToAi": true
-        },
-        {
-          "type": "FIELDS",
-          "label": "",
-          "text": "",
-          "items": [
-            "maxImageAttempts: 2",
-            "whenImageFails: ASK"
-          ],
-          "levels": [],
-          "sentToAi": true
-        }
-      ]
     }
   ]
 }

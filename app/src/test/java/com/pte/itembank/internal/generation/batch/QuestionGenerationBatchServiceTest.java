@@ -80,6 +80,7 @@ class QuestionGenerationBatchServiceTest {
         // One run per batch unless a test says otherwise: each row is one child and the run order stays easy to read.
         properties.getLimits().setMaxConcurrentJobsPerBatch(1);
         BatchRow first = new BatchRow("MC_READING_SINGLE", CefrLevel.B2, 12, List.of(), ImageKind.AUTO);
+        // One topic for three questions: the first takes "climate", the other two are left to the model.
         BatchRow second = new BatchRow("WRITE_ESSAY", CefrLevel.C1, 3, List.of("climate"), ImageKind.AUTO);
         when(validator.validate(request, staff))
                 .thenReturn(new ValidatedBatch(QuestionPool.PRACTICE, List.of(first, second), 15));
@@ -107,8 +108,8 @@ class QuestionGenerationBatchServiceTest {
         assertThat(response.status()).isEqualTo("QUEUED");
         assertThat(response.totalRequested()).isEqualTo(15);
         assertThat(response.openCount()).isEqualTo(15);
-        assertThat(response.children()).extracting("status").containsExactly("QUEUED", "PENDING");
-        assertThat(response.children()).extracting("requestedCount").containsExactly(12, 3);
+        assertThat(response.children()).extracting("status").containsExactly("QUEUED", "PENDING", "PENDING");
+        assertThat(response.children()).extracting("requestedCount").containsExactly(12, 1, 2);
         assertThat(response.currentJobPublicId()).isEqualTo(response.children().get(0).jobPublicId());
 
         @SuppressWarnings("unchecked")
@@ -127,7 +128,7 @@ class QuestionGenerationBatchServiceTest {
         verify(items).saveAll(created.capture());
         assertThat(created.getValue()).hasSize(15);
         verify(audit).record(eq(staff), eq("QUESTION_GENERATION_BATCH"), anyString(),
-                eq("QUESTION_GENERATION_BATCH_CREATED"), eq("rows=2,items=15,children=2"));
+                eq("QUESTION_GENERATION_BATCH_CREATED"), eq("rows=2,items=15,children=3"));
     }
 
     @Test
@@ -204,9 +205,9 @@ class QuestionGenerationBatchServiceTest {
         ArgumentCaptor<List<QuestionGenerationJob>> children = ArgumentCaptor.forClass(List.class);
         verify(jobs).saveAllAndFlush(children.capture());
         assertThat(children.getValue()).extracting(QuestionGenerationJob::getRequestedCount)
-                .containsExactly(6, 6, 2, 1);
+                .containsExactly(6, 6, 1, 1, 1);
         assertThat(children.getValue()).extracting(QuestionGenerationJob::getStatus)
-                .containsExactly(JobStatus.QUEUED, JobStatus.QUEUED, JobStatus.PENDING, JobStatus.PENDING);
+                .containsExactly(JobStatus.QUEUED, JobStatus.QUEUED, JobStatus.PENDING, JobStatus.PENDING, JobStatus.PENDING);
     }
 
     @Test
@@ -217,8 +218,8 @@ class QuestionGenerationBatchServiceTest {
         ArgumentCaptor<List<QuestionGenerationJob>> children = ArgumentCaptor.forClass(List.class);
         verify(jobs).saveAllAndFlush(children.capture());
         assertThat(children.getValue()).extracting(QuestionGenerationJob::getStatus)
-                .containsExactly(JobStatus.QUEUED, JobStatus.PENDING);
-        assertThat(children.getValue()).extracting(QuestionGenerationJob::getBatchSeq).containsExactly(0, 1);
+                .containsExactly(JobStatus.QUEUED, JobStatus.PENDING, JobStatus.PENDING);
+        assertThat(children.getValue()).extracting(QuestionGenerationJob::getBatchSeq).containsExactly(0, 1, 2);
     }
 
     private QuestionGenerationBatch existing(BatchStatus status) {
