@@ -14,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V90 over a database whose versions, protected ones included, use the dropped rounding kinds. */
+/** V91 over a database whose versions, protected ones included, use the dropped rounding kinds. */
 @Testcontainers(disabledWithoutDocker = true)
 class SkillFormulaRoundingMigrationIT {
 
@@ -25,7 +25,7 @@ class SkillFormulaRoundingMigrationIT {
     void droppedRoundingsBecomeHalfUpAndProtectedRowsStayProtected() {
         DriverManagerDataSource source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
                 POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("89").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("90").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(source);
         insert(jdbc, 2, "RETIRED", "CEILING");
         insert(jdbc, 3, "DRAFT", "FLOOR");
