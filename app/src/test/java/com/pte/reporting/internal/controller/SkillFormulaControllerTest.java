@@ -81,17 +81,28 @@ class SkillFormulaControllerTest {
 
         mvc.perform(get(BASE)).andExpect(status().isForbidden());
         mvc.perform(get(BASE + "/" + id)).andExpect(status().isForbidden());
-        mvc.perform(post(BASE).contentType(json).content("{\"name\":\"N\",\"blocks\":[],\"rounding\":\"FLOOR\"}"))
+        mvc.perform(post(BASE).contentType(json).content("{\"name\":\"N\",\"blocks\":[],\"rounding\":\"HALF_DOWN\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(put(BASE + "/" + id).contentType(json)
-                .content("{\"name\":\"N\",\"blocks\":[],\"rounding\":\"FLOOR\",\"lockVersion\":0}")).andExpect(status().isForbidden());
+                .content("{\"name\":\"N\",\"blocks\":[],\"rounding\":\"HALF_DOWN\",\"lockVersion\":0}")).andExpect(status().isForbidden());
         mvc.perform(delete(BASE + "/" + id)).andExpect(status().isForbidden());
         mvc.perform(patch(BASE + "/" + id + "/status").contentType(json).content("{\"target\":\"ACTIVE\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post(BASE + "/preview").contentType(json).content("{\"rounding\":\"FLOOR\"}"))
+        mvc.perform(post(BASE + "/preview").contentType(json).content("{\"rounding\":\"HALF_DOWN\"}"))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(queries, drafts, approvals, calculations);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HALF_EVEN", "FLOOR", "CEILING"})
+    void aDroppedRoundingIsRefusedBeforeItReachesTheServices(String rounding) throws Exception {
+        signIn("ACADEMIC_STAFF");
+
+        mvc.perform(post(BASE + "/preview").contentType("application/json")
+                .content("{\"blocks\":[],\"rounding\":\"" + rounding + "\"}")).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(calculations);
     }
 
     @Test

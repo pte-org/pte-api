@@ -68,6 +68,14 @@ public class ScoringService {
         return practiceAiScoringService.score(request);
     }
 
+    /**
+     * The scoring rubric version in force now, which a practice session pins when it starts so its answers keep that
+     * rubric however late they are scored. Null when practice AI scoring is not wired.
+     */
+    public UUID activeRubricVersionPublicId() {
+        return practiceAiScoringService == null ? null : practiceAiScoringService.activeRubricVersionPublicId();
+    }
+
     /** How the exam would score this task type; unknown codes are {@link PracticeScoringRoute#UNSUPPORTED}. */
     public PracticeScoringRoute practiceScoringRoute(String taskType) {
         if (practiceAiScoringService == null) {

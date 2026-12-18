@@ -107,17 +107,7 @@ public class PracticeScoringRequestService {
     /** As {@link #requestMockTest(UUID, CurrentUser)}, with the feedback written in {@code language} ("vi"/"en"). */
     @Transactional
     public PracticeMockTestScoringResponse requestMockTest(UUID sessionPublicId, CurrentUser caller, String language) {
-        PracticeSession session = ownedForUpdate(sessionPublicId, caller);
-        entitlementService.assertUnlocked(caller, session.getTenantId());
-        if (session.effectiveKind() != PracticeSessionKind.MOCK_TEST) {
-            throw notAvailable();
-        }
-        // A test its deadline closed can no longer be submitted, but the answers already given can still be scored.
-        if (session.getStatus() != PracticeSessionStatus.COMPLETED
-                && session.getStatus() != PracticeSessionStatus.EXPIRED) {
-            throw new PracticeSessionException(HttpStatus.CONFLICT, PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED,
-                    PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED_MESSAGE);
-        }
+        PracticeSession session = finishedMockTest(sessionPublicId, caller);
         Instant now = clock.instant();
         itemService.recoverScoring(session, now);
         List<PracticeResponse> queued = new ArrayList<>();
@@ -140,6 +130,53 @@ public class PracticeScoringRequestService {
         }
         itemRepository.saveAllAndFlush(queued);
         return new PracticeMockTestScoringResponse(queued.size(), scoring);
+    }
+
+    /**
+     * "Chấm lại các câu lỗi" on a finished mock test: every failed AI answer that may still be retried (a retryable
+     * failure, attempts left) is queued again in one go, with the rubric and formula the test pinned. Answers whose
+     * failure cannot be retried are left as they are.
+     */
+    @Transactional
+    public PracticeMockTestScoringResponse retryMockTest(UUID sessionPublicId, CurrentUser caller, String language) {
+        PracticeSession session = finishedMockTest(sessionPublicId, caller);
+        Instant now = clock.instant();
+        itemService.recoverScoring(session, now);
+        List<PracticeResponse> queued = new ArrayList<>();
+        int scoring = 0;
+        for (PracticeResponse item : itemService.itemsFor(session)) {
+            if (!isAiAnswer(item)) {
+                continue;
+            }
+            if (item.getScoringStatus() == PracticeScoringStatus.FAILED && scoringStateService.isRetryable(item)) {
+                item.requestFeedbackIn(language);
+                long turn = queued.size() / properties.getConcurrency();
+                scoringStateService.startQueuedScoring(session, item, now,
+                        Duration.ofSeconds(turn * PracticeConstants.PRACTICE_SCORING_QUEUE_SLOT_SECONDS),
+                        item.getScoringAttempts() + 1);
+                queued.add(item);
+                scoring++;
+            } else if (item.getScoringStatus() == PracticeScoringStatus.SCORING) {
+                scoring++;
+            }
+        }
+        itemRepository.saveAllAndFlush(queued);
+        return new PracticeMockTestScoringResponse(queued.size(), scoring);
+    }
+
+    /** The caller's finished (or deadline-closed) mock test, locked; its given answers can still be scored. */
+    private PracticeSession finishedMockTest(UUID sessionPublicId, CurrentUser caller) {
+        PracticeSession session = ownedForUpdate(sessionPublicId, caller);
+        entitlementService.assertUnlocked(caller, session.getTenantId());
+        if (session.effectiveKind() != PracticeSessionKind.MOCK_TEST) {
+            throw notAvailable();
+        }
+        if (session.getStatus() != PracticeSessionStatus.COMPLETED
+                && session.getStatus() != PracticeSessionStatus.EXPIRED) {
+            throw new PracticeSessionException(HttpStatus.CONFLICT, PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED,
+                    PracticeConstants.PRACTICE_MOCK_TEST_NOT_FINISHED_MESSAGE);
+        }
+        return session;
     }
 
     /** The caller's own session, locked: the per-session ordering every practice command follows. */

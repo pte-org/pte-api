@@ -79,6 +79,12 @@ public class RubricResolver {
         return new ResolvedRubric(version.getPublicId(), effectiveFor(version, taskType));
     }
 
+    /** The ACTIVE version's id, which a practice session pins when it starts. */
+    @Transactional(readOnly = true)
+    public UUID activeVersionPublicId() {
+        return loadActive().getPublicId();
+    }
+
     /** The rubric of a pinned version (exam definitions pin {@code rubricVersionPublicId}). */
     @Transactional(readOnly = true)
     public EffectiveRubric resolve(UUID versionPublicId, String taskType) {

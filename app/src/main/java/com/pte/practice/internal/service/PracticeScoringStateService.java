@@ -77,7 +77,12 @@ public class PracticeScoringStateService {
      * failing the end of the queue while it is still waiting.
      */
     public void startQueuedScoring(PracticeSession session, PracticeResponse item, Instant now, Duration expectedWait) {
-        prepare(item, now, 1);
+        startQueuedScoring(session, item, now, expectedWait, 1);
+    }
+    /** As above, for a failed answer retried with the rest of its test: {@code attempts} counts this try too. */
+    public void startQueuedScoring(PracticeSession session, PracticeResponse item, Instant now, Duration expectedWait,
+            int attempts) {
+        prepare(item, now, attempts);
         dispatch(session, item, now.plus(expectedWait));
     }
 

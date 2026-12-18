@@ -109,6 +109,22 @@ public class PracticeSession extends BaseEntity {
     @Column(name = "mock_test_id")
     private Long mockTestId;
 
+    /**
+     * The skill score formula version in force when the session started, so a later activation never changes the
+     * scores of this attempt (as a published exam report keeps its formula). Null only for a session started
+     * before the pin existed and not yet backfilled; it uses the ACTIVE version.
+     */
+    @Column(name = "skill_formula_public_id")
+    private UUID skillFormulaPublicId;
+
+    /**
+     * The scoring rubric version in force when the session started: every AI score of its answers, including one
+     * requested or retried later, uses it (as an exam session keeps the rubric pinned when its paper is generated).
+     * Null only for a session started before the pin existed and not yet backfilled; it uses the ACTIVE version.
+     */
+    @Column(name = "rubric_version_public_id")
+    private UUID rubricVersionPublicId;
+
     @Version
     private Long version;
 

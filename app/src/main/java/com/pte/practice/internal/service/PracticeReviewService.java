@@ -40,6 +40,16 @@ public class PracticeReviewService {
         this.itembankService = itembankService;
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PracticeReviewService.class);
+
+    /** Set by Spring; null in focused tests, where the review simply has no prompt audio or picture. */
+    private com.pte.media.MediaService mediaService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMediaService(com.pte.media.MediaService mediaService) {
+        this.mediaService = mediaService;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setMockTestService(PracticeMockTestService mockTestService) {
         this.mockTestService = mockTestService;
@@ -71,6 +81,7 @@ public class PracticeReviewService {
         List<com.pte.practice.internal.domain.PracticeResponse> sessionItems = itemRepository
                 .findByPracticeSessionIdAndDeletedFalseOrderByOrderIndexAsc(session.getId());
         java.util.Map<UUID, String> cefrLevels = cefrLevelsOf(sessionItems);
+        java.util.Map<UUID, String> promptUrls = promptMediaUrls(sessionItems, session.getTenantId());
         return new PracticeReviewResponse(session.getPublicId(), sessionItems.stream()
                 .map(item -> new PracticeReviewResponse.Item(item.getPublicId(), item.getOrderIndex(), item.getTaskCode(),
                         item.getDisplayName(), item.getSection(), item.getStatus().name(),
@@ -82,7 +93,8 @@ public class PracticeReviewService {
                         readOptions(item.getOptionsJson()),
                         item.getStatus() == PracticeResponseStatus.ANSWERED ? itemService.resultOf(session, item) : null,
                         item.getSourceQuestionPublicId() == null ? null
-                                : cefrLevels.get(item.getSourceQuestionPublicId())))
+                                : cefrLevels.get(item.getSourceQuestionPublicId()),
+                        urlOf(promptUrls, item.getAudioPromptRef()), urlOf(promptUrls, item.getImagePromptRef())))
                 .toList(), estimatedScoresOf(session, sessionItems), session.effectiveKind().name());
     }
 
@@ -95,7 +107,7 @@ public class PracticeReviewService {
             return null;
         }
         var template = mockTestService.templateForSession(session.getMockTestId());
-        return template == null ? null : mockTestService.estimateFor(items, template);
+        return template == null ? null : mockTestService.estimateFor(session, items, template);
     }
 
     /** The pinned option texts let the review show what was picked; a damaged snapshot only hides them. */
@@ -108,6 +120,39 @@ public class PracticeReviewService {
         } catch (JacksonException ex) {
             return List.of();
         }
+    }
+
+    /**
+     * Presigns every prompt audio and picture of the session in one call, as the take page does per item. A media
+     * failure only leaves the review without the prompt media; it never fails the review.
+     */
+    private java.util.Map<UUID, String> promptMediaUrls(List<com.pte.practice.internal.domain.PracticeResponse> items,
+            UUID tenantId) {
+        java.util.Set<UUID> refs = new java.util.LinkedHashSet<>();
+        items.forEach(item -> {
+            if (item.getAudioPromptRef() != null) {
+                refs.add(item.getAudioPromptRef());
+            }
+            if (item.getImagePromptRef() != null) {
+                refs.add(item.getImagePromptRef());
+            }
+        });
+        if (refs.isEmpty() || mediaService == null) {
+            return java.util.Map.of();
+        }
+        try {
+            java.util.Map<UUID, String> urls = new java.util.HashMap<>();
+            mediaService.presignGetAll(refs, com.pte.practice.internal.constant.PracticeConstants
+                    .PRACTICE_PROMPT_MEDIA_TTL_SECONDS, tenantId).forEach((id, presigned) -> urls.put(id, presigned.url()));
+            return urls;
+        } catch (RuntimeException ex) {
+            log.warn("Practice review prompt media could not be presigned: {}", ex.getClass().getSimpleName());
+            return java.util.Map.of();
+        }
+    }
+
+    private static String urlOf(java.util.Map<UUID, String> urls, UUID ref) {
+        return ref == null ? null : urls.get(ref);
     }
 
     private java.util.Map<UUID, String> cefrLevelsOf(List<com.pte.practice.internal.domain.PracticeResponse> items) {

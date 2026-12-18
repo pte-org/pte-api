@@ -41,7 +41,7 @@ class PublishedItemScoreServiceTest {
     private void activate() {
         String parameters = editTask(DI, task -> {
             ItemFormulaJson.encode(task.putArray(RubricConstants.PARAM_ITEM_FORMULA), CONTENT_ONLY);
-            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "FLOOR");
+            task.put(RubricConstants.PARAM_ITEM_ROUNDING, "HALF_DOWN");
         });
         ScoringRubricVersion version = mock(ScoringRubricVersion.class);
         when(version.getParameters()).thenReturn(parameters);
@@ -58,7 +58,7 @@ class PublishedItemScoreServiceTest {
                 .doesNotContain("MC_READING_SINGLE");
         PublishedItemRule image = rule(rules, DI);
         assertThat(image.formula()).isEqualTo(CONTENT_ONLY);
-        assertThat(image.rounding()).isEqualTo(ScoreRounding.FLOOR);
+        assertThat(image.rounding()).isEqualTo(ScoreRounding.HALF_DOWN);
         assertThat(image.traits().get(0)).isEqualTo(new PublishedItemRule.Trait("CONTENT", 6, true));
         PublishedItemRule readAloud = rule(rules, "READ_ALOUD");
         assertThat(readAloud.formula()).isNull();
@@ -74,7 +74,7 @@ class PublishedItemScoreServiceTest {
                 item(DI, Map.of("CONTENT", 0, "PRONUNCIATION", 5, "ORAL_FLUENCY", 5), null),
                 item("READ_ALOUD", Map.of("CONTENT", 10, "PRONUNCIATION", 0, "ORAL_FLUENCY", 0), 10))));
 
-        assertThat(scores).containsExactly(new PublishedItemScore(DI, 66, null),
+        assertThat(scores).containsExactly(new PublishedItemScore(DI, 67, null),
                 new PublishedItemScore(DI, 0, "CONTENT"), new PublishedItemScore("READ_ALOUD", 50, null));
     }
 

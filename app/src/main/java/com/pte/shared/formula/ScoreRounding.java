@@ -5,9 +5,7 @@ import java.math.RoundingMode;
 /** How the result of a score formula becomes the whole number shown on a report. */
 public enum ScoreRounding {
     HALF_UP(RoundingMode.HALF_UP),
-    HALF_EVEN(RoundingMode.HALF_EVEN),
-    FLOOR(RoundingMode.FLOOR),
-    CEILING(RoundingMode.CEILING);
+    HALF_DOWN(RoundingMode.HALF_DOWN);
 
     private final RoundingMode mode;
 
