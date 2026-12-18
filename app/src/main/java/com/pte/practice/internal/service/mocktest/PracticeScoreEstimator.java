@@ -76,7 +76,7 @@ public class PracticeScoreEstimator {
     }
 
     /**
-     * The formula a session is estimated with: the version pinned when it completed, else (a session completed before
+     * The formula a session is estimated with: the version pinned when it started, else (a session started before
      * the pin existed, or a pin that cannot be read) the ACTIVE one.
      */
     public SkillFormula formulaFor(UUID pinnedVersionPublicId) {

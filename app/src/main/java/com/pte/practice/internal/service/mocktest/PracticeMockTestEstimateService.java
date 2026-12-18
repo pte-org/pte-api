@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 /**
  * Estimated overall scores of many mock test sessions at once, for the history list. Same rule as the review:
  * only a completed mock test has one, and it uses the template its test was built from (or the active one) and the
- * skill formula pinned when the session completed (or the active one).
+ * skill formula pinned when the session started (or the active one).
  */
 @Service
 public class PracticeMockTestEstimateService {
@@ -57,7 +57,7 @@ public class PracticeMockTestEstimateService {
         }
         Map<Long, ExamDefinitionResponse> templates = templatesByMockTestId(
                 finished.stream().map(PracticeSession::getMockTestId).collect(Collectors.toSet()));
-        // Each session keeps the formula pinned when it completed (null key: the active one); read each version once.
+        // Each session keeps the formula pinned when it started (null key: the active one); read each version once.
         Map<UUID, SkillFormula> formulas = new HashMap<>();
         Map<Long, Estimate> overalls = new HashMap<>();
         Map<String, ScoreRange> scales = new HashMap<>();

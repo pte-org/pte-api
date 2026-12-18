@@ -177,7 +177,7 @@ public class PracticeMockTestService {
                         latestByTest.values().stream().map(PracticeSession::getId).toList()).stream()
                 .collect(Collectors.groupingBy(PracticeResponse::getPracticeSessionId));
         Map<UUID, ExamDefinitionResponse> templates = templatesFor(tests);
-        // Each attempt keeps the formula pinned when it completed; read each version once.
+        // Each attempt keeps the formula pinned when it started; read each version once.
         Map<UUID, SkillFormula> formulas = new HashMap<>();
         return tests.stream().map(test -> {
             PracticeSession attempt = latestByTest.get(test.getId());
@@ -210,7 +210,7 @@ public class PracticeMockTestService {
 
     /**
      * Estimated scores of a finished attempt, with the template the test was built from (or the active one) and the
-     * skill formula pinned when the attempt completed (or the active one).
+     * skill formula pinned when the attempt started (or the active one).
      */
     public com.pte.practice.internal.dto.response.mocktest.PracticeEstimatedScoresResponse estimateFor(
             PracticeSession session, List<PracticeResponse> items, ExamDefinitionResponse template) {
@@ -254,24 +254,13 @@ public class PracticeMockTestService {
         Integer overall = null;
         ScoreRange scale = null;
         if (session.getStatus() == PracticeSessionStatus.COMPLETED && template != null) {
-            SkillFormula formula = formulaOf(session, formulas);
+            SkillFormula formula = formulas.computeIfAbsent(session.getSkillFormulaPublicId(), estimator::formulaFor);
             overall = estimator.overall(formula,
                     items.stream().map(PracticeScoreEstimator::toScoredItem).toList(), template.items());
             scale = overall == null ? null : estimator.overallScale(formula, template.items());
         }
         return new PracticeMockTestResponse.LatestAttempt(session.getPublicId(), session.getStatus().name(),
                 answered, items.size(), overall, scale);
-    }
-
-    /** The session's pinned formula (or the active one, under the null key), read once per version. */
-    private SkillFormula formulaOf(PracticeSession session, Map<UUID, SkillFormula> formulas) {
-        UUID pinned = session.getSkillFormulaPublicId();
-        SkillFormula formula = formulas.get(pinned);
-        if (formula == null) {
-            formula = estimator.formulaFor(pinned);
-            formulas.put(pinned, formula);
-        }
-        return formula;
     }
 
     private static List<ExamDefinitionItemResponse> orderedTemplateItems(ExamDefinitionResponse template) {
