@@ -287,4 +287,9 @@ public class SessionService {
     public Optional<UUID> rubricVersionOf(UUID sessionPublicId) {
         return rubricPins.rubricVersionOf(sessionPublicId);
     }
+
+    /** The skill score formula the exam is scored with; empty for a session made before the pin, scored with the ACTIVE one. */
+    public Optional<UUID> skillFormulaOf(UUID sessionPublicId) {
+        return rubricPins.skillFormulaOf(sessionPublicId);
+    }
 }
