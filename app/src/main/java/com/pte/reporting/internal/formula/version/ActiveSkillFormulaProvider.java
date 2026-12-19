@@ -5,14 +5,16 @@ import com.pte.reporting.SkillFormulaProvider;
 import com.pte.reporting.internal.formula.FormulaConstants;
 import com.pte.reporting.domain.SkillFormulaVersion;
 import com.pte.reporting.domain.SkillFormulaVersion.Status;
+import com.pte.session.ActiveSkillFormulaPin;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Reads the ACTIVE row on every call, so an activation takes effect at once. */
 @Service
-public class ActiveSkillFormulaProvider implements SkillFormulaProvider {
+public class ActiveSkillFormulaProvider implements SkillFormulaProvider, ActiveSkillFormulaPin {
 
     private final SkillFormulaVersionRepository versions;
     private final SkillFormulaCodec codec;
@@ -32,6 +34,12 @@ public class ActiveSkillFormulaProvider implements SkillFormulaProvider {
     @Transactional(readOnly = true)
     public UUID activeVersionPublicId() {
         return versions.findByStatus(Status.ACTIVE).orElseThrow(SkillFormulaCodec::unavailable).getPublicId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> activeSkillFormulaPublicId() {
+        return versions.findByStatus(Status.ACTIVE).map(SkillFormulaVersion::getPublicId);
     }
 
     @Override
