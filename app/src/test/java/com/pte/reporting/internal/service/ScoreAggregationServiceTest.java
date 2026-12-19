@@ -383,6 +383,52 @@ class ScoreAggregationServiceTest {
     }
 
     @Test
+    void aggregate_theExamsPinnedFormulaWinsOverTheActiveOne() {
+        UUID pin = UUID.randomUUID();
+        when(formulas.applied(pin)).thenReturn(TestFormulas.percent());
+        when(attemptService.getScoreContext(ATTEMPT_ID)).thenReturn(
+                new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("READING"), Map.of(), null, pin));
+        stubTemplate(item("MC_READING_SINGLE", bd(0), bd(0), bd(0), bd(10), bd(0)));
+        stubAnswers(answer("MC_READING_SINGLE", 80));
+
+        AttemptScoreSummary summary = service.aggregate(ATTEMPT_ID, TENANT_ID);
+
+        // The pinned 0-100 formula gives 80; the ACTIVE seeded one would give 10 + 80 * 0.8 = 74.
+        assertThat(summary.skillScores().get(Skill.READING).score()).isEqualTo(80);
+        verify(formulas, times(0)).applied();
+    }
+
+    @Test
+    void aggregateBatch_eachExamKeepsItsPinnedFormulaAndUnpinnedOnesShareTheActiveRead() {
+        UUID pinned = UUID.randomUUID();
+        UUID unpinned = UUID.randomUUID();
+        UUID alsoUnpinned = UUID.randomUUID();
+        UUID pin = UUID.randomUUID();
+        when(formulas.applied(pin)).thenReturn(TestFormulas.percent());
+        AttemptScoreContextView withPin =
+                new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("READING"), Map.of(), null, pin);
+        AttemptScoreContextView withoutPin =
+                new AttemptScoreContextView(TEMPLATE_ID, 1, Set.of("READING"), Map.of());
+        when(attemptService.getScoreContexts(Set.of(pinned, unpinned, alsoUnpinned)))
+                .thenReturn(Map.of(pinned, withPin, unpinned, withoutPin, alsoUnpinned, withoutPin));
+        when(examDefinitionService.getByPublicIds(Set.of(TEMPLATE_ID))).thenReturn(Map.of(TEMPLATE_ID,
+                new ExamDefinitionResponse(TEMPLATE_ID, "T", 1, "T", "ACTIVE",
+                        List.of(item("MC_READING_SINGLE", bd(0), bd(0), bd(0), bd(10), bd(0))))));
+        List<ReportScoringAnswerView> eighty = List.of(answer("MC_READING_SINGLE", 80));
+
+        Map<UUID, ReportScoreAggregation> results = service.aggregateBatchFromInputs(
+                Set.of(pinned, unpinned, alsoUnpinned),
+                Map.of(pinned, eighty, unpinned, eighty, alsoUnpinned, eighty));
+
+        assertThat(results.get(pinned).trace().formula().versionNo()).isEqualTo(2);
+        assertThat(results.get(pinned).summary().skillScores().get(Skill.READING).score()).isEqualTo(80);
+        assertThat(results.get(unpinned).trace().formula().versionNo()).isEqualTo(1);
+        assertThat(results.get(unpinned).summary().skillScores().get(Skill.READING).score()).isEqualTo(74);
+        verify(formulas, times(1)).applied(pin);
+        verify(formulas, times(1)).applied();
+    }
+
+    @Test
     void aggregate_fewerThanFourSkillsTested_overallIsNull() {
         stubTestedSections("SPEAKING", "READING", "LISTENING");
         stubTemplate(item("READ_ALOUD", bd(4), bd(9), bd(0), bd(0), bd(0)));

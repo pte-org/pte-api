@@ -86,7 +86,8 @@ public class AttemptSummaryQueryService {
                 .collect(Collectors.toMap(ExamContentService.ExamItemOutline::taskType, item -> 1, Integer::sum));
         return new AttemptScoreContextView(attempt.getExamDefinitionPublicId(), attempt.getExamDefinitionVersion(),
                 testedSections, expectedItemsByTaskType,
-                sessions.rubricVersionOf(attempt.getSessionPublicId()).orElse(null));
+                sessions.rubricVersionOf(attempt.getSessionPublicId()).orElse(null),
+                sessions.skillFormulaOf(attempt.getSessionPublicId()).orElse(null));
     }
 
     private static AttemptSummaryView toView(ExamAttempt attempt) {

@@ -92,6 +92,7 @@ public final class SessionConstants {
     public static final String EXAM_PREFLIGHT_FAILED = "EXAM_PREFLIGHT_FAILED";
     public static final String EXAM_GENERATION_NOT_READY = "EXAM_GENERATION_NOT_READY";
     public static final String EXAM_RUBRIC_NOT_ACTIVE = "EXAM_RUBRIC_NOT_ACTIVE";
+    public static final String EXAM_SKILL_FORMULA_NOT_ACTIVE = "EXAM_SKILL_FORMULA_NOT_ACTIVE";
     public static final String EXAM_DRAFT_VERSION_CONFLICT = "EXAM_DRAFT_VERSION_CONFLICT";
     public static final String EXAM_DRAFT_CONFIGURATION_INVALID = "EXAM_DRAFT_CONFIGURATION_INVALID";
     public static final String AUDIENCE_SOURCE_NOT_FOUND = "AUDIENCE_SOURCE_NOT_FOUND";
@@ -205,6 +206,8 @@ public final class SessionConstants {
             "The exam is still being prepared. Please wait until generation finishes before publishing it.";
     public static final String EXAM_RUBRIC_NOT_ACTIVE_FRIENDLY =
             "No scoring rubric is active yet, so the exam cannot be generated. Ask the platform team to activate one.";
+    public static final String EXAM_SKILL_FORMULA_NOT_ACTIVE_FRIENDLY =
+            "No skill score formula is active yet, so the exam cannot be generated. Ask the platform team to activate one.";
     public static final String EXAM_AUDIENCE_LOCKED_FRIENDLY =
             "Students can't be added or removed while the exam is being prepared or running. Try again before it starts or after it ends.";
     public static final String PROCTOR_ASSIGNMENT_LOCKED_FRIENDLY =

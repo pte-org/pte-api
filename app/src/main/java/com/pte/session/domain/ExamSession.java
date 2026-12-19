@@ -77,6 +77,10 @@ public class ExamSession extends BaseEntity {
     @Column(name = "rubric_version_public_id")
     private UUID rubricVersionPublicId;
 
+    /** Skill score formula this exam is scored with, pinned with the rubric; empty on sessions made before it existed. */
+    @Column(name = "skill_formula_public_id")
+    private UUID skillFormulaPublicId;
+
     @Column
     private UUID examDefinitionPublicId;
 

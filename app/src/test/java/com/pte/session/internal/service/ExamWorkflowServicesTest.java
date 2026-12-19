@@ -98,6 +98,8 @@ class ExamWorkflowServicesTest {
     @Mock
     private com.pte.assessment.ActiveRubricVersionPin activeRubricVersionPin;
     @Mock
+    private com.pte.session.ActiveSkillFormulaPin activeSkillFormulaPin;
+    @Mock
     private BillingService billingService;
     @Mock
     private EnrollmentModuleService enrollmentModuleService;
@@ -138,7 +140,9 @@ class ExamWorkflowServicesTest {
         audienceService = new ExamAudienceService(sourceRepository, registrationRepository, access, resolver,
                 enrollmentModuleService);
         publishService = new ExamPublishService(sessionRepository, access, sessionLifecycleService,
-                enrollmentService, assessmentService, activeRubricVersionPin, billingService, resolver, registrationRepository,
+                enrollmentService, assessmentService,
+                new com.pte.session.internal.service.draft.ExamScoringPins(activeRubricVersionPin, activeSkillFormulaPin),
+                billingService, resolver, registrationRepository,
                 new com.pte.session.internal.service.draft.PublishedAudienceReconciler(registrationRepository),
                 eventPublisher, com.pte.TestClocks.fixed());
         // Every student has a reference photo unless a test says otherwise.
@@ -751,12 +755,15 @@ class ExamWorkflowServicesTest {
                 any(), any(), anyBoolean())).thenReturn(snapshot);
         UUID activeRubric = UUID.randomUUID();
         when(activeRubricVersionPin.activeRubricVersionPublicId()).thenReturn(Optional.of(activeRubric));
+        UUID activeFormula = UUID.randomUUID();
+        when(activeSkillFormulaPin.activeSkillFormulaPublicId()).thenReturn(Optional.of(activeFormula));
 
         var response = publishService.generate(session.getPublicId(), "key-1", hostAdmin);
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.READY);
         assertThat(session.getExamVersionPublicId()).isEqualTo(examVersionId);
         assertThat(session.getRubricVersionPublicId()).isEqualTo(activeRubric);
+        assertThat(session.getSkillFormulaPublicId()).isEqualTo(activeFormula);
         assertThat(response.publicId()).isEqualTo(examVersionId);
         assertThat(response.formsTotal()).isEqualTo(1);
         verify(auditLogService).record(hostAdmin, SessionConstants.AGGREGATE_EXAM_SESSION,
@@ -784,6 +791,26 @@ class ExamWorkflowServicesTest {
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.DRAFT);
         assertThat(session.getRubricVersionPublicId()).isNull();
+        verify(assessmentService, org.mockito.Mockito.never()).generateDeterministic(any(), any(), anyLong(), any(),
+                any(), any(), anyBoolean());
+    }
+
+    @Test
+    void generate_withoutAnActiveSkillFormula_buildsNothingAndLeavesTheDraftAlone() {
+        ExamSession session = draftSession(ExamMode.OFFICIAL_EXAM,
+                com.pte.session.domain.enums.LockdownMode.STRICT);
+        ExamRegistration member = audienceMember(session, UUID.randomUUID());
+        stubPublishDependencies(session, List.of(member));
+        when(sessionLifecycleService.findOwnedWithLock(session.getPublicId(), hostAdmin)).thenReturn(session);
+        when(activeRubricVersionPin.activeRubricVersionPublicId()).thenReturn(Optional.of(UUID.randomUUID()));
+        when(activeSkillFormulaPin.activeSkillFormulaPublicId()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> publishService.generate(session.getPublicId(), "key-4", hostAdmin))
+                .isInstanceOf(com.pte.session.internal.exception.draft.ExamSkillFormulaNotActiveException.class);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.DRAFT);
+        assertThat(session.getRubricVersionPublicId()).isNull();
+        assertThat(session.getSkillFormulaPublicId()).isNull();
         verify(assessmentService, org.mockito.Mockito.never()).generateDeterministic(any(), any(), anyLong(), any(),
                 any(), any(), anyBoolean());
     }

@@ -176,6 +176,8 @@ class AttemptSummaryQueryServiceTest {
         UUID examRubricPin = UUID.randomUUID();
         attempt.setSessionPublicId(sessionPublicId);
         when(sessions.rubricVersionOf(sessionPublicId)).thenReturn(Optional.of(examRubricPin));
+        UUID examFormulaPin = UUID.randomUUID();
+        when(sessions.skillFormulaOf(sessionPublicId)).thenReturn(Optional.of(examFormulaPin));
 
         when(attemptRepository.findByPublicId(attemptPublicId)).thenReturn(Optional.of(attempt));
         when(contentService.outline(examVersionId)).thenReturn(List.of(outline(0, "SPEAKING"),
@@ -187,6 +189,7 @@ class AttemptSummaryQueryServiceTest {
         assertThat(context.examDefinitionVersion()).isEqualTo(7);
         assertThat(context.testedSections()).containsExactlyInAnyOrder("SPEAKING", "READING");
         assertThat(context.rubricVersionPublicId()).isEqualTo(examRubricPin);
+        assertThat(context.skillFormulaPublicId()).isEqualTo(examFormulaPin);
     }
 
     @Test
