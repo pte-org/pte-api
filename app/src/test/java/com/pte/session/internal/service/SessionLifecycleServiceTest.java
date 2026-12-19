@@ -105,6 +105,7 @@ class SessionLifecycleServiceTest {
     private SessionCodeGenerator sessionCodeGenerator;
 
     private static final UUID ACTIVE_RUBRIC = UUID.randomUUID();
+    private static final UUID ACTIVE_FORMULA = UUID.randomUUID();
     private SessionLifecycleService service;
     private UUID tenantId;
     private UUID subscriptionId;
@@ -117,7 +118,9 @@ class SessionLifecycleServiceTest {
         SessionSubscriptionRules subscriptions = new SessionSubscriptionRules(sessionRepository, billingService, com.pte.TestClocks.fixed());
         service = new SessionLifecycleService(access,
                 new SessionCreationService(sessionRepository, assessmentService, sessionCodeGenerator,
-                        access, subscriptions, null, () -> Optional.of(ACTIVE_RUBRIC)),
+                        access, subscriptions, null,
+                        new com.pte.session.internal.service.draft.ExamScoringPins(() -> Optional.of(ACTIVE_RUBRIC),
+                                () -> Optional.of(ACTIVE_FORMULA))),
                 new SessionSubscriptionService(sessionRepository, registrationRepository, billingService,
                         access, subscriptions),
                 new SessionStateService(sessionRepository, access, subscriptions, auditLogService, eventPublisher,
@@ -212,6 +215,7 @@ class SessionLifecycleServiceTest {
         assertThat(captor.getValue().getLicenseKey()).isEqualTo("LIC-" + licenseKeyId);
         assertThat(captor.getValue().getSessionCode()).isEqualTo("FPT-261010-K7QM");
         assertThat(captor.getValue().getRubricVersionPublicId()).isEqualTo(ACTIVE_RUBRIC);
+        assertThat(captor.getValue().getSkillFormulaPublicId()).isEqualTo(ACTIVE_FORMULA);
         assertThat(response.sessionCode()).isEqualTo("FPT-261010-K7QM");
         verify(sessionRepository).flush();
     }

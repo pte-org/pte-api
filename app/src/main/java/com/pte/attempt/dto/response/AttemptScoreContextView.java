@@ -16,13 +16,21 @@ import java.util.UUID;
  * so a question the student left blank can be scored 0. Empty when the caller only knows the tested sections.
  *
  * <p>{@code rubricVersionPublicId} is the rubric version pinned on the attempt's exam when its paper was generated;
- * null for an exam made before that pin existed.
+ * null for an exam made before that pin existed. {@code skillFormulaPublicId} is the skill score formula pinned with
+ * it; null for an exam generated before that pin existed, which is scored with the ACTIVE formula.
  */
 public record AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,
-        Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType, UUID rubricVersionPublicId) {
+        Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType, UUID rubricVersionPublicId,
+        UUID skillFormulaPublicId) {
 
     public AttemptScoreContextView {
         expectedItemsByTaskType = expectedItemsByTaskType == null ? Map.of() : Map.copyOf(expectedItemsByTaskType);
+    }
+
+    public AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,
+            Set<String> testedSections, Map<String, Integer> expectedItemsByTaskType, UUID rubricVersionPublicId) {
+        this(examDefinitionPublicId, examDefinitionVersion, testedSections, expectedItemsByTaskType,
+                rubricVersionPublicId, null);
     }
 
     public AttemptScoreContextView(UUID examDefinitionPublicId, Integer examDefinitionVersion,

@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Reads the rubric version an exam was pinned to when its paper was generated. */
+/** Reads what an exam was pinned to when its paper was generated: its rubric version and its skill score formula. */
 @Service
 public class SessionRubricPinQuery {
 
@@ -25,5 +25,14 @@ public class SessionRubricPinQuery {
             return Optional.empty();
         }
         return sessions.findByPublicId(sessionPublicId).map(ExamSession::getRubricVersionPublicId);
+    }
+
+    /** Empty for an unknown session and for one generated before the pin existed, which is scored with the ACTIVE one. */
+    @Transactional(readOnly = true)
+    public Optional<UUID> skillFormulaOf(UUID sessionPublicId) {
+        if (sessionPublicId == null) {
+            return Optional.empty();
+        }
+        return sessions.findByPublicId(sessionPublicId).map(ExamSession::getSkillFormulaPublicId);
     }
 }

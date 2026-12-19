@@ -24,7 +24,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Computes the score summary for an attempt with the ACTIVE skill score formula, weighted by the exam template pinned to its snapshot (spec
+ * Computes the score summary for an attempt with the skill score formula its exam was pinned to when the paper was
+ * generated (the ACTIVE one for an exam made before that pin), weighted by the exam template pinned to its snapshot (spec
  * FR-18/19/20). Pinned by {@code AttemptService.getScoreContext} (never the currently active template), so activating
  * a new template never changes an already-published attempt's score.
  *
@@ -59,7 +60,7 @@ public class ScoreAggregationService {
         AttemptScoreContextView context = attemptService.getScoreContext(attemptPublicId);
         ExamDefinitionResponse template = examDefinitionService.getByPublicId(context.examDefinitionPublicId());
         return toSummary(AggregationCore.trace(answers, ReportScoringAnswerView::selectedScore, context, template,
-                AggregationCore.basis(template.items(), formulas.applied())));
+                AggregationCore.basis(template.items(), formulaOf(context.skillFormulaPublicId()))));
     }
 
     /**
@@ -80,7 +81,7 @@ public class ScoreAggregationService {
         AttemptScoreContextView context = attemptService.getScoreContext(attemptPublicId);
         ExamDefinitionResponse template = examDefinitionService.getByPublicId(context.examDefinitionPublicId());
         AggregationTrace trace = AggregationCore.trace(answers, ReportScoringAnswerView::provisionalScore, context,
-                template, AggregationCore.basis(template.items(), formulas.applied()));
+                template, AggregationCore.basis(template.items(), formulaOf(context.skillFormulaPublicId())));
         boolean usesUnselected = answers.stream()
                 .anyMatch(answer -> answer.selectedScore() == null && answer.provisionalScore() != null);
         return new TracedAggregation(context, template, toSummary(trace), trace, usesUnselected);
@@ -96,21 +97,31 @@ public class ScoreAggregationService {
         Set<UUID> templateIds = contexts.values().stream()
                 .map(AttemptScoreContextView::examDefinitionPublicId).collect(Collectors.toSet());
         Map<UUID, ExamDefinitionResponse> templates = examDefinitionService.getByPublicIds(templateIds);
-        // One formula for the whole cohort, even if another version is activated while this runs.
-        AppliedFormula formula = formulas.applied();
-        Map<UUID, ScoringBasis> bases = new HashMap<>();
+        // Each exam keeps its pinned formula; exams without a pin share one ACTIVE read (null key), even if another
+        // version is activated while this runs.
+        Map<UUID, AppliedFormula> formulasByPin = new HashMap<>();
+        Map<BasisKey, ScoringBasis> bases = new HashMap<>();
         Map<UUID, ReportScoreAggregation> results = new HashMap<>();
         for (UUID attemptPublicId : attemptPublicIds) {
             AttemptScoreContextView context = contexts.get(attemptPublicId);
             ExamDefinitionResponse template = templates.get(context.examDefinitionPublicId());
             AggregationTrace trace = AggregationCore.trace(answersByAttempt.getOrDefault(attemptPublicId, List.of()),
                     ReportScoringAnswerView::selectedScore, context, template,
-                    bases.computeIfAbsent(context.examDefinitionPublicId(),
-                            id -> AggregationCore.basis(template.items(), formula)));
+                    bases.computeIfAbsent(new BasisKey(context.examDefinitionPublicId(), context.skillFormulaPublicId()),
+                            key -> AggregationCore.basis(template.items(),
+                                    formulasByPin.computeIfAbsent(key.formula(), this::formulaOf))));
             results.put(attemptPublicId, new ReportScoreAggregation(context, toSummary(trace), trace,
                     rubricOf(context, template)));
         }
         return Map.copyOf(results);
+    }
+
+    /** The formula the exam was pinned to; an exam generated before that pin is scored with the ACTIVE one. */
+    private AppliedFormula formulaOf(UUID pinnedFormulaPublicId) {
+        return pinnedFormulaPublicId != null ? formulas.applied(pinnedFormulaPublicId) : formulas.applied();
+    }
+
+    private record BasisKey(UUID template, UUID formula) {
     }
 
     /** The exam's own pin; an exam made before it existed reports the pin of its template, which may also be null. */
