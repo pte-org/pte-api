@@ -7,6 +7,8 @@ import com.pte.scoring.internal.service.selection.ScoreSelectionReader;
 import com.pte.scoring.domain.AiEvaluation;
 import com.pte.scoring.domain.enums.AiFailureReason;
 import com.pte.scoring.domain.enums.AiProviderCategory;
+import com.pte.scoring.domain.enums.GradingCohortStatus;
+import com.pte.scoring.domain.enums.GradingMarkingMode;
 import com.pte.scoring.domain.enums.ScoreSource;
 import com.pte.scoring.domain.enums.ScoringAnswerStatus;
 import com.pte.scoring.domain.enums.ScoringMethod;
@@ -24,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -135,6 +138,35 @@ class ScoringReviewReadQueryServiceTest {
         var input = service.findReportInputsForAttempt(tenantId, attemptId).getFirst();
 
         assertThat(input.provisionalScore()).isEqualTo(input.selectedScore()).isEqualTo(88);
+    }
+
+    @Test
+    void reportInputs_publishABlankAnswerAtZeroWhenTheExaminerMarksTheSession() {
+        AiEvaluation blank = answer("DESCRIBE_IMAGE");
+        blank.markBlankAnswer(Instant.now());
+        stubAiAnswer(blank);
+        when(gateway.grading(tenantId, sessionId)).thenReturn(Optional.of(new SessionGradingGateway.Grading(
+                sessionId, tenantId, GradingMarkingMode.MANUAL_EXAMINER, GradingCohortStatus.COMPLETED, "v1",
+                UUID.randomUUID(), Instant.now(), Instant.now())));
+
+        var input = service.findReportInputsForAttempt(tenantId, attemptId).getFirst();
+
+        assertThat(input.selectedScore()).isZero();
+        assertThat(input.publishable()).isTrue();
+        assertThat(input.blockingReason()).isNull();
+    }
+
+    @Test
+    void reportInputs_publishABlankAnswerAtZeroWithoutAChosenSource() {
+        AiEvaluation blank = answer("DESCRIBE_IMAGE");
+        blank.markBlankAnswer(Instant.now());
+        stubAiAnswer(blank);
+
+        var input = service.findReportInputsForAttempt(tenantId, attemptId).getFirst();
+
+        assertThat(input.selectedScore()).isZero();
+        assertThat(input.publishable()).isTrue();
+        assertThat(input.blockingReason()).isNull();
     }
 
     private void stubAiAnswer(AiEvaluation answer) {
