@@ -187,6 +187,10 @@ public class ScoringReviewReadQueryService {
         ScoringMethod method = answer.getScoringMethod();
         ScoreSource source = selection == null ? null : selection.source();
         if (isAiScored(method)) {
+            if (answer.isScoredAsBlankAnswer()) {
+                // Nothing was submitted: the by-rule zero stands, as no examiner is asked to mark an empty answer.
+                return answer.getRawScore();
+            }
             if (markingMode == GradingMarkingMode.MANUAL_EXAMINER) {
                 if (source == ScoreSource.EXAMINER && isSubmitted(examinerScore)) {
                     return examinerScore.getScore();
@@ -223,6 +227,9 @@ public class ScoringReviewReadQueryService {
         }
         if (!isAiScored(method)) {
             return ScoreReviewConstants.REASON_SCORING_METHOD_UNAVAILABLE;
+        }
+        if (answer.isScoredAsBlankAnswer()) {
+            return null;
         }
         if (markingMode == GradingMarkingMode.MANUAL_EXAMINER) {
             if (source != ScoreSource.EXAMINER) {
