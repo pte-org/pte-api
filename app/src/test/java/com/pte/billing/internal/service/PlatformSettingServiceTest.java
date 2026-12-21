@@ -49,8 +49,8 @@ class PlatformSettingServiceTest {
 
     @Test
     void zeroIsAcceptedAndNegativeRefusedForTheUnlimitableGenerationLimits() {
-        for (String key : List.of("question_generation_max_items_per_batch",
-                "question_generation_max_items_per_user_per_day", "question_generation_max_items_per_day")) {
+        for (String key : List.of("question_generation_max_items_per_user_per_day",
+                "question_generation_max_items_per_day")) {
             when(platformSettingRepository.findByKey(key)).thenReturn(Optional.of(setting(key, "0")));
             assertThat(service.getInteger(key)).isZero();
         }

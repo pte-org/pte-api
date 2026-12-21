@@ -36,10 +36,9 @@ class GenerationQuotaGuardTest {
     private final GenerationQuotaGuard guard = new GenerationQuotaGuard(jobs, limits,
             Clock.fixed(NOW, ZoneOffset.UTC), gate);
 
-    private void limits(int user, int global, int batchCap) {
+    private void limits(int user, int global) {
         when(limits.maxItemsPerUserPerDay()).thenReturn(user);
         when(limits.maxItemsPerDayGlobal()).thenReturn(global);
-        when(limits.effectiveMaxItemsPerBatch()).thenReturn(batchCap);
         when(limits.maxCallsPerItem()).thenReturn(15);
         when(limits.maxRoundsPerItem()).thenReturn(3);
     }
@@ -51,16 +50,16 @@ class GenerationQuotaGuardTest {
 
     @Test
     void allLimitsZeroAcceptSeventyItemsAndReportUnlimited() {
-        limits(0, 0, 500);
+        limits(0, 0);
         used(400, 9000);
 
         assertThatCode(() -> guard.requireWithin(staff, 70)).doesNotThrowAnyException();
-        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, 500, false, false, 9000, 15, 3));
+        assertThat(guard.snapshot(staff)).isEqualTo(new GenerationQuotaResponse(400, 0, null, true, null, false, false, 9000, 15, 3));
     }
 
     @Test
     void regressionAUserLimitOfFiveRejectsSixItems() {
-        limits(5, 300, 50);
+        limits(5, 300);
         used(0, 0);
 
         assertThatThrownBy(() -> guard.requireWithin(staff, 6)).isInstanceOf(GenerationLimitException.class)
@@ -69,7 +68,7 @@ class GenerationQuotaGuardTest {
 
     @Test
     void theGlobalLimitStillAppliesWhenTheUserLimitIsUnlimited() {
-        limits(0, 10, 50);
+        limits(0, 10);
         used(0, 8);
 
         assertThatThrownBy(() -> guard.requireWithin(staff, 3)).isInstanceOf(GenerationLimitException.class)
@@ -78,7 +77,7 @@ class GenerationQuotaGuardTest {
 
     @Test
     void theTighterGlobalLimitBindsTheSnapshot() {
-        limits(100, 10, 50);
+        limits(100, 10);
         used(4, 7);
 
         GenerationQuotaResponse quota = guard.snapshot(staff);
@@ -90,19 +89,18 @@ class GenerationQuotaGuardTest {
 
     @Test
     void anUnlimitedGlobalLimitLeavesTheUserScope() {
-        limits(5, 0, 50);
+        limits(5, 0);
         used(2, 900);
 
         GenerationQuotaResponse quota = guard.snapshot(staff);
 
         assertThat(quota.scope()).isEqualTo(QuotaScope.USER);
         assertThat(quota.remaining()).isEqualTo(3);
-        assertThat(quota.maxItemsPerBatch()).isEqualTo(50);
     }
 
     @Test
     void remainingNeverGoesNegative() {
-        limits(5, 0, 50);
+        limits(5, 0);
         used(9, 9);
 
         assertThat(guard.snapshot(staff).remaining()).isZero();
@@ -110,7 +108,7 @@ class GenerationQuotaGuardTest {
 
     @Test
     void generationIsReportedOnOnlyWhenBothTheDeploymentAndTheAdminSwitchAllowIt() {
-        limits(0, 0, 500);
+        limits(0, 0);
         used(0, 0);
         when(limits.generationEnabled()).thenReturn(true);
         when(gate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)).thenReturn(true);
@@ -122,7 +120,7 @@ class GenerationQuotaGuardTest {
 
     @Test
     void generationIsReportedOffWhileTheDeploymentFlagIsOff() {
-        limits(0, 0, 500);
+        limits(0, 0);
         used(0, 0);
         when(limits.generationEnabled()).thenReturn(false);
         when(gate.isEnabled(com.pte.shared.ai.AiCapability.QUESTION_GENERATION)).thenReturn(true);

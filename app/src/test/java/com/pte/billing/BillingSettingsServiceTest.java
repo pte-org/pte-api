@@ -29,8 +29,7 @@ class BillingSettingsServiceTest {
     }
 
     @Test
-    void theThreeUnlimitableLimitsAcceptZeroInTheSettingsRange() {
-        assertThat(QuestionGenerationLimit.ITEMS_PER_BATCH.minimum()).isZero();
+    void theTwoDailyLimitsAcceptZeroInTheSettingsRange() {
         assertThat(QuestionGenerationLimit.ITEMS_PER_USER_PER_DAY.minimum()).isZero();
         assertThat(QuestionGenerationLimit.ITEMS_PER_DAY.minimum()).isZero();
         assertThat(QuestionGenerationLimit.CONCURRENT_JOBS_PER_BATCH.minimum()).isEqualTo(1);

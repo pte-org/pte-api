@@ -78,45 +78,24 @@ class BatchRequestValidatorTest {
     }
 
     @Test
-    void theCountOfEachRowAndTheTotalMustFitTheBatchLimit() {
-        properties.getLimits().setMaxItemsPerBatch(10);
-
+    void eachRowNeedsAtLeastOneQuestion() {
         assertThat(codeOf(() -> validator.validate(request(row(0, null)), staff)))
-                .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
-        assertThat(codeOf(() -> validator.validate(request(row(11, null)), staff)))
                 .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
         assertThat(codeOf(() -> validator.validate(request(row(null, null)), staff)))
                 .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
-        assertThat(codeOf(() -> validator.validate(request(row(6, null), row(5, null)), staff)))
-                .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
     }
 
     @Test
-    void anUnlimitedBatchSizeFallsBackToTheHardCapOfFiveHundred() {
-        properties.getLimits().setMaxItemsPerBatch(0);
-
-        assertThat(validator.validate(request(row(250, null), row(250, null)), staff).total()).isEqualTo(500);
-        assertThat(codeOf(() -> validator.validate(request(row(250, null), row(251, null)), staff)))
-                .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
-    }
-
-    @Test
-    void regressionABatchLimitOfFiftyRejectsFiftyOne() {
-        properties.getLimits().setMaxItemsPerBatch(50);
-
-        assertThat(validator.validate(request(row(50, null)), staff).total()).isEqualTo(50);
-        assertThat(codeOf(() -> validator.validate(request(row(26, null), row(25, null)), staff)))
-                .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
+    void aBatchHasNoSizeCapOfItsOwnSoTheDailyLimitsAloneBoundIt() {
+        assertThat(validator.validate(request(row(99, null)), staff).total()).isEqualTo(99);
+        assertThat(validator.validate(request(row(1500, null), row(678, null)), staff).total()).isEqualTo(2178);
     }
 
     @Test
     void manyLargeRowsCannotOverflowTheTotal() {
-        properties.getLimits().setMaxItemsPerBatch(500);
-        Row big = row(500, null);
+        Row huge = row(Integer.MAX_VALUE, null);
 
-        assertThat(codeOf(() -> validator.validate(request(big, big, big, big, big), staff)))
-                .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
-        assertThat(codeOf(() -> validator.validate(request(row(Integer.MAX_VALUE, null)), staff)))
+        assertThat(codeOf(() -> validator.validate(request(huge, row(1, null)), staff)))
                 .isEqualTo("GENERATION_BATCH_SIZE_OUT_OF_RANGE");
     }
 

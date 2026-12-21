@@ -2,7 +2,6 @@ package com.pte.itembank.internal.generation.config;
 
 import com.pte.billing.BillingSettingsService;
 import com.pte.billing.QuestionGenerationLimit;
-import com.pte.itembank.internal.generation.constant.BatchGenerationConstants;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,27 +32,11 @@ class GenerationLimitsTest {
     }
 
     @Test
-    void anUnlimitedBatchFallsBackToTheHardCap() {
-        when(settings.questionGenerationLimit(eq(QuestionGenerationLimit.ITEMS_PER_BATCH), anyInt())).thenReturn(0);
-
-        assertThat(limits.effectiveMaxItemsPerBatch())
-                .isEqualTo(BatchGenerationConstants.MAX_ITEMS_PER_BATCH_HARD_LIMIT);
-    }
-
-    @Test
-    void aLimitedBatchKeepsItsValue() {
-        when(settings.questionGenerationLimit(eq(QuestionGenerationLimit.ITEMS_PER_BATCH), anyInt())).thenReturn(50);
-
-        assertThat(limits.effectiveMaxItemsPerBatch()).isEqualTo(50);
-    }
-
-    @Test
     void theCodeDefaultsAreUnchanged() {
         QuestionGenerationProperties.Limits defaults = properties.getLimits();
 
         assertThat(defaults.getMaxItemsPerUserPerDay()).isEqualTo(100);
         assertThat(defaults.getMaxItemsPerDayGlobal()).isEqualTo(300);
-        assertThat(defaults.getMaxItemsPerBatch()).isZero();
         assertThat(properties.isBatchEnabled()).isFalse();
     }
 }
