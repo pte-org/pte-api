@@ -1,6 +1,8 @@
 package com.pte.scoring.internal.service.objective;
 
 import com.pte.attempt.dto.response.SubmittedAnswerView;
+import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
+import com.pte.scoring.rubric.ObjectiveRulePolicy;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -12,30 +14,35 @@ import java.util.TreeMap;
 /** Scores option-based objective answers against the frozen option set (choice, re-order, fill-blanks). */
 class OptionAnswerScorer {
 
+    private static final int FULL = ObjectiveRuleConstants.FULL_SCORE;
+
     private final JsonMapper jsonMapper;
 
     OptionAnswerScorer(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
     }
 
-    int scoreSingleChoice(SubmittedAnswerView answer) {
+    /** The policy's right or wrong score; no answer at all is 0 whatever the policy (as exam ingest scores it). */
+    int scoreSingleChoice(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         Integer correctOrderIndex = parseOptions(answer.optionsJson()).stream()
                 .filter(FrozenOption::correct)
                 .map(FrozenOption::orderIndex)
                 .findFirst()
                 .orElse(null);
         Integer submittedOrderIndex = OrderIndexPayload.parsePayloadAsOrderIndex(answer.payload());
-        boolean correct = correctOrderIndex != null && correctOrderIndex.equals(submittedOrderIndex);
-        return correct ? 100 : 0;
+        if (submittedOrderIndex == null) {
+            return 0;
+        }
+        return correctOrderIndex != null && correctOrderIndex.equals(submittedOrderIndex)
+                ? policy.rightScore() : policy.wrongScore();
     }
 
     /**
-     * PTE-standard negative marking: +1 per correct selection, -1 per
-     * incorrect selection, floored at 0 for the question — never negative.
-     * Converted to the shared 0–100 scale relative to the total number of
-     * correct options (the maximum a student could earn).
+     * Selections against the correct options, scored by the policy ({@link ObjectiveRulePolicy#choices}); the
+     * default is PTE negative marking: +1 per correct selection, -1 per incorrect one, floored at 0, on the 0-100
+     * scale relative to the number of correct options.
      */
-    int scoreMultipleChoice(SubmittedAnswerView answer) {
+    int scoreMultipleChoice(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         Set<Integer> correctIndexes = parseOptions(answer.optionsJson()).stream()
                 .filter(FrozenOption::correct)
                 .map(FrozenOption::orderIndex)
@@ -53,27 +60,29 @@ class OptionAnswerScorer {
                 incorrectSelections++;
             }
         }
-        int points = Math.max(correctSelections - incorrectSelections, 0);
-        return Math.round(100f * points / correctIndexes.size());
+        return policy.choices(correctSelections, incorrectSelections, correctIndexes.size());
     }
 
     /**
-     * PTE-standard partial credit: 1 point per correctly-adjacent pair in
-     * the student's submitted sequence, not an all-or-nothing exact-match
-     * check. Since {@code orderIndex} is each paragraph's stable
-     * correct-position identity, a pair at submitted positions (i, i+1) is
-     * correct exactly when {@code submitted[i+1] == submitted[i] + 1}.
+     * Paragraph order by the policy's unit. {@code orderIndex} is each paragraph's correct position, so a pair at
+     * submitted positions (i, i+1) is right exactly when {@code submitted[i+1] == submitted[i] + 1} (ADJACENT_PAIRS,
+     * the default), and a paragraph is in its place when {@code submitted[i] == i} (POSITIONS).
      */
-    int scoreReorderParagraphs(SubmittedAnswerView answer) {
+    int scoreReorderParagraphs(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         int totalParagraphs = parseOptions(answer.optionsJson()).size();
         if (totalParagraphs == 0) {
             return 0;
         }
         if (totalParagraphs == 1) {
             List<Integer> submitted = OrderIndexPayload.parsePayloadAsOrderIndexList(answer.payload());
-            return submitted.size() == 1 && submitted.get(0) != null ? 100 : 0;
+            return submitted.size() == 1 && submitted.get(0) != null ? FULL : 0;
         }
         List<Integer> submitted = OrderIndexPayload.parsePayloadAsOrderIndexList(answer.payload());
+        if (policy.orderUnit() != ObjectiveRulePolicy.OrderUnit.ADJACENT_PAIRS) {
+            int inPlace = paragraphsInPlace(submitted);
+            return policy.orderUnit() == ObjectiveRulePolicy.OrderUnit.POSITIONS
+                    ? Math.round((float) FULL * inPlace / totalParagraphs) : (inPlace == totalParagraphs ? FULL : 0);
+        }
         int totalPairs = totalParagraphs - 1;
         int correctPairs = 0;
         for (int i = 0; i < submitted.size() - 1; i++) {
@@ -83,7 +92,18 @@ class OptionAnswerScorer {
                 correctPairs++;
             }
         }
-        return Math.round(100f * correctPairs / totalPairs);
+        return Math.round((float) FULL * correctPairs / totalPairs);
+    }
+
+    private static int paragraphsInPlace(List<Integer> submitted) {
+        int inPlace = 0;
+        for (int position = 0; position < submitted.size(); position++) {
+            Integer paragraph = submitted.get(position);
+            if (paragraph != null && paragraph == position) {
+                inPlace++;
+            }
+        }
+        return inPlace;
     }
 
     /**
@@ -95,7 +115,7 @@ class OptionAnswerScorer {
      * it). Payload parsing preserves a trailing empty entry (mirrors the
      * frontend's positional convention).
      */
-    int scoreFillBlanks(SubmittedAnswerView answer) {
+    int scoreFillBlanks(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         Map<Integer, Integer> correctOrderIndexByGap = correctOrderIndexByGap(parseOptions(answer.optionsJson()));
         if (correctOrderIndexByGap.isEmpty()) {
             return 0;
@@ -109,7 +129,7 @@ class OptionAnswerScorer {
                 correctGaps++;
             }
         }
-        return Math.round(100f * correctGaps / correctOrderIndexByGap.size());
+        return policy.share(correctGaps, correctOrderIndexByGap.size());
     }
 
     /** gapIndex -> the correct option's orderIndex for that gap, ascending by gap. */

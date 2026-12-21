@@ -23,18 +23,18 @@ class RubricCatalogCoverageTest {
             "SUMMARIZE_WRITTEN_TEXT", "WRITE_ESSAY", "SUMMARIZE_SPOKEN_TEXT");
 
     private static final Map<String, String> OBJECTIVE_RULES = Map.ofEntries(
-            Map.entry("MC_READING_SINGLE", "CORRECT_INCORRECT"),
-            Map.entry("MC_LISTENING_SINGLE", "CORRECT_INCORRECT"),
-            Map.entry("HIGHLIGHT_CORRECT_SUMMARY", "CORRECT_INCORRECT"),
-            Map.entry("SELECT_MISSING_WORD", "CORRECT_INCORRECT"),
-            Map.entry("MC_READING_MULTIPLE", "PLUS_MINUS_FLOOR_ZERO"),
-            Map.entry("MC_LISTENING_MULTIPLE", "PLUS_MINUS_FLOOR_ZERO"),
-            Map.entry("HIGHLIGHT_INCORRECT_WORDS", "PLUS_MINUS_FLOOR_ZERO"),
-            Map.entry("RE_ORDER_PARAGRAPHS", "ADJACENT_PAIRS"),
-            Map.entry("FILL_IN_THE_BLANKS_DRAG_AND_DROP", "PER_BLANK"),
-            Map.entry("FILL_IN_THE_BLANKS_DROPDOWN", "PER_BLANK"),
-            Map.entry("FILL_IN_THE_BLANKS_TYPE_IN", "PER_BLANK"),
-            Map.entry("WRITE_FROM_DICTATION", "LCS_WORDS"));
+            Map.entry("MC_READING_SINGLE", "SINGLE_CHOICE"),
+            Map.entry("MC_LISTENING_SINGLE", "SINGLE_CHOICE"),
+            Map.entry("HIGHLIGHT_CORRECT_SUMMARY", "SINGLE_CHOICE"),
+            Map.entry("SELECT_MISSING_WORD", "SINGLE_CHOICE"),
+            Map.entry("MC_READING_MULTIPLE", "CHOICES"),
+            Map.entry("MC_LISTENING_MULTIPLE", "CHOICES"),
+            Map.entry("HIGHLIGHT_INCORRECT_WORDS", "WORD_CHOICES"),
+            Map.entry("RE_ORDER_PARAGRAPHS", "ORDER"),
+            Map.entry("FILL_IN_THE_BLANKS_DRAG_AND_DROP", "GAPS"),
+            Map.entry("FILL_IN_THE_BLANKS_DROPDOWN", "GAPS"),
+            Map.entry("FILL_IN_THE_BLANKS_TYPE_IN", "TYPED_GAPS"),
+            Map.entry("WRITE_FROM_DICTATION", "DICTATION"));
 
     /** trait key to fixed maximum, in declaration order; null max is the per-word scale. */
     private static Map<String, Integer> speaking(Integer content) {
@@ -229,7 +229,8 @@ class RubricCatalogCoverageTest {
             assertThat(rubric.formRule()).as(type).isNull();
             assertThat(rubric.objectiveRule()).as(type).isNotNull();
             assertThat(rubric.objectiveRule().code()).as(type).isEqualTo(code);
-            assertThat(rubric.objectiveRule().descriptionVi()).as(type).isNotBlank();
+            assertThat(ObjectiveRuleDescriber.describe(rubric.objectiveRule().family(), ObjectiveRulePolicy.DEFAULT).vi())
+                    .as(type).isNotBlank();
         });
         for (String type : TRAIT_SCORED) {
             assertThat(task(type).objectiveRule()).as(type).isNull();

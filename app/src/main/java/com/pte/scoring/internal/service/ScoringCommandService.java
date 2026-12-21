@@ -2,6 +2,7 @@ package com.pte.scoring.internal.service;
 
 import com.pte.scoring.internal.service.ai.AiScoringDispatcher;
 import com.pte.scoring.internal.service.objective.AnswerContentReader;
+import com.pte.scoring.internal.service.objective.ExamPins;
 import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.selection.ScorePublicationLockService;
 import com.pte.attempt.dto.response.SubmittedAnswerView;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -71,6 +73,7 @@ public class ScoringCommandService {
         List<AiEvaluation> work = evaluationRepository.findScoringWork(sessionPublicId, tenantId,
                 aiScoringDispatcher.staleBefore());
         Map<UUID, SubmittedAnswerView> content = null;
+        Map<UUID, UUID> pinsBySession = new HashMap<>();
         for (AiEvaluation evaluation : work) {
             ScoringMethod method = evaluation.getScoringMethod();
             if (method == null) {
@@ -80,7 +83,7 @@ public class ScoringCommandService {
                 if (content == null) {
                     content = contentReader.forSession(sessionPublicId, tenantId);
                 }
-                scoreObjectively(evaluation, content.get(evaluation.getAnswerPublicId()));
+                scoreObjectively(evaluation, content.get(evaluation.getAnswerPublicId()), pinsBySession);
             } else if (aiScoringDispatcher.supports(method)) {
                 aiScoringDispatcher.dispatch(evaluation, method);
             }
@@ -88,11 +91,12 @@ public class ScoringCommandService {
         }
     }
 
-    private void scoreObjectively(AiEvaluation evaluation, SubmittedAnswerView answer) {
+    private void scoreObjectively(AiEvaluation evaluation, SubmittedAnswerView answer, Map<UUID, UUID> pinsBySession) {
         if (answer == null) {
             return;
         }
-        evaluation.markScored(objectiveScoringService.score(answer), clock.instant());
+        UUID pin = ExamPins.of(pinsBySession, answer, objectiveScoringService);
+        evaluation.markScored(objectiveScoringService.scoreWithVersion(answer, pin), clock.instant());
         evaluationRepository.save(evaluation);
         eventPublisher.publishEvent(new ScoringProgressChangedEvent(evaluation.getTenantId(),
                 evaluation.getSessionPublicId()));

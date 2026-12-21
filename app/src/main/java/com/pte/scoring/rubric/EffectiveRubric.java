@@ -1,5 +1,6 @@
 package com.pte.scoring.rubric;
 
+import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 import com.pte.scoring.internal.constant.RubricConstants;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.List;
 public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
 
     public EffectiveRubric {
+        validateObjectiveRule(task, parameters);
         validateFormBands(task, parameters);
         validateGateKeys(task, parameters);
         validateLevelTexts(task, parameters);
@@ -74,6 +76,11 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
         return parameters.levelThresholds().getOrDefault(traitKey, List.of());
     }
 
+    /** The answer-key rule policy in this version: its own when it set one, else the catalog default. */
+    public ObjectiveRulePolicy objectivePolicy() {
+        return parameters.objectiveRule() == null ? ObjectiveRulePolicy.DEFAULT : parameters.objectiveRule();
+    }
+
     /** A gate is on unless the parameters switch it off explicitly. */
     public boolean isGateEnabled(String traitKey) {
         return isGateOn(task, parameters, traitKey);
@@ -122,6 +129,14 @@ public record EffectiveRubric(TaskRubric task, RubricParameters parameters) {
                 throw new RubricScoreException(RubricConstants.RUBRIC_LEVEL_TEXTS_INVALID);
             }
         });
+    }
+
+    /** A policy only on an answer-key task type, and one its rule family allows. */
+    private static void validateObjectiveRule(TaskRubric task, RubricParameters parameters) {
+        ObjectiveRulePolicy policy = parameters.objectiveRule();
+        if (policy != null && (task.objectiveRule() == null || !task.objectiveRule().family().allows(policy))) {
+            throw new RubricScoreException(ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        }
     }
 
     private static void validateGateKeys(TaskRubric task, RubricParameters parameters) {

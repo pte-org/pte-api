@@ -58,6 +58,29 @@ class BindingChatClientTest {
     }
 
     @Test
+    void aMalformedAnswerIsAskedOfTheBackup() {
+        binding.set(new AiBinding(AiFeature.CHAT, MAIN, BACKUP, 1));
+        behaviour.put("Capstone", failing(ChatAiFailureReason.INVALID_RESPONSE));
+        behaviour.put("Backup", answering("combo"));
+
+        assertThat(client.generate("s", List.of(), "q").model()).isEqualTo("combo");
+        assertThat(outcomes).containsExactly(AiCallMonitor.Outcome.FALLBACK_USED);
+    }
+
+    @Test
+    void aMalformedAnswerFromTheBackupTooIsReturnedAsTheFailure() {
+        binding.set(new AiBinding(AiFeature.CHAT, MAIN, BACKUP, 1));
+        behaviour.put("Capstone", failing(ChatAiFailureReason.INVALID_RESPONSE));
+        behaviour.put("Backup", failing(ChatAiFailureReason.INVALID_RESPONSE));
+
+        assertThatThrownBy(() -> client.generate("s", List.of(), "q"))
+                .isInstanceOfSatisfying(ChatAiException.class,
+                        ex -> assertThat(ex.reason()).isEqualTo(ChatAiFailureReason.INVALID_RESPONSE));
+        assertThat(built).containsExactly("Capstone", "combo");
+        assertThat(outcomes).containsExactly(AiCallMonitor.Outcome.FAILED);
+    }
+
+    @Test
     void aBlockedAnswerIsNotSentToTheBackup() {
         binding.set(new AiBinding(AiFeature.CHAT, MAIN, BACKUP, 1));
         behaviour.put("Capstone", failing(ChatAiFailureReason.CONTENT_BLOCKED));
