@@ -60,25 +60,25 @@ public class BatchRequestValidator {
                     BatchGenerationConstants.GENERATION_BATCH_ROWS_OUT_OF_RANGE_MESSAGE);
         }
         QuestionPool pool = GenerationRequestFields.pool(request.pool());
-        int maxPerBatch = limits.effectiveMaxItemsPerBatch();
         long total = 0;
         List<BatchRow> rows = new ArrayList<>();
         for (SubmitGenerationBatchRequest.Row row : raw) {
-            BatchRow parsed = row(row, maxPerBatch);
+            BatchRow parsed = row(row);
             total += parsed.count();
             rows.add(parsed);
         }
-        if (total > maxPerBatch) {
+        // No batch cap: the daily limits bound the total. This only keeps the sum a valid int.
+        if (total > Integer.MAX_VALUE) {
             throw sizeOutOfRange();
         }
         return new ValidatedBatch(pool, List.copyOf(rows), (int) total);
     }
 
-    private BatchRow row(SubmitGenerationBatchRequest.Row row, int maxPerBatch) {
+    private BatchRow row(SubmitGenerationBatchRequest.Row row) {
         String taskType = catalog.find(row.taskType()).orElseThrow(() -> GenerationRequestFields.invalid(
                 QuestionGenerationConstants.GENERATION_TASK_TYPE_UNSUPPORTED,
                 QuestionGenerationConstants.GENERATION_TASK_TYPE_UNSUPPORTED_MESSAGE)).name();
-        if (row.count() == null || row.count() < 1 || row.count() > maxPerBatch) {
+        if (row.count() == null || row.count() < 1) {
             throw sizeOutOfRange();
         }
         return new BatchRow(taskType, GenerationRequestFields.cefr(row.cefrLevel()), row.count(),

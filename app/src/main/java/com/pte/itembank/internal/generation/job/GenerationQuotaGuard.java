@@ -72,7 +72,7 @@ public class GenerationQuotaGuard {
             remaining = globalLeft;
         }
         return new GenerationQuotaResponse(used, userLimit, remaining == null ? null : remaining.intValue(),
-                scope == null, scope, limits.effectiveMaxItemsPerBatch(), limits.pictureEnabled(),
+                scope == null, scope, limits.pictureEnabled(),
                 limits.generationEnabled() && aiCapabilityGate.isEnabled(AiCapability.QUESTION_GENERATION), usedGlobal,
                 limits.maxCallsPerItem(), limits.maxRoundsPerItem());
     }

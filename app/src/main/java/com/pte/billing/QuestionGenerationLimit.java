@@ -2,15 +2,12 @@ package com.pte.billing;
 
 /**
  * The AI question generation limits a platform admin edits on the AI overview page, each stored as a platform setting.
- * The range is what the settings page accepts; the default is the deployment value used until then. For the batch
- * size and the two daily limits, 0 means unlimited (the batch size then falls back to the hard cap). A batch is cut
- * into as many jobs as it may run at once, so there is no per-job size to set.
+ * The range is what the settings page accepts; the default is the deployment value used until then. For the two daily
+ * limits, 0 means unlimited. A batch has no size limit of its own: the daily limits bound it. A batch is cut into as
+ * many jobs as it may run at once, so there is no per-job size to set.
  */
 public enum QuestionGenerationLimit {
 
-    /** 0 (the default) leaves a batch bounded only by the daily limits and the technical cap of 500. */
-    ITEMS_PER_BATCH("question_generation_max_items_per_batch", 0, 0, 500, "questions",
-            "Questions one generation batch may ask for"),
     ITEMS_PER_USER_PER_DAY("question_generation_max_items_per_user_per_day", 100, 0, 10_000, "questions",
             "Questions one person may generate per day"),
     ITEMS_PER_DAY("question_generation_max_items_per_day", 300, 0, 100_000, "questions",
