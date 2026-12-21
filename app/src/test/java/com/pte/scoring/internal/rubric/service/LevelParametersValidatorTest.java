@@ -128,6 +128,22 @@ class LevelParametersValidatorTest {
     }
 
     @Test
+    void formGetsAnotherNumberOfLevelsFromItsTextsAndItsBandsMustReachTheNewTop() {
+        String json = editTask(WE, task -> {
+            child(task, RubricConstants.PARAM_TRAIT_SCALES).put(RubricTraits.FORM, 3);
+            texts(task, RubricTraits.FORM, 4);
+            formBands(task, new int[]{200, 300, 3}, new int[]{120, 199, 1});
+        });
+
+        assertThat(effective(json, WE).maxOf(trait(WE, RubricTraits.FORM), null)).isEqualTo(3);
+        assertRubricVersionError(() -> validator.validate(editTask(WE, task -> {
+            child(task, RubricConstants.PARAM_TRAIT_SCALES).put(RubricTraits.FORM, 3);
+            texts(task, RubricTraits.FORM, 4);
+            formBands(task, new int[]{200, 300, 2}, new int[]{120, 199, 1});
+        }), CATALOG_VERSION), HttpStatus.BAD_REQUEST, RubricConstants.RUBRIC_FORM_BANDS_INVALID);
+    }
+
+    @Test
     void aFormulaTraitKeepsItsScaleButItsTextsMayChange() {
         assertRubricVersionError(() -> validator.validate(editTask(ASQ,
                 task -> child(task, RubricConstants.PARAM_TRAIT_SCALES).put(RubricTraits.VOCABULARY, 2)),
@@ -165,6 +181,15 @@ class LevelParametersValidatorTest {
         ArrayNode thresholds = object(task, RubricConstants.PARAM_LEVEL_THRESHOLDS).putArray(trait);
         for (int value : values) {
             thresholds.add(value);
+        }
+    }
+
+    /** Each row is minWords, maxWords, band. */
+    private static void formBands(ObjectNode task, int[]... rows) {
+        ArrayNode bands = task.putArray(RubricConstants.PARAM_FORM_BANDS);
+        for (int[] row : rows) {
+            bands.addObject().put(RubricConstants.PARAM_BAND_MIN_WORDS, row[0])
+                    .put(RubricConstants.PARAM_BAND_MAX_WORDS, row[1]).put(RubricConstants.PARAM_BAND_SCORE, row[2]);
         }
     }
 

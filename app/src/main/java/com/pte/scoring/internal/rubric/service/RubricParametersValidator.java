@@ -4,6 +4,7 @@ import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.scoring.internal.rubric.formula.ItemFormulaCheck;
 import com.pte.scoring.rubric.FormBand;
+import com.pte.scoring.rubric.LevelRules;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricParameters;
 import com.pte.scoring.rubric.RubricTraits;
@@ -80,7 +81,7 @@ public class RubricParametersValidator {
             throw invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
         }
         if (parameters.formBands() != null) {
-            validateFormBands(parameters.formBands(), formScaleMax(task));
+            validateFormBands(parameters.formBands(), formScaleMax(task, parameters));
         }
         // Last: the combinations it tries come from the maxima, bands and gates checked above.
         ItemFormulaCheck.require(task, parameters);
@@ -95,9 +96,10 @@ public class RubricParametersValidator {
         }
     }
 
-    private static int formScaleMax(TaskRubric task) {
+    /** The Form scale in this version: the catalog's unless the version changed its number of levels. */
+    private static int formScaleMax(TaskRubric task, RubricParameters parameters) {
         return task.trait(RubricTraits.FORM)
-                .map(form -> form.scale().maxFor(null))
+                .map(form -> LevelRules.scaleOf(task, parameters, form).maxFor(null))
                 .orElseThrow(() -> invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH));
     }
 
