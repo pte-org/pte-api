@@ -34,7 +34,7 @@ class ChatAiPropertiesValidatorTest {
         assertThat(properties.getConnectTimeoutMs()).isEqualTo(2000);
         assertThat(properties.getReadTimeoutMs()).isEqualTo(30000);
         assertThat(properties.getDailyLimit()).isEqualTo(20);
-        assertThat(properties.getMaxInputChars()).isEqualTo(1000);
+        assertThat(properties.getMaxInputChars()).isEqualTo(9_999);
         assertThat(properties.getHistorySize()).isEqualTo(6);
         assertThat(properties.getMaxConcurrent()).isEqualTo(20);
     }

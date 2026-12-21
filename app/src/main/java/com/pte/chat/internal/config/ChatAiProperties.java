@@ -31,7 +31,7 @@ public class ChatAiProperties {
      * ({@code CHAT_AI_DAILY_LIMIT}) is the fallback.
      */
     private int dailyLimit = 20;
-    private int maxInputChars = 1_000;
+    private int maxInputChars = 9_999;
     private int historySize = 6;
     private int maxConcurrent = 20;
     /** Used only for the admin cost estimate; update when the provider changes the price of the pinned model. */

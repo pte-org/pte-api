@@ -80,7 +80,7 @@ chat:
     connect-timeout-ms: ${CHAT_AI_CONNECT_TIMEOUT_MS:2000}
     read-timeout-ms: ${CHAT_AI_READ_TIMEOUT_MS:90000}
     daily-limit: ${CHAT_AI_DAILY_LIMIT:20}
-    max-input-chars: ${CHAT_AI_MAX_INPUT_CHARS:1000}
+    max-input-chars: ${CHAT_AI_MAX_INPUT_CHARS:9999}
     history-size: ${CHAT_AI_HISTORY_SIZE:6}
     max-concurrent: ${CHAT_AI_MAX_CONCURRENT:20}
     # Only for the admin cost estimate; update when the provider changes the price of the pinned model.

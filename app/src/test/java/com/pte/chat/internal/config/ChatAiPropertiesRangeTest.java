@@ -26,8 +26,8 @@ class ChatAiPropertiesRangeTest {
     }
 
     @Test
-    void maxQuestionCharsMatchesTheColumnLength() {
-        assertThat(ChatConstants.MAX_QUESTION_CHARS).isEqualTo(4000);
+    void maxQuestionCharsIsTheTenThousandCeiling() {
+        assertThat(ChatConstants.MAX_QUESTION_CHARS).isEqualTo(10_000);
     }
 
     @Test
@@ -107,8 +107,8 @@ class ChatAiPropertiesRangeTest {
     // ---- input cap ---------------------------------------------------------------------------------------
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 1000, 3999, 4000})
-    void maxInputCharsUpToTheColumnLengthIsValid(int value) {
+    @ValueSource(ints = {1, 1000, 9999, 10_000})
+    void maxInputCharsUpToTheCeilingIsValid(int value) {
         ChatAiProperties properties = validEnabled();
         properties.setMaxInputChars(value);
 
@@ -116,8 +116,8 @@ class ChatAiPropertiesRangeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {4001, 5000, Integer.MAX_VALUE})
-    void maxInputCharsAboveTheColumnLengthIsOneProblem(int value) {
+    @ValueSource(ints = {10_001, 20_000, Integer.MAX_VALUE})
+    void maxInputCharsAboveTheCeilingIsOneProblem(int value) {
         ChatAiProperties properties = validEnabled();
         properties.setMaxInputChars(value);
 
