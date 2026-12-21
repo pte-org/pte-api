@@ -36,7 +36,8 @@ import java.util.UUID;
  * <p>Every message that reaches the provider and gets a reply is charged, an off-topic refusal included: the
  * call was made and paid for, and a free refusal would let a student ask without limit. Only a failed provider
  * call is refunded. That refund is attempted before the student lock and the slot are released, and a failing
- * refund never hides the original outcome. The provider call is made once: there is no retry anywhere.
+ * refund never hides the original outcome. The service calls the client once; the client itself may ask the backup
+ * provider once (see {@code BindingChatClient}), and nothing else retries.
  *
  * <p>Locks and the slot live in memory, so the per-student and global limits hold for a single backend
  * instance only; the quota itself is in the database and is correct for any number of instances.

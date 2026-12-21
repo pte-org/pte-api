@@ -19,8 +19,11 @@ public final class ChatConstants {
     /** Upsert guard used when the daily limit is unlimited, so the counter keeps counting. */
     public static final int NO_DAILY_LIMIT_GUARD = Integer.MAX_VALUE;
 
-    /** Length of {@code chat_message.question}; a larger {@code chat.ai.max-input-chars} would fail the insert. */
-    public static final int MAX_QUESTION_CHARS = 4000;
+    /**
+     * Ceiling for {@code chat.ai.max-input-chars}. Questions are not stored any more; the cap only keeps one request,
+     * and the model's cost and wait for it, bounded.
+     */
+    public static final int MAX_QUESTION_CHARS = 10_000;
 
     /** Length of the stored answer columns; the model's text is capped to this before any insert. */
     public static final int MAX_ANSWER_CHARS = 20_000;
@@ -118,7 +121,7 @@ public final class ChatConstants {
     public static final String CONFIG_AT_LEAST_ONE_TEMPLATE ="%s must be at least 1 (was %d)";
     public static final String CONFIG_TEMPERATURE_TEMPLATE = "chat.ai.temperature must be between %s and %s";
     public static final String CONFIG_MAX_INPUT_TEMPLATE =
-            "chat.ai.max-input-chars must be at most %d (the question column length)";
+            "chat.ai.max-input-chars must be at most %d";
 
     private ChatConstants() {
     }

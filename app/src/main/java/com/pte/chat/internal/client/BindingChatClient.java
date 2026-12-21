@@ -18,16 +18,17 @@ import java.util.function.Function;
 
 /**
  * The chat provider the admin bound, tried once, then the shared backup once when the failure is the provider's
- * (timeout, network, rate limit, outage, refused key). A blocked or malformed answer is not retried elsewhere. It is
- * still one student message: the service charges and refunds exactly as before. Clients are rebuilt when the binding
- * revision moves.
+ * (timeout, network, rate limit, outage, refused key) or the answer came back malformed: a model now and then ignores
+ * the JSON format, and asking another one usually gets a usable answer. A blocked answer is not retried elsewhere. It
+ * is still one student message: the service charges and refunds exactly as before. Clients are rebuilt when the
+ * binding revision moves.
  */
 public final class BindingChatClient implements ChatAiClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(BindingChatClient.class);
     private static final Set<ChatAiFailureReason> BACKUP_WORTHY = EnumSet.of(ChatAiFailureReason.TIMEOUT,
             ChatAiFailureReason.NETWORK_ERROR, ChatAiFailureReason.RATE_LIMITED, ChatAiFailureReason.UNAVAILABLE,
-            ChatAiFailureReason.AUTH_FAILED);
+            ChatAiFailureReason.AUTH_FAILED, ChatAiFailureReason.INVALID_RESPONSE);
 
     private final AiConnections connections;
     private final AiCallMonitor monitor;

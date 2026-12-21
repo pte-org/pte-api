@@ -1,9 +1,12 @@
 package com.pte.scoring.internal.rubric.service;
 
+import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.scoring.internal.rubric.formula.ItemFormulaCheck;
 import com.pte.scoring.rubric.FormBand;
+import com.pte.scoring.rubric.LevelRules;
+import com.pte.scoring.rubric.ObjectiveRulePolicy;
 import com.pte.scoring.rubric.RubricCatalog;
 import com.pte.scoring.rubric.RubricParameters;
 import com.pte.scoring.rubric.RubricTraits;
@@ -26,7 +29,8 @@ import java.util.stream.Collectors;
  * gate keys; every trait scale equal to the one its level rules give, per-word marker included, see
  * {@link LevelParametersValidator}; Form bands exactly where the catalog has a Form rule). Form bands are
  * well-formed, do not overlap, stay within the Form scale and include its maximum band. An item formula must pass
- * {@link ItemFormulaCheck}.
+ * {@link ItemFormulaCheck}. An answer-key rule policy is allowed only where the catalog has an answer-key rule, and
+ * only with the choices of its rule family.
  *
  * <p>catalog_version rule: a version declaring a catalog_version other than the code's is accepted only because its
  * structure still matches the code catalog (descriptions are always shown from code); any structural difference is
@@ -80,10 +84,19 @@ public class RubricParametersValidator {
             throw invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH);
         }
         if (parameters.formBands() != null) {
-            validateFormBands(parameters.formBands(), formScaleMax(task));
+            validateFormBands(parameters.formBands(), formScaleMax(task, parameters));
         }
+        validateObjectiveRule(task, parameters);
         // Last: the combinations it tries come from the maxima, bands and gates checked above.
         ItemFormulaCheck.require(task, parameters);
+    }
+
+    /** A rule policy only on an answer-key task type, with only the choices its family has. */
+    private static void validateObjectiveRule(TaskRubric task, RubricParameters parameters) {
+        ObjectiveRulePolicy policy = parameters.objectiveRule();
+        if (policy != null && (task.objectiveRule() == null || !task.objectiveRule().family().allows(policy))) {
+            throw invalid(ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        }
     }
 
     private static void requireKnownAndComplete(Set<String> given, Set<String> expected, String unknownCode) {
@@ -95,9 +108,10 @@ public class RubricParametersValidator {
         }
     }
 
-    private static int formScaleMax(TaskRubric task) {
+    /** The Form scale in this version: the catalog's unless the version changed its number of levels. */
+    private static int formScaleMax(TaskRubric task, RubricParameters parameters) {
         return task.trait(RubricTraits.FORM)
-                .map(form -> form.scale().maxFor(null))
+                .map(form -> LevelRules.scaleOf(task, parameters, form).maxFor(null))
                 .orElseThrow(() -> invalid(RubricConstants.RUBRIC_PARAMETERS_STRUCTURE_MISMATCH));
     }
 

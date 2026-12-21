@@ -7,8 +7,8 @@ import com.pte.scoring.internal.rubric.dto.AzureBandThresholdResponse;
 import com.pte.scoring.internal.rubric.dto.AzureMappingResponse;
 import com.pte.scoring.internal.rubric.dto.FormBandResponse;
 import com.pte.scoring.internal.rubric.dto.GateTraitResponse;
+import com.pte.scoring.internal.rubric.objective.ObjectiveRuleResponses;
 import com.pte.scoring.internal.rubric.dto.LevelResponse;
-import com.pte.scoring.internal.rubric.dto.ObjectiveRuleResponse;
 import com.pte.scoring.internal.rubric.dto.RubricVersionResponse;
 import com.pte.scoring.internal.rubric.dto.TaskTypeRubricResponse;
 import com.pte.scoring.internal.rubric.dto.TraitDetailsResponse;
@@ -20,7 +20,6 @@ import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.FormRule;
 import com.pte.scoring.rubric.LevelDescriptor;
 import com.pte.scoring.rubric.LevelRules;
-import com.pte.scoring.rubric.ObjectiveRule;
 import com.pte.scoring.rubric.TaskRubric;
 import com.pte.scoring.rubric.RubricTraits;
 import com.pte.scoring.rubric.TraitDefinition;
@@ -44,7 +43,7 @@ final class RubricResponseMapper {
                 task.traits().stream().filter(trait -> task.gateTraits().contains(trait.key()))
                         .map(trait -> new GateTraitResponse(trait.key(), rubric.isGateEnabled(trait.key())))
                         .toList(),
-                toFormBands(rubric.effectiveFormRule()), toObjectiveRule(task.objectiveRule()),
+                toFormBands(rubric.effectiveFormRule()), ObjectiveRuleResponses.of(rubric),
                 toAzureMapping(rubric), rubric.parameters().itemFormula(), rubric.parameters().itemRounding());
     }
 
@@ -106,10 +105,6 @@ final class RubricResponseMapper {
         }
         return formRule.bands().stream()
                 .map(band -> new FormBandResponse(band.minWords(), band.maxWords(), band.band())).toList();
-    }
-
-    private static ObjectiveRuleResponse toObjectiveRule(ObjectiveRule rule) {
-        return rule == null ? null : new ObjectiveRuleResponse(rule.code(), rule.descriptionVi());
     }
 
     /**

@@ -127,7 +127,7 @@ class ScoringCommandServiceTest {
         when(contentReader.forSession(sessionPublicId, tenantId))
                 .thenReturn(Map.of(objectiveAnswer.getAnswerPublicId(), content));
         when(objectiveScoringService.supports(ScoringMethod.OBJECTIVE)).thenReturn(true);
-        when(objectiveScoringService.score(content)).thenReturn(85);
+        when(objectiveScoringService.scoreWithVersion(eq(content), any())).thenReturn(85);
         when(evaluationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.requestScoring(sessionPublicId, tenantId);
@@ -215,7 +215,7 @@ class ScoringCommandServiceTest {
 
         assertThat(unscoredAnswer.getStatus()).isEqualTo(ScoringAnswerStatus.PENDING);
         assertThat(unscoredAnswer.getRawScore()).isNull();
-        verify(objectiveScoringService, never()).score(any());
+        verify(objectiveScoringService, never()).scoreWithVersion(any(), any());
         verify(aiScoringDispatcher, never()).dispatch(any(), any());
         verify(evaluationRepository, never()).save(any());
     }
@@ -250,7 +250,7 @@ class ScoringCommandServiceTest {
         when(objectiveScoringService.supports(ScoringMethod.OBJECTIVE)).thenReturn(true);
         when(objectiveScoringService.supports(ScoringMethod.AI_SPEECH)).thenReturn(false);
         when(aiScoringDispatcher.supports(ScoringMethod.AI_SPEECH)).thenReturn(true);
-        when(objectiveScoringService.score(content)).thenReturn(90);
+        when(objectiveScoringService.scoreWithVersion(eq(content), any())).thenReturn(90);
         when(evaluationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.requestScoring(sessionPublicId, tenantId);

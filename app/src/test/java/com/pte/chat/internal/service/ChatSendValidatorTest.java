@@ -139,18 +139,21 @@ class ChatSendValidatorTest {
 
     @Test
     void aMessageOfExactlyTheMaximumLengthIsAccepted() {
-        assertThat(validate("a".repeat(1000)).message()).hasSize(1000);
+        int max = properties.getMaxInputChars();
+        assertThat(validate("a".repeat(max)).message()).hasSize(max);
     }
 
     @Test
     void aMessageOneCharacterOverTheMaximumIsRejected() {
-        assertThatThrownBy(() -> validate("a".repeat(1001))).isInstanceOf(ChatInvalidRequestException.class);
+        int over = properties.getMaxInputChars() + 1;
+        assertThatThrownBy(() -> validate("a".repeat(over))).isInstanceOf(ChatInvalidRequestException.class);
     }
 
     @Test
     void lengthIsMeasuredAfterStrippingSoPaddingDoesNotCount() {
-        assertThat(validate("   " + "a".repeat(1000) + "\n\n  ").message()).hasSize(1000);
-        assertThatThrownBy(() -> validate("   " + "a".repeat(1001) + "  ")).isInstanceOf(ChatInvalidRequestException.class);
+        int max = properties.getMaxInputChars();
+        assertThat(validate("   " + "a".repeat(max) + "\n\n  ").message()).hasSize(max);
+        assertThatThrownBy(() -> validate("   " + "a".repeat(max + 1) + "  ")).isInstanceOf(ChatInvalidRequestException.class);
     }
 
     @Test
@@ -163,7 +166,8 @@ class ChatSendValidatorTest {
 
     @Test
     void aTooLongMessageDoesNotEchoTheText() {
-        assertRejectedWithoutEcho(new ChatSendCommand(SECRET.repeat(100), null, "en"), SECRET);
+        String tooLong = SECRET.repeat(properties.getMaxInputChars() / SECRET.length() + 1);
+        assertRejectedWithoutEcho(new ChatSendCommand(tooLong, null, "en"), SECRET);
     }
 
     // ---- task type ------------------------------------------------------------------------------------------

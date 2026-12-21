@@ -114,7 +114,7 @@ class RubricReadServiceTest {
         TaskTypeRubricResponse single = service.getTaskType("MC_READING_SINGLE", null);
 
         assertThat(single.traits()).isEmpty();
-        assertThat(single.objectiveRule().code()).isEqualTo(RubricConstants.OBJECTIVE_CORRECT_INCORRECT);
+        assertThat(single.objectiveRule().code()).isEqualTo(com.pte.scoring.rubric.ObjectiveRuleFamily.SINGLE_CHOICE.name());
         assertThat(single.azureMapping()).isNull();
     }
 

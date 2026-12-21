@@ -38,7 +38,8 @@ class ObjectiveRuleConsistencyTest {
             + "{\"text\":\"n\",\"correct\":false,\"orderIndex\":1,\"blankIndex\":1}]";
 
     private int score(String type, String options, String payload, String reference) {
-        return service.score(SubmittedAnswerFixtures.answer(type, options, payload, reference));
+        return service.score(SubmittedAnswerFixtures.answer(type, options, payload, reference),
+                ObjectiveRulePolicy.DEFAULT);
     }
 
     private static String ruleCode(String type) {
@@ -48,7 +49,7 @@ class ObjectiveRuleConsistencyTest {
     @ParameterizedTest
     @CsvSource({"MC_READING_SINGLE", "MC_LISTENING_SINGLE", "HIGHLIGHT_CORRECT_SUMMARY", "SELECT_MISSING_WORD"})
     void correctIncorrect_allOrNothing(String type) {
-        assertThat(ruleCode(type)).isEqualTo("CORRECT_INCORRECT");
+        assertThat(ruleCode(type)).isEqualTo("SINGLE_CHOICE");
 
         assertThat(score(type, SINGLE, "1", null)).isEqualTo(100);
         assertThat(score(type, SINGLE, "0", null)).isZero();
@@ -57,7 +58,7 @@ class ObjectiveRuleConsistencyTest {
     @ParameterizedTest
     @CsvSource({"MC_READING_MULTIPLE", "MC_LISTENING_MULTIPLE"})
     void plusMinusFloorZero_multipleChoice(String type) {
-        assertThat(ruleCode(type)).isEqualTo("PLUS_MINUS_FLOOR_ZERO");
+        assertThat(ruleCode(type)).isEqualTo("CHOICES");
 
         // 1 correct + 2 wrong selections: 1 - 2 is floored at 0, never negative.
         assertThat(score(type, MULTIPLE, "0,2,3", null)).isZero();
@@ -67,7 +68,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void plusMinusFloorZero_highlightIncorrectWords() {
-        assertThat(ruleCode("HIGHLIGHT_INCORRECT_WORDS")).isEqualTo("PLUS_MINUS_FLOOR_ZERO");
+        assertThat(ruleCode("HIGHLIGHT_INCORRECT_WORDS")).isEqualTo("WORD_CHOICES");
 
         assertThat(score("HIGHLIGHT_INCORRECT_WORDS", null, "1,0,2", "[1,3]")).isZero();
         assertThat(score("HIGHLIGHT_INCORRECT_WORDS", null, "1,3", "[1,3]")).isEqualTo(100);
@@ -76,7 +77,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void adjacentPairs_reOrderParagraphs() {
-        assertThat(ruleCode("RE_ORDER_PARAGRAPHS")).isEqualTo("ADJACENT_PAIRS");
+        assertThat(ruleCode("RE_ORDER_PARAGRAPHS")).isEqualTo("ORDER");
 
         assertThat(score("RE_ORDER_PARAGRAPHS", REORDER, "0,1,2,3", null)).isEqualTo(100);
         assertThat(score("RE_ORDER_PARAGRAPHS", REORDER, "0,1,3,2", null)).isEqualTo(33); // 1 of 3 pairs
@@ -85,7 +86,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void perBlank_dragAndDrop() {
-        assertThat(ruleCode("FILL_IN_THE_BLANKS_DRAG_AND_DROP")).isEqualTo("PER_BLANK");
+        assertThat(ruleCode("FILL_IN_THE_BLANKS_DRAG_AND_DROP")).isEqualTo("GAPS");
 
         assertThat(score("FILL_IN_THE_BLANKS_DRAG_AND_DROP", DRAG_AND_DROP, "0,4,6", null)).isEqualTo(100);
         assertThat(score("FILL_IN_THE_BLANKS_DRAG_AND_DROP", DRAG_AND_DROP, "0,4,1", null)).isEqualTo(67); // 2 of 3
@@ -93,7 +94,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void perBlank_dropdown() {
-        assertThat(ruleCode("FILL_IN_THE_BLANKS_DROPDOWN")).isEqualTo("PER_BLANK");
+        assertThat(ruleCode("FILL_IN_THE_BLANKS_DROPDOWN")).isEqualTo("GAPS");
 
         assertThat(score("FILL_IN_THE_BLANKS_DROPDOWN", DROPDOWN, "0,0", null)).isEqualTo(100);
         assertThat(score("FILL_IN_THE_BLANKS_DROPDOWN", DROPDOWN, "0,1", null)).isEqualTo(50);
@@ -101,7 +102,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void perBlank_typeIn() {
-        assertThat(ruleCode("FILL_IN_THE_BLANKS_TYPE_IN")).isEqualTo("PER_BLANK");
+        assertThat(ruleCode("FILL_IN_THE_BLANKS_TYPE_IN")).isEqualTo("TYPED_GAPS");
 
         assertThat(score("FILL_IN_THE_BLANKS_TYPE_IN", null, "cat,dog", "[\"cat\",\"dog\"]")).isEqualTo(100);
         assertThat(score("FILL_IN_THE_BLANKS_TYPE_IN", null, "cat,bird", "[\"cat\",\"dog\"]")).isEqualTo(50);
@@ -109,7 +110,7 @@ class ObjectiveRuleConsistencyTest {
 
     @Test
     void lcsWords_writeFromDictation() {
-        assertThat(ruleCode("WRITE_FROM_DICTATION")).isEqualTo("LCS_WORDS");
+        assertThat(ruleCode("WRITE_FROM_DICTATION")).isEqualTo("DICTATION");
 
         String reference = "The quick brown fox";
         assertThat(score("WRITE_FROM_DICTATION", null, "the quick brown fox", reference)).isEqualTo(100);

@@ -1,8 +1,10 @@
 package com.pte.scoring.internal.rubric.service;
 
+import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.scoring.internal.rubric.formula.ItemFormulaJson;
+import com.pte.scoring.internal.rubric.objective.ObjectiveRuleJson;
 import com.pte.scoring.rubric.FormBand;
 import com.pte.scoring.rubric.RubricParameters;
 import com.pte.scoring.rubric.TraitScale;
@@ -37,7 +39,8 @@ public class RubricParametersCodec {
     /** Task keys a version writes only when it changed something from the default; older rows never have them. */
     private static final List<String> OPTIONAL_TASK_KEYS = List.of(RubricConstants.PARAM_LEVEL_TEXTS,
             RubricConstants.PARAM_LEVEL_THRESHOLDS, RubricConstants.PARAM_ITEM_FORMULA,
-            RubricConstants.PARAM_ITEM_ROUNDING, RubricConstants.PARAM_TRAIT_WEIGHTS);
+            RubricConstants.PARAM_ITEM_ROUNDING, RubricConstants.PARAM_TRAIT_WEIGHTS,
+            ObjectiveRuleConstants.PARAM_OBJECTIVE_RULE);
     private static final List<String> BAND_KEYS = List.of(RubricConstants.PARAM_BAND_MIN_WORDS,
             RubricConstants.PARAM_BAND_MAX_WORDS, RubricConstants.PARAM_BAND_SCORE);
 
@@ -104,7 +107,9 @@ public class RubricParametersCodec {
                 decodeThresholds(task.get(RubricConstants.PARAM_LEVEL_THRESHOLDS)),
                 task.has(RubricConstants.PARAM_ITEM_FORMULA)
                         ? ItemFormulaJson.decode(task.get(RubricConstants.PARAM_ITEM_FORMULA)) : null,
-                decodeRounding(task.get(RubricConstants.PARAM_ITEM_ROUNDING)));
+                decodeRounding(task.get(RubricConstants.PARAM_ITEM_ROUNDING)),
+                task.has(ObjectiveRuleConstants.PARAM_OBJECTIVE_RULE)
+                        ? ObjectiveRuleJson.decode(task.get(ObjectiveRuleConstants.PARAM_OBJECTIVE_RULE)) : null);
     }
 
     private static ScoreRounding decodeRounding(JsonNode node) {
@@ -238,6 +243,9 @@ public class RubricParametersCodec {
         }
         if (task.itemRounding() != ScoreRounding.HALF_UP) {
             node.put(RubricConstants.PARAM_ITEM_ROUNDING, task.itemRounding().name());
+        }
+        if (task.objectiveRule() != null) {
+            ObjectiveRuleJson.encode(node.putObject(ObjectiveRuleConstants.PARAM_OBJECTIVE_RULE), task.objectiveRule());
         }
     }
 
