@@ -147,7 +147,7 @@ public class PracticeAiScoringService {
             SubmittedAnswerView answer = new SubmittedAnswerView(null, null, null, null, request.tenantId(), null,
                     taskType, request.payload(), request.correctAnswerText(), request.optionsJson(), false, null,
                     null, null, null, null, null, runtime, null, null, null, null);
-            int rawScore = objectiveScoringService.score(answer);
+            int rawScore = objectiveScoringService.scoreWithVersion(answer, request.rubricVersionPublicId());
             String hash = resultHash("objective-result", taskType, request, rawScore);
             return new PracticeAiEvaluation(rawScore, Map.of(), "UNVALIDATED", OBJECTIVE_PROVIDER, null,
                     OBJECTIVE_VERSION, null, null, clock.instant(), hash, "");

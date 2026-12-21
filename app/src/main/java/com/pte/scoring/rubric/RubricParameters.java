@@ -17,10 +17,14 @@ import java.util.Map;
  *
  * <p>{@code itemFormula} is the task type's own item score formula, or null for the default one;
  * {@code itemRounding} is how its result, or the default's, becomes the item score (HALF_UP unless chosen).
+ *
+ * <p>{@code objectiveRule} is an answer-key task type's own rule policy, or null for the catalog default
+ * ({@link ObjectiveRulePolicy#DEFAULT}).
  */
 public record RubricParameters(List<FormBand> formBands, Map<String, Boolean> gateEnabled, String azureMappingVersion,
                                Map<String, List<String>> levelTexts, Map<String, List<Integer>> levelThresholds,
-                               List<FormulaBlock> itemFormula, ScoreRounding itemRounding) {
+                               List<FormulaBlock> itemFormula, ScoreRounding itemRounding,
+                               ObjectiveRulePolicy objectiveRule) {
 
     public RubricParameters {
         formBands = formBands == null ? null : List.copyOf(formBands);
@@ -29,6 +33,14 @@ public record RubricParameters(List<FormBand> formBands, Map<String, Boolean> ga
         levelThresholds = copyLists(levelThresholds);
         itemFormula = itemFormula == null ? null : List.copyOf(itemFormula);
         itemRounding = itemRounding == null ? ScoreRounding.HALF_UP : itemRounding;
+    }
+
+    /** Parameters with the catalog's answer-key rule policy. */
+    public RubricParameters(List<FormBand> formBands, Map<String, Boolean> gateEnabled, String azureMappingVersion,
+                            Map<String, List<String>> levelTexts, Map<String, List<Integer>> levelThresholds,
+                            List<FormulaBlock> itemFormula, ScoreRounding itemRounding) {
+        this(formBands, gateEnabled, azureMappingVersion, levelTexts, levelThresholds, itemFormula, itemRounding,
+                null);
     }
 
     /** Parameters scored with the default item formula, rounded half-up. */
@@ -44,7 +56,12 @@ public record RubricParameters(List<FormBand> formBands, Map<String, Boolean> ga
 
     public RubricParameters withItemFormula(List<FormulaBlock> formula, ScoreRounding rounding) {
         return new RubricParameters(formBands, gateEnabled, azureMappingVersion, levelTexts, levelThresholds,
-                formula, rounding);
+                formula, rounding, objectiveRule);
+    }
+
+    public RubricParameters withObjectiveRule(ObjectiveRulePolicy policy) {
+        return new RubricParameters(formBands, gateEnabled, azureMappingVersion, levelTexts, levelThresholds,
+                itemFormula, itemRounding, policy);
     }
 
     private static <T> Map<String, List<T>> copyLists(Map<String, List<T>> source) {

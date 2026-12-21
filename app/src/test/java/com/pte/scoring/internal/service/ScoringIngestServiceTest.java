@@ -26,6 +26,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -106,7 +107,7 @@ class ScoringIngestServiceTest {
                 .thenReturn(List.of(objective, speaking));
         when(evaluationRepository.findByAnswerPublicId(any())).thenReturn(Optional.empty());
         when(objectiveScoringService.supports(ScoringMethod.OBJECTIVE)).thenReturn(true);
-        when(objectiveScoringService.score(objective)).thenReturn(100);
+        when(objectiveScoringService.scoreWithVersion(eq(objective), any())).thenReturn(100);
         ArgumentCaptor<AiEvaluation> saved = ArgumentCaptor.forClass(AiEvaluation.class);
 
         service.ingestForSession(sessionPublicId, tenantId);
@@ -116,7 +117,7 @@ class ScoringIngestServiceTest {
         assertThat(scored.getStatus()).isEqualTo(ScoringAnswerStatus.SCORED);
         assertThat(scored.getScore()).isEqualTo(100);
         assertThat(saved.getAllValues().get(1).getStatus()).isEqualTo(ScoringAnswerStatus.PENDING);
-        verify(objectiveScoringService, never()).score(speaking);
+        verify(objectiveScoringService, never()).scoreWithVersion(eq(speaking), any());
     }
 
     @Test
@@ -127,7 +128,7 @@ class ScoringIngestServiceTest {
         when(attemptService.getSubmittedAnswersForSession(sessionPublicId, tenantId)).thenReturn(List.of(objective));
         when(evaluationRepository.findByAnswerPublicId(any())).thenReturn(Optional.empty());
         when(objectiveScoringService.supports(ScoringMethod.OBJECTIVE)).thenReturn(true);
-        when(objectiveScoringService.score(objective)).thenThrow(new IllegalStateException("bad options"));
+        when(objectiveScoringService.scoreWithVersion(eq(objective), any())).thenThrow(new IllegalStateException("bad options"));
         ArgumentCaptor<AiEvaluation> saved = ArgumentCaptor.forClass(AiEvaluation.class);
 
         service.ingestForSession(sessionPublicId, tenantId);

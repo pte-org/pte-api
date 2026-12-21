@@ -1,13 +1,16 @@
 package com.pte.scoring.internal.service.objective;
 
 import com.pte.attempt.dto.response.SubmittedAnswerView;
+import com.pte.scoring.rubric.ObjectiveRulePolicy;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Scores objective answers against a frozen textual reference (typed gaps, highlighted words, dictation). */
@@ -23,29 +26,30 @@ class ReferenceAnswerScorer {
      * Listening fill-blanks use a positional JSON string array in
      * {@code correctAnswerText}; the submitted payload is the same positions
      * joined with commas. A malformed reference is unscorable and therefore
-     * fails closed at zero instead of accidentally awarding a perfect score.
+     * fails closed at zero instead of accidentally awarding a perfect score. Both sides are compared ignoring case
+     * unless the policy asks for it.
      */
-    int scoreListeningFillBlanks(SubmittedAnswerView answer) {
-        List<String> expected = parseListeningFillBlankReference(answer.correctAnswerText());
+    int scoreListeningFillBlanks(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
+        boolean caseSensitive = policy.caseSensitive();
+        List<String> expected = parseListeningFillBlankReference(answer.correctAnswerText(), caseSensitive);
         if (expected.isEmpty()) {
             return 0;
         }
-        List<String> submitted = parseListeningFillBlankPayload(answer.payload());
+        List<String> submitted = parseListeningFillBlankPayload(answer.payload(), caseSensitive);
         int correctGaps = 0;
         for (int i = 0; i < expected.size(); i++) {
             if (i < submitted.size() && expected.get(i).equals(submitted.get(i))) {
                 correctGaps++;
             }
         }
-        return Math.round(100f * correctGaps / expected.size());
+        return policy.share(correctGaps, expected.size());
     }
 
     /**
-     * Highlight-incorrect-words uses zero-based transcript token positions.
-     * Pearson's rule is +1 for each expected selection and -1 for each
-     * unexpected selection, floored at zero for the item.
+     * Highlight-incorrect-words uses zero-based transcript token positions, scored by the policy like multiple
+     * choice; the default (Pearson) is +1 for each expected selection and -1 for each unexpected one, floored at 0.
      */
-    int scoreHighlightIncorrectWords(SubmittedAnswerView answer) {
+    int scoreHighlightIncorrectWords(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         List<Integer> expected = parseHighlightIncorrectReference(answer.correctAnswerText());
         if (expected.isEmpty()) {
             return 0;
@@ -61,27 +65,27 @@ class ReferenceAnswerScorer {
                 incorrectSelections++;
             }
         }
-        int points = Math.max(correctSelections - incorrectSelections, 0);
-        return Math.round(100f * points / expectedIndexes.size());
+        return policy.choices(correctSelections, incorrectSelections, expectedIndexes.size());
     }
 
     /**
-     * Write-from-dictation awards partial credit by the number of reference
-     * words preserved in order. Comparison is case-insensitive and removes
-     * punctuation at token boundaries, while the LCS prevents reordered or duplicated words from
-     * being counted as correct positions.
+     * Write-from-dictation awards partial credit by the number of reference words written. Punctuation at token
+     * boundaries is removed and case ignored unless the policy asks for it. IN_ORDER (default) counts the words kept
+     * in order (LCS), so reordered or duplicated words do not count; ANY_ORDER counts each reference word once,
+     * wherever it is.
      */
-    int scoreWriteFromDictation(SubmittedAnswerView answer) {
-        List<String> expected = tokenizeDictation(answer.correctAnswerText());
+    int scoreWriteFromDictation(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
+        List<String> expected = tokenizeDictation(answer.correctAnswerText(), policy.caseSensitive());
         if (expected.isEmpty()) {
             return 0;
         }
-        List<String> submitted = tokenizeDictation(answer.payload());
-        int matchedWords = longestCommonSubsequenceLength(expected, submitted);
-        return Math.round(100f * matchedWords / expected.size());
+        List<String> submitted = tokenizeDictation(answer.payload(), policy.caseSensitive());
+        int matchedWords = policy.wordOrder() == ObjectiveRulePolicy.WordOrder.IN_ORDER
+                ? longestCommonSubsequenceLength(expected, submitted) : sharedWordCount(expected, submitted);
+        return policy.share(matchedWords, expected.size());
     }
 
-    private List<String> parseListeningFillBlankReference(String reference) {
+    private List<String> parseListeningFillBlankReference(String reference, boolean caseSensitive) {
         if (reference == null || reference.isBlank()) {
             return List.of();
         }
@@ -97,7 +101,7 @@ class ReferenceAnswerScorer {
                 }
             }
             // Same normalisation as the submitted side, so "London" or " Hydrogen " in the key still match.
-            return values.stream().map(this::normalizeGapValue).toList();
+            return values.stream().map(value -> normalizeGapValue(value, caseSensitive)).toList();
         } catch (Exception ex) {
             return List.of();
         }
@@ -125,35 +129,53 @@ class ReferenceAnswerScorer {
         }
     }
 
-    private List<String> parseListeningFillBlankPayload(String payload) {
+    private List<String> parseListeningFillBlankPayload(String payload, boolean caseSensitive) {
         if (payload == null || payload.isBlank()) {
             return List.of();
         }
         List<String> result = new ArrayList<>();
         for (String value : payload.split(",", -1)) {
-            result.add(normalizeGapValue(value));
+            result.add(normalizeGapValue(value, caseSensitive));
         }
         return result;
     }
 
-    private String normalizeGapValue(String value) {
-        return value == null
-                ? ""
-                : value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    private String normalizeGapValue(String value, boolean caseSensitive) {
+        if (value == null) {
+            return "";
+        }
+        String spaced = value.trim().replaceAll("\\s+", " ");
+        return caseSensitive ? spaced : spaced.toLowerCase(Locale.ROOT);
     }
 
-    private List<String> tokenizeDictation(String value) {
+    private List<String> tokenizeDictation(String value, boolean caseSensitive) {
         if (value == null || value.isBlank()) {
             return List.of();
         }
         List<String> result = new ArrayList<>();
-        for (String rawToken : value.toLowerCase(Locale.ROOT).split("\\s+")) {
+        String text = caseSensitive ? value : value.toLowerCase(Locale.ROOT);
+        for (String rawToken : text.split("\\s+")) {
             String token = rawToken.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "");
             if (!token.isEmpty()) {
                 result.add(token);
             }
         }
         return result;
+    }
+
+    /** Reference words found in the answer, each submitted word matching at most one reference word. */
+    private int sharedWordCount(List<String> expected, List<String> submitted) {
+        Map<String, Integer> available = new HashMap<>();
+        submitted.forEach(word -> available.merge(word, 1, Integer::sum));
+        int shared = 0;
+        for (String word : expected) {
+            Integer left = available.get(word);
+            if (left != null && left > 0) {
+                available.put(word, left - 1);
+                shared++;
+            }
+        }
+        return shared;
     }
 
     private int longestCommonSubsequenceLength(List<String> expected, List<String> submitted) {

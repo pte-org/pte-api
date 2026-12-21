@@ -99,7 +99,7 @@ class DemoAnswerPayloadBuilderTest {
         String payload = builder.build(item);
 
         assertThat(payload).isEqualTo(expectedPayload);
-        assertThat(scorer.score(answer(item, payload))).isEqualTo(100);
+        assertThat(scorer.score(answer(item, payload), com.pte.scoring.rubric.ObjectiveRulePolicy.DEFAULT)).isEqualTo(100);
     }
 
     private static SubmittedAnswerView answer(ExamItemView item, String payload) {

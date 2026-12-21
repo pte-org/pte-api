@@ -6,6 +6,7 @@ import com.pte.scoring.domain.enums.ScoringMethod;
 import com.pte.itembank.TaskRuntimeProfileDescriptor;
 import com.pte.itembank.TaskRuntimeProfileRegistry;
 import com.pte.scoring.internal.constant.ScoringConstants;
+import com.pte.scoring.rubric.ObjectiveRulePolicy;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -20,6 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ObjectiveScoringServiceTest {
 
     private final ObjectiveScoringService service = new ObjectiveScoringService(JsonMapper.builder().build());
+
+    /** Every rule as today: the catalog default policy. */
+    private int scoreDefault(SubmittedAnswerView answer) {
+        return service.score(answer, ObjectiveRulePolicy.DEFAULT);
+    }
 
     private SubmittedAnswerView answer(String taskType, String optionsJson, String payload) {
         return SubmittedAnswerFixtures.answer(taskType, optionsJson, payload);
@@ -50,13 +56,13 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void mcReadingSingle_correctSelection_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_SINGLE, MC_SINGLE_OPTIONS, "1"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_SINGLE, MC_SINGLE_OPTIONS, "1"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void mcReadingSingle_incorrectSelection_scoresZero() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_SINGLE, MC_SINGLE_OPTIONS, "0"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_SINGLE, MC_SINGLE_OPTIONS, "0"));
         assertThat(score).isZero();
     }
 
@@ -71,7 +77,7 @@ class ObjectiveScoringServiceTest {
                 standard.contractVersion(), standard.scoringMode(), standard.minSupportedAppVersion(),
                 "PTE.MC_READING_SINGLE_PLUS_AUTHORING", 1);
 
-        int score = service.score(SubmittedAnswerFixtures.answer("MC_READING_SINGLE_PLUS", MC_SINGLE_OPTIONS, "1",
+        int score = scoreDefault(SubmittedAnswerFixtures.answer("MC_READING_SINGLE_PLUS", MC_SINGLE_OPTIONS, "1",
                 null, custom));
 
         assertThat(score).isEqualTo(100);
@@ -81,33 +87,33 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void mcListeningSingle_correctSelection_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_LISTENING_SINGLE, MC_SINGLE_OPTIONS, "1"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_LISTENING_SINGLE, MC_SINGLE_OPTIONS, "1"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void highlightCorrectSummary_incorrectSelection_scoresZero() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_HIGHLIGHT_CORRECT_SUMMARY, MC_SINGLE_OPTIONS, "0"));
         assertThat(score).isZero();
     }
 
     @Test
     void highlightCorrectSummary_correctSelection_scoresFullMarks() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_HIGHLIGHT_CORRECT_SUMMARY, MC_SINGLE_OPTIONS, "1"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void selectMissingWord_emptySelection_scoresZero() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_SELECT_MISSING_WORD, MC_SINGLE_OPTIONS, ""));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_SELECT_MISSING_WORD, MC_SINGLE_OPTIONS, ""));
         assertThat(score).isZero();
     }
 
     @Test
     void selectMissingWord_correctSelection_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_SELECT_MISSING_WORD, MC_SINGLE_OPTIONS, "1"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_SELECT_MISSING_WORD, MC_SINGLE_OPTIONS, "1"));
         assertThat(score).isEqualTo(100);
     }
 
@@ -121,52 +127,52 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void mcReadingMultiple_allCorrectSelected_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0,1"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0,1"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void mcReadingMultiple_allIncorrectSelected_floorsAtZero_neverNegative() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "2,3"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "2,3"));
         assertThat(score).isZero();
     }
 
     @Test
     void mcReadingMultiple_partiallyCorrect_appliesNegativeMarking() {
         // 1 correct (a) + 1 incorrect (c) selected: points = 1 - 1 = 0 of 2 possible.
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0,2"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0,2"));
         assertThat(score).isZero();
     }
 
     @Test
     void mcReadingMultiple_oneCorrectNoIncorrect_scoresHalfOfTwoCorrect() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0"));
         assertThat(score).isEqualTo(50);
     }
 
     @Test
     void mcReadingMultiple_emptySelection_scoresZero() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, ""));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_MC_READING_MULTIPLE, MC_MULTIPLE_OPTIONS, ""));
         assertThat(score).isZero();
     }
 
     @Test
     void mcListeningMultiple_allCorrectSelected_scoresFullMarks() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_MC_LISTENING_MULTIPLE, MC_MULTIPLE_OPTIONS, "1,0"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void mcListeningMultiple_oneCorrectSelection_scoresPartialCredit() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_MC_LISTENING_MULTIPLE, MC_MULTIPLE_OPTIONS, "0"));
         assertThat(score).isEqualTo(50);
     }
 
     @Test
     void mcListeningMultiple_incorrectSelection_isFlooredAtZero() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_MC_LISTENING_MULTIPLE, MC_MULTIPLE_OPTIONS, "2"));
         assertThat(score).isZero();
     }
@@ -182,13 +188,13 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void reOrderParagraphs_fullyCorrectSequence_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "0,1,2,3"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "0,1,2,3"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void reOrderParagraphs_fullyReversedSequence_scoresZeroAdjacentPairs() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "3,2,1,0"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "3,2,1,0"));
         assertThat(score).isZero();
     }
 
@@ -196,13 +202,13 @@ class ObjectiveScoringServiceTest {
     void reOrderParagraphs_partiallyCorrectAdjacentPairs_handVerifiedCount() {
         // Submitted: 0,1,3,2 — pairs (0,1)=correct, (1,3)=wrong, (3,2)=wrong.
         // 1 of 3 total pairs correct -> round(100/3) = 33.
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "0,1,3,2"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, REORDER_OPTIONS, "0,1,3,2"));
         assertThat(score).isEqualTo(33);
     }
 
     @Test
     void reOrderParagraphs_malformedOptions_neverScoresFullMarks() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, "not-json", "0"));
         assertThat(score).isZero();
     }
@@ -211,9 +217,9 @@ class ObjectiveScoringServiceTest {
     void reOrderParagraphs_singleOption_requiresAValidSubmittedPosition() {
         String oneOption = "[{\"text\":\"p0\",\"correct\":false,\"orderIndex\":0}]";
 
-        assertThat(service.score(
+        assertThat(scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, oneOption, "0"))).isEqualTo(100);
-        assertThat(service.score(
+        assertThat(scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_RE_ORDER_PARAGRAPHS, oneOption, ""))).isZero();
     }
 
@@ -229,19 +235,19 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void fillBlanksReading_allGapsCorrect_scoresFullMarks() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,4,6"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,4,6"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void fillBlanksReading_leadingEmptyEntry_gap0UnansweredScoresPartial() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, ",4,6"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, ",4,6"));
         assertThat(score).isEqualTo(67); // round(2/3 * 100)
     }
 
     @Test
     void fillBlanksReading_middleEmptyEntry_gap1UnansweredScoresPartial() {
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,,6"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,,6"));
         assertThat(score).isEqualTo(67);
     }
 
@@ -250,14 +256,14 @@ class ObjectiveScoringServiceTest {
         // The HIGH-risk case: "0,4," must parse as 3 positions (gap2 empty),
         // not 2 (which would misalign every gap index and silently corrupt
         // scoring for every task with an unanswered final gap).
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,4,"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "0,4,"));
         assertThat(score).isEqualTo(67);
     }
 
     @Test
     void fillBlanksReading_wrongWordInGap_scoresIncorrectForThatGapOnly() {
         // gap0 answered with the gap1-correct word instead of its own.
-        int score = service.score(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "4,4,6"));
+        int score = scoreDefault(answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DRAG_AND_DROP, FILL_IN_THE_BLANKS_DRAG_AND_DROP_OPTIONS, "4,4,6"));
         assertThat(score).isEqualTo(67);
     }
 
@@ -271,21 +277,21 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void fillBlanksReadingWriting_bothGapsCorrect_scoresFullMarks() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DROPDOWN, FILL_BLANKS_WRITING_OPTIONS, "0,0"));
         assertThat(score).isEqualTo(100);
     }
 
     @Test
     void fillBlanksReadingWriting_trailingEmptyEntry_secondGapUnanswered() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DROPDOWN, FILL_BLANKS_WRITING_OPTIONS, "0,"));
         assertThat(score).isEqualTo(50);
     }
 
     @Test
     void fillBlanksReadingWriting_wrongOptionInEachGap_scoresZero() {
-        int score = service.score(
+        int score = scoreDefault(
                 answer(ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_DROPDOWN, FILL_BLANKS_WRITING_OPTIONS, "1,1"));
         assertThat(score).isZero();
     }
@@ -298,7 +304,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void fillBlanksListening_allGapsCorrect_ignoresCaseAndOuterWhitespace() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_TYPE_IN,
                 "[\"rapid\",\"forest\"]",
                 " RAPID , forest "));
@@ -307,7 +313,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void fillBlanksListening_trailingEmptyEntry_scoresOnlyAnsweredGaps() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_TYPE_IN,
                 "[\"rapid\",\"forest\"]",
                 "rapid,"));
@@ -316,7 +322,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void fillBlanksListening_malformedReference_failsClosedAtZero() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_FILL_IN_THE_BLANKS_TYPE_IN,
                 "not-json",
                 "rapid,forest"));
@@ -325,7 +331,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void highlightIncorrectWords_allExpectedPositionsSelected_scoresFullMarks() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_HIGHLIGHT_INCORRECT_WORDS,
                 "[3,7,11]",
                 "11,3,7"));
@@ -334,7 +340,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void highlightIncorrectWords_unexpectedSelection_appliesNegativeMarking() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_HIGHLIGHT_INCORRECT_WORDS,
                 "[3,7,11]",
                 "3,7,99"));
@@ -343,7 +349,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void highlightIncorrectWords_malformedReference_failsClosedAtZero() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_HIGHLIGHT_INCORRECT_WORDS,
                 "[3,3]",
                 "3"));
@@ -352,7 +358,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void writeFromDictation_exactWordsWithDifferentCaseAndPunctuation_scoresFullMarks() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_WRITE_FROM_DICTATION,
                 "The results are available online.",
                 "the results are available online"));
@@ -361,7 +367,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void writeFromDictation_missingWords_scoresOrderedPartialCredit() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_WRITE_FROM_DICTATION,
                 "The results are available online",
                 "The results are online"));
@@ -370,7 +376,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void writeFromDictation_repeatedWords_preservesOrderedMatching() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_WRITE_FROM_DICTATION,
                 "the data that the team collected",
                 "the that the team collected"));
@@ -379,7 +385,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void writeFromDictation_extraWord_doesNotReduceMatchedReferenceWords() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_WRITE_FROM_DICTATION,
                 "the results are available online",
                 "the results are now available online"));
@@ -388,7 +394,7 @@ class ObjectiveScoringServiceTest {
 
     @Test
     void writeFromDictation_emptyReference_failsClosedAtZero() {
-        int score = service.score(referenceAnswer(
+        int score = scoreDefault(referenceAnswer(
                 ScoringConstants.TASK_TYPE_WRITE_FROM_DICTATION,
                 " ",
                 "any answer"));

@@ -351,7 +351,7 @@ class PracticeAiScoringServiceTest {
                     MC_SINGLE_OPTIONS, payload);
             PracticeAiEvaluation evaluation = service.score(new PracticeScoringRequest("MC_READING_SINGLE", payload,
                     null, null, null, null, null, null, MC_SINGLE_OPTIONS, TENANT));
-            assertThat(evaluation.rawScore()).isEqualTo(exam.score(answer));
+            assertThat(evaluation.rawScore()).isEqualTo(exam.score(answer, com.pte.scoring.rubric.ObjectiveRulePolicy.DEFAULT));
             assertThat(evaluation.scoreStatus()).isEqualTo("UNVALIDATED");
             assertThat(evaluation.provider()).isEqualTo("objective-scoring");
             assertThat(evaluation.resultHash()).hasSize(64);

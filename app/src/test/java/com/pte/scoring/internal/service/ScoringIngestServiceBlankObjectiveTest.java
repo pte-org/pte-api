@@ -53,7 +53,7 @@ class ScoringIngestServiceBlankObjectiveTest {
         service = new ScoringIngestService(attemptService, evaluationRepository, objectiveScoringService,
                 com.pte.TestClocks.fixed());
         when(objectiveScoringService.supports(ScoringMethod.OBJECTIVE)).thenReturn(true);
-        when(objectiveScoringService.score(any())).thenThrow(new IllegalStateException("cannot score empty input"));
+        when(objectiveScoringService.scoreWithVersion(any(), any())).thenThrow(new IllegalStateException("cannot score empty input"));
         when(evaluationRepository.findByAnswerPublicId(any())).thenReturn(Optional.empty());
     }
 

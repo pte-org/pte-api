@@ -1,5 +1,6 @@
 package com.pte.scoring.internal.service;
 
+import com.pte.scoring.internal.service.objective.ExamPins;
 import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.internal.service.objective.ScoringMethods;
 import com.pte.attempt.AttemptService;
@@ -15,7 +16,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -61,6 +64,7 @@ public class ScoringIngestService {
     }
 
     private void ingest(List<SubmittedAnswerView> views) {
+        Map<UUID, UUID> pinsBySession = new HashMap<>();
         for (SubmittedAnswerView view : views) {
             if (evaluationRepository.findByAnswerPublicId(view.answerPublicId()).isPresent()) {
                 continue;
@@ -69,7 +73,7 @@ public class ScoringIngestService {
                     view.attemptPublicId(), view.answerPublicId(), view.itemPublicId(),
                     view.examDefinitionPublicId(), view.taskType(), view.section(),
                     ScoringMethods.of(view.runtime()).orElse(null));
-            scoreIfObjective(evaluation, view);
+            scoreIfObjective(evaluation, view, pinsBySession);
             scoreIfBlank(evaluation, view);
             try {
                 evaluationRepository.save(evaluation);
@@ -92,7 +96,7 @@ public class ScoringIngestService {
 
     /** A rule that cannot score this answer leaves it PENDING for the host's scoring request to retry.
      * Blank objective answers are always scored 0 even if the scorer throws. */
-    private void scoreIfObjective(AiEvaluation evaluation, SubmittedAnswerView view) {
+    private void scoreIfObjective(AiEvaluation evaluation, SubmittedAnswerView view, Map<UUID, UUID> pinsBySession) {
         if (!objectiveScoringService.supports(evaluation.getScoringMethod())) {
             return;
         }
@@ -102,7 +106,8 @@ public class ScoringIngestService {
             return;
         }
         try {
-            evaluation.markScored(objectiveScoringService.score(view), clock.instant());
+            UUID pin = ExamPins.of(pinsBySession, view, objectiveScoringService);
+            evaluation.markScored(objectiveScoringService.scoreWithVersion(view, pin), clock.instant());
         } catch (RuntimeException ex) {
             log.warn("Could not score objective answer {} on ingest; it stays pending", view.answerPublicId(), ex);
         }

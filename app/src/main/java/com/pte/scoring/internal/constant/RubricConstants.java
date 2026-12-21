@@ -119,12 +119,6 @@ public final class RubricConstants {
     public static final String SKILL_READING = "READING";
     public static final String SKILL_LISTENING = "LISTENING";
 
-    public static final String OBJECTIVE_CORRECT_INCORRECT = "CORRECT_INCORRECT";
-    public static final String OBJECTIVE_PLUS_MINUS_FLOOR_ZERO = "PLUS_MINUS_FLOOR_ZERO";
-    public static final String OBJECTIVE_ADJACENT_PAIRS = "ADJACENT_PAIRS";
-    public static final String OBJECTIVE_PER_BLANK = "PER_BLANK";
-    public static final String OBJECTIVE_LCS_WORDS = "LCS_WORDS";
-
     public static final String RUBRIC_AUDIT_AGGREGATE = "RubricVersion";
     public static final String RUBRIC_AUDIT_SUBMIT_SUMMARY = "Rubric version submitted";
     public static final String RUBRIC_AUDIT_REJECT_SUMMARY = "Rubric version rejected";
