@@ -7,7 +7,9 @@ import com.pte.shared.audit.internal.repository.AuditLogRepository;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.web.PagedResult;
 import org.springframework.data.domain.Page;
+import com.pte.shared.audit.internal.repository.PlatformAuditSpecifications;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,9 +126,10 @@ public class AuditLogService {
                             tenantId, aggregateType, pageable)
                     : auditLogRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageable);
         } else {
-            logs = auditLogRepository.findForTenant(tenantId,
+            logs = auditLogRepository.findAll(PlatformAuditSpecifications.tenantRows(tenantId,
                     aggregateType != null && !aggregateType.isBlank() ? aggregateType : null,
-                    normalizedSearch, createdFromInclusive, createdToExclusive, pageable);
+                    normalizedSearch, createdFromInclusive, createdToExclusive),
+                    PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         }
         return AuditLogResponses.toPage(logs);
     }
