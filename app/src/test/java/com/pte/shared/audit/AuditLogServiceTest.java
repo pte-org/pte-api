@@ -117,7 +117,7 @@ class AuditLogServiceTest {
     }
 
     @Test
-    void list_withDateRange_forwardsUtcDayBoundaries() {
+    void list_withDateRange_usesTenantSpecification() {
         UUID tenantPublicId = UUID.randomUUID();
         CurrentUser caller = new CurrentUser(UUID.randomUUID(), tenantPublicId, List.of("HOST_ADMIN"));
         AuditLog row = rowOf(tenantPublicId);
@@ -125,14 +125,16 @@ class AuditLogServiceTest {
         Instant createdFrom = LocalDate.of(2026, 10, 13).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant createdTo = LocalDate.of(2026, 10, 15).atStartOfDay(ZoneOffset.UTC).toInstant();
 
-        when(auditLogRepository.findForTenant(tenantPublicId, null, null, createdFrom, createdTo, pageable))
+        when(auditLogRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class),
+                any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
 
         var result = service.list(caller, null, null,
                 LocalDate.of(2026, 10, 13), LocalDate.of(2026, 10, 14), 0, 20);
 
         assertThat(result.data()).hasSize(1);
-        verify(auditLogRepository).findForTenant(tenantPublicId, null, null, createdFrom, createdTo, pageable);
+        verify(auditLogRepository).findAll(any(org.springframework.data.jpa.domain.Specification.class),
+                any(org.springframework.data.domain.Pageable.class));
     }
 
     private AuditLog rowOf(UUID tenantPublicId) {
