@@ -1,6 +1,5 @@
 package com.pte.scoring.internal.rubric.objective;
 
-import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 import com.pte.scoring.internal.rubric.dto.ObjectiveRuleResponse;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.ObjectiveRule;
@@ -24,8 +23,8 @@ public final class ObjectiveRuleResponses {
         ObjectiveRuleDescriber.Text text = ObjectiveRuleDescriber.describe(rule.family(), policy);
         return new ObjectiveRuleResponse(rule.code(), text.vi(), text.en(),
                 rule.family().fields().stream().map(ObjectiveRuleFamily.Field::key).toList(),
-                policy.credit().name(), policy.wrongPenalty(), ObjectiveRuleConstants.MAX_WRONG_PENALTY,
-                policy.orderUnit().name(), policy.caseSensitive(), policy.wordOrder().name(),
+                policy.credit().name(), policy.rightPoints(), policy.wrongPoints(),
+                policy.caseSensitive(), policy.wordOrder().name(),
                 policy.rightScore(), policy.wrongScore(), policy.equals(ObjectiveRulePolicy.DEFAULT));
     }
 }

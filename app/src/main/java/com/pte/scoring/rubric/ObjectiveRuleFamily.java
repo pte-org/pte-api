@@ -2,6 +2,7 @@ package com.pte.scoring.rubric;
 
 import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -12,22 +13,22 @@ public enum ObjectiveRuleFamily {
     /** One right option: the answer is right or wrong; a version sets what each scores. */
     SINGLE_CHOICE(List.of(Field.RIGHT_SCORE, Field.WRONG_SCORE)),
     /** Several right options to choose (multiple choice). */
-    CHOICES(List.of(Field.CREDIT, Field.WRONG_PENALTY)),
+    CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS)),
     /** Wrong words to pick out of a transcript; scored like {@link #CHOICES}, described in words. */
-    WORD_CHOICES(List.of(Field.CREDIT, Field.WRONG_PENALTY)),
-    /** Paragraphs put in order. */
-    ORDER(List.of(Field.ORDER_UNIT)),
+    WORD_CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS)),
+    /** Paragraphs put in order, scored by adjacent pairs. */
+    ORDER(List.of(Field.RIGHT_POINTS)),
     /** Gaps filled from given options. */
-    GAPS(List.of(Field.CREDIT)),
+    GAPS(List.of(Field.CREDIT, Field.RIGHT_POINTS)),
     /** Gaps filled by typing. */
-    TYPED_GAPS(List.of(Field.CREDIT, Field.CASE_SENSITIVE)),
+    TYPED_GAPS(List.of(Field.CREDIT, Field.CASE_SENSITIVE, Field.RIGHT_POINTS)),
     /** A dictated sentence typed back. */
-    DICTATION(List.of(Field.WORD_ORDER, Field.CASE_SENSITIVE));
+    DICTATION(List.of(Field.WORD_ORDER, Field.CASE_SENSITIVE, Field.RIGHT_POINTS));
 
     /** A policy field a family may set; {@code key} is its name in the stored parameters and the API. */
     public enum Field {
-        CREDIT("credit"), WRONG_PENALTY("wrongPenalty"), ORDER_UNIT("orderUnit"), CASE_SENSITIVE("caseSensitive"),
-        WORD_ORDER("wordOrder"), RIGHT_SCORE("rightScore"), WRONG_SCORE("wrongScore");
+        CREDIT("credit"), RIGHT_POINTS("rightPoints"), WRONG_POINTS("wrongPoints"),
+        CASE_SENSITIVE("caseSensitive"), WORD_ORDER("wordOrder"), RIGHT_SCORE("rightScore"), WRONG_SCORE("wrongScore");
 
         private final String key;
 
@@ -51,21 +52,27 @@ public enum ObjectiveRuleFamily {
     }
 
     /**
-     * Whether a version may score this family with {@code policy}: the penalty within 0..MAX, single-choice scores
-     * within 0..100 with the wrong one not above the right one, and every field the
-     * family does not use left at its default, so a stored policy never carries a choice nothing applies.
+     * Whether a version may score this family with {@code policy}: points not negative, with at most two
+     * decimals, and the points of a right unit at most 100 (a fully right answer scores exactly them);
+     * single-choice scores within 0..100 with the wrong one not above the right one; and every field the family does
+     * not use left at its default, so a stored policy never carries a choice nothing applies.
      */
     public boolean allows(ObjectiveRulePolicy policy) {
         ObjectiveRulePolicy fallback = ObjectiveRulePolicy.DEFAULT;
-        return policy.wrongPenalty() >= 0 && policy.wrongPenalty() <= ObjectiveRuleConstants.MAX_WRONG_PENALTY
+        return pointsAllowed(policy.rightPoints()) && pointsAllowed(policy.wrongPoints())
+                && policy.rightPoints().compareTo(BigDecimal.valueOf(ObjectiveRuleConstants.FULL_SCORE)) <= 0
                 && policy.wrongScore() >= 0 && policy.wrongScore() <= policy.rightScore()
                 && policy.rightScore() <= ObjectiveRuleConstants.FULL_SCORE
                 && (fields.contains(Field.CREDIT) || policy.credit() == fallback.credit())
-                && (fields.contains(Field.WRONG_PENALTY) || policy.wrongPenalty() == fallback.wrongPenalty())
-                && (fields.contains(Field.ORDER_UNIT) || policy.orderUnit() == fallback.orderUnit())
+                && (fields.contains(Field.RIGHT_POINTS) || policy.rightPoints().equals(fallback.rightPoints()))
+                && (fields.contains(Field.WRONG_POINTS) || policy.wrongPoints().equals(fallback.wrongPoints()))
                 && (fields.contains(Field.CASE_SENSITIVE) || policy.caseSensitive() == fallback.caseSensitive())
                 && (fields.contains(Field.WORD_ORDER) || policy.wordOrder() == fallback.wordOrder())
                 && (fields.contains(Field.RIGHT_SCORE) || policy.rightScore() == fallback.rightScore())
                 && (fields.contains(Field.WRONG_SCORE) || policy.wrongScore() == fallback.wrongScore());
+    }
+
+    private static boolean pointsAllowed(BigDecimal points) {
+        return points.signum() >= 0 && points.scale() <= ObjectiveRuleConstants.MAX_POINT_DECIMALS;
     }
 }

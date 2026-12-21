@@ -1,5 +1,6 @@
 package com.pte.scoring.internal.rubric.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -8,7 +9,7 @@ import java.util.List;
  * ({@code editableFields}, the parameter keys). {@code pearsonDefault} is true while the version keeps the default.
  */
 public record ObjectiveRuleResponse(String code, String descriptionVi, String descriptionEn,
-                                    List<String> editableFields, String credit, int wrongPenalty, int maxWrongPenalty,
-                                    String orderUnit, boolean caseSensitive, String wordOrder,
+                                    List<String> editableFields, String credit, BigDecimal rightPoints,
+                                    BigDecimal wrongPoints, boolean caseSensitive, String wordOrder,
                                     int rightScore, int wrongScore, boolean pearsonDefault) {
 }
