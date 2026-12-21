@@ -116,18 +116,14 @@ class AiAdminServicesTest {
     }
 
     @Test
-    void theStatusFlagsUnlimitedLimitsAndTheEffectiveBatchCap() {
+    void theStatusFlagsUnlimitedDailyLimits() {
         QuestionGenerationProperties properties = new QuestionGenerationProperties();
         properties.getLimits().setMaxItemsPerUserPerDay(0);
-        properties.getLimits().setMaxItemsPerBatch(0);
 
         AiStatusResponse.Limits limits = overview(properties).status().limits();
-        assertThat(limits.maxItemsPerBatch()).isZero();
 
         assertThat(limits.userDailyUnlimited()).isTrue();
         assertThat(limits.globalDailyUnlimited()).isFalse();
-        assertThat(limits.batchUnlimited()).isTrue();
-        assertThat(limits.effectiveMaxItemsPerBatch()).isEqualTo(500);
         assertThat(limits.maxConcurrentJobsPerBatch()).isEqualTo(3);
     }
 

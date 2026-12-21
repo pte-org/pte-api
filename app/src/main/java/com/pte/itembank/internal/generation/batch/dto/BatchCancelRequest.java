@@ -12,8 +12,8 @@ import java.util.UUID;
  * They are deleted with the cancel, so the batch ends as the person saw it, even when the server had finished it.
  */
 public record BatchCancelRequest(
-        // Every question of the biggest batch may still be unshown.
-        @Size(max = BatchGenerationConstants.MAX_ITEMS_PER_BATCH_HARD_LIMIT,
+        // Every question of the batch may still be unshown.
+        @Size(max = BatchGenerationConstants.MAX_DISCARD_QUESTION_IDS,
                 message = BatchGenerationConstants.MAX_DISCARD_MESSAGE)
         List<@NotNull UUID> discardQuestionIds) {
 

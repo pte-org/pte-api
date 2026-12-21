@@ -1,9 +1,7 @@
 package com.pte.itembank.internal.generation.config;
 
-import com.pte.itembank.internal.generation.constant.BatchGenerationConstants;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Getter;
 import lombok.Setter;
@@ -99,10 +97,6 @@ public class QuestionGenerationProperties {
     @Getter
     @Setter
     public static class Limits {
-        /** 0 = no own limit (the hard cap still applies). */
-        @Min(0)
-        @Max(BatchGenerationConstants.MAX_ITEMS_PER_BATCH_HARD_LIMIT)
-        private int maxItemsPerBatch = BatchGenerationConstants.DEFAULT_MAX_ITEMS_PER_BATCH;
         /** 0 = unlimited. */
         @Min(0)
         private int maxItemsPerUserPerDay = 100;
