@@ -2,6 +2,7 @@ package com.pte.scoring.internal.service.objective;
 
 import com.pte.attempt.dto.response.SubmittedAnswerView;
 import com.pte.scoring.support.SubmittedAnswerFixtures;
+import com.pte.scoring.internal.dto.response.AnswerOptionView;
 import com.pte.scoring.internal.dto.response.AnswerPayloadKind;
 import com.pte.scoring.internal.dto.response.DecodedAnswerPayload;
 import org.junit.jupiter.api.Test;
@@ -149,6 +150,25 @@ class AnswerPayloadDecoderFixtureTest {
         DecodedAnswerPayload decoded = decoder.decode(answer("MC_LISTENING_MULTIPLE", "not json", "1"));
 
         assertThat(decoded.kind()).isEqualTo(AnswerPayloadKind.UNRECOGNIZED);
+    }
+
+    @Test
+    void aSkippedQuestion_isEmptyForEveryTaskTypeAndStillListsItsOptions() {
+        for (String[] skipped : new String[][] {
+                {"ANSWER_SHORT_QUESTION", null, null}, {"READ_ALOUD", null, "  "}, {"WRITE_ESSAY", null, ""},
+                {"FILL_IN_THE_BLANKS_TYPE_IN", null, ""}, {"HIGHLIGHT_INCORRECT_WORDS", null, null}}) {
+            DecodedAnswerPayload decoded = decoder.decode(answer(skipped[0], skipped[1], skipped[2]));
+            assertThat(decoded.kind()).as(skipped[0]).isEqualTo(AnswerPayloadKind.EMPTY);
+            assertThat(decoded.text()).as(skipped[0]).isNull();
+            assertThat(decoded.options()).as(skipped[0]).isNull();
+        }
+
+        String optionsJson = "[{\"text\":\"A\",\"correct\":false,\"orderIndex\":0},"
+                + "{\"text\":\"B\",\"correct\":true,\"orderIndex\":1}]";
+        DecodedAnswerPayload choice = decoder.decode(answer("MC_READING_SINGLE", optionsJson, ""));
+        assertThat(choice.kind()).isEqualTo(AnswerPayloadKind.EMPTY);
+        assertThat(choice.options()).extracting(AnswerOptionView::text).containsExactly("A", "B");
+        assertThat(choice.options()).noneMatch(AnswerOptionView::selectedByStudent);
     }
 
     @Test

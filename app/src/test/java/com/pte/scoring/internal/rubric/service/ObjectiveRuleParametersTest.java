@@ -6,6 +6,7 @@ import com.pte.scoring.internal.rubric.dto.ObjectiveRuleResponse;
 import com.pte.scoring.internal.rubric.objective.ObjectiveRuleResponses;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.ObjectiveRulePolicy;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.node.ObjectNode;
@@ -49,19 +50,60 @@ class ObjectiveRuleParametersTest {
 
     @Test
     void aChangedPolicyIsStoredReadBackAndDescribed() {
-        String json = withRule(MCM, rule -> rule.put("credit", "PARTIAL").put("wrongPenalty", 0));
+        String json = withRule(MCM, rule -> rule.put("credit", "PARTIAL").put("rightPoints", 80.5).put("wrongPoints", 0));
 
         EffectiveRubric rubric = effective(json, MCM);
-        assertThat(rubric.objectivePolicy().wrongPenalty()).isZero();
+        assertThat(rubric.objectivePolicy().rightPoints()).isEqualByComparingTo("80.5");
+        assertThat(rubric.objectivePolicy().wrongPoints()).isZero();
         ObjectiveRuleResponse response = ObjectiveRuleResponses.of(rubric);
         assertThat(response.code()).isEqualTo("CHOICES");
-        assertThat(response.editableFields()).containsExactly("credit", "wrongPenalty");
+        assertThat(response.editableFields()).containsExactly("credit", "rightPoints", "wrongPoints", "rounding");
+        assertThat(response.rounding()).isEqualTo("HALF_UP");
+        assertThat(response.rightPoints()).isEqualByComparingTo("80.5");
         assertThat(response.descriptionVi()).contains("không bị trừ");
         assertThat(response.pearsonDefault()).isFalse();
         // Only what differs from the default is written back.
         String written = CODEC.encode(CODEC.decode(json));
         assertThat(JSON.readTree(written).get("taskTypes").get(MCM).get("objectiveRule").toString())
-                .isEqualTo("{\"wrongPenalty\":0}");
+                .isEqualTo("{\"rightPoints\":80.5,\"wrongPoints\":0}");
+    }
+
+    @Test
+    void halfDownRoundingIsStoredForEveryFamilyThatGivesPartOfAnItem() {
+        for (String type : new String[] {MCM, "MC_LISTENING_MULTIPLE", "HIGHLIGHT_INCORRECT_WORDS", "RE_ORDER_PARAGRAPHS",
+                "FILL_IN_THE_BLANKS_DRAG_AND_DROP", "FILL_IN_THE_BLANKS_DROPDOWN", "FILL_IN_THE_BLANKS_TYPE_IN",
+                "WRITE_FROM_DICTATION"}) {
+            String json = withRule(type, rule -> rule.put("rounding", "HALF_DOWN"));
+            assertThat(effective(json, type).objectivePolicy().rounding()).as(type).isEqualTo(ScoreRounding.HALF_DOWN);
+            assertThat(ObjectiveRuleResponses.of(effective(json, type)).descriptionVi()).as(type)
+                    .endsWith("; làm tròn nửa xuống.");
+            String written = CODEC.encode(CODEC.decode(json));
+            assertThat(JSON.readTree(written).get("taskTypes").get(type).get("objectiveRule").toString()).as(type)
+                    .isEqualTo("{\"rounding\":\"HALF_DOWN\"}");
+        }
+        for (String type : new String[] {"MC_READING_SINGLE", "MC_LISTENING_SINGLE", "HIGHLIGHT_CORRECT_SUMMARY",
+                "SELECT_MISSING_WORD"}) {
+            rejects(withRule(type, rule -> rule.put("rounding", "HALF_DOWN")),
+                    ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        }
+        rejects(withRule(MCM, rule -> rule.put("rounding", "HALF_EVEN")), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+        rejects(withRule(MCM, rule -> rule.put("rounding", 1)), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+    }
+
+    @Test
+    void anOlderPenaltyIsReadAsPointsAndWrittenBackUnderTheNewKey() {
+        String json = withRule(MCM, rule -> rule.put("wrongPenalty", 2));
+
+        EffectiveRubric rubric = effective(json, MCM);
+        assertThat(rubric.objectivePolicy().wrongPoints()).isEqualByComparingTo("200");
+        assertThat(rubric.objectivePolicy().choices(2, 1, 3)).isZero(); // as before: 2 - 2 x 1
+        String written = CODEC.encode(CODEC.decode(json));
+        assertThat(JSON.readTree(written).get("taskTypes").get(MCM).get("objectiveRule").toString())
+                .isEqualTo("{\"wrongPoints\":200}");
+        // The old default penalty of one right choice is the default of 100 points: nothing to write.
+        String defaultPenalty = CODEC.encode(CODEC.decode(withRule(MCM, rule -> rule.put("wrongPenalty", 1))));
+        assertThat(JSON.readTree(defaultPenalty).get("taskTypes").get(MCM).get("objectiveRule").toString())
+                .isEqualTo("{}");
     }
 
     @Test
@@ -77,33 +119,47 @@ class ObjectiveRuleParametersTest {
 
     @Test
     void aPolicyOnATaskTypeScoredByTraitsIsRejected() {
-        rejects(withRule("DESCRIBE_IMAGE", rule -> rule.put("wrongPenalty", 0)),
+        rejects(withRule("DESCRIBE_IMAGE", rule -> rule.put("wrongPoints", 0)),
                 ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
     }
 
     @Test
-    void aChoiceOutsideTheFamilyOrAPenaltyOutOfRangeIsRejected() {
-        rejects(withRule(MCM, rule -> rule.put("orderUnit", "POSITIONS")),
+    void aChoiceOutsideTheFamilyOrPointsOutOfRangeAreRejected() {
+        rejects(withRule(MCM, rule -> rule.put("caseSensitive", true)),
+                ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        rejects(withRule("RE_ORDER_PARAGRAPHS", rule -> rule.put("credit", "ALL_OR_NOTHING")),
+                ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        rejects(withRule("WRITE_FROM_DICTATION", rule -> rule.put("rightPoints", 120)),
                 ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
         rejects(withRule("MC_READING_SINGLE", rule -> rule.put("credit", "ALL_OR_NOTHING")),
                 ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
-        rejects(withRule(MCM, rule -> rule.put("wrongPenalty", ObjectiveRuleConstants.MAX_WRONG_PENALTY + 1)),
+        rejects(withRule(MCM, rule -> rule.put("rightPoints", 100.01)),
+                ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        rejects(withRule(MCM, rule -> rule.put("wrongPoints", -1)), ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        rejects(withRule(MCM, rule -> rule.put("wrongPoints", 0.125)),
                 ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
     }
 
     @Test
     void anUnknownKeyOrAWrongTypeIsMalformed() {
         rejects(withRule(MCM, rule -> rule.put("bonus", 1)), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
-        rejects(withRule(MCM, rule -> rule.put("wrongPenalty", "1")), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+        rejects(withRule(MCM, rule -> rule.put("wrongPoints", "1")), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+        rejects(withRule(MCM, rule -> rule.put("wrongPenalty", 1.5)), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
         rejects(withRule(MCM, rule -> rule.put("credit", "SOME")), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+        // The paragraph-order unit was taken out: a version that still stores it no longer reads.
+        rejects(withRule("RE_ORDER_PARAGRAPHS", rule -> rule.put("orderUnit", "ADJACENT_PAIRS")),
+                RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
         rejects(editTask(MCM, task -> task.put(ObjectiveRuleConstants.PARAM_OBJECTIVE_RULE, "PARTIAL")),
                 RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
     }
 
     @Test
     void eachFamilyAcceptsItsOwnChoices() {
-        assertThat(effective(withRule("RE_ORDER_PARAGRAPHS", rule -> rule.put("orderUnit", "POSITIONS")),
-                "RE_ORDER_PARAGRAPHS").objectivePolicy().orderUnit()).isEqualTo(ObjectiveRulePolicy.OrderUnit.POSITIONS);
+        for (String type : new String[] {"RE_ORDER_PARAGRAPHS", "FILL_IN_THE_BLANKS_DRAG_AND_DROP",
+                "FILL_IN_THE_BLANKS_DROPDOWN", "FILL_IN_THE_BLANKS_TYPE_IN", "WRITE_FROM_DICTATION"}) {
+            assertThat(effective(withRule(type, rule -> rule.put("rightPoints", 80.5)), type).objectivePolicy()
+                    .rightPoints()).as(type).isEqualByComparingTo("80.5");
+        }
         assertThat(effective(withRule("FILL_IN_THE_BLANKS_TYPE_IN", rule -> rule.put("caseSensitive", true)),
                 "FILL_IN_THE_BLANKS_TYPE_IN").objectivePolicy().caseSensitive()).isTrue();
         assertThat(effective(withRule("WRITE_FROM_DICTATION", rule -> rule.put("wordOrder", "ANY_ORDER")),
