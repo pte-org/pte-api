@@ -76,9 +76,15 @@ public class ReviewPromptBuilder {
         return ReviewChecklist.keys(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
     }
 
-    /** Each line of the Requirements section of the writer prompt {@code promptKey} in use, by check key. */
+    /**
+     * What the reviewer answers as requirements, by check key: each line of the Requirements section of the writer
+     * prompt {@code promptKey} in use, then each section an editor added to the reviewer prompt in use.
+     */
     public Map<String, String> requirements(String promptKey) {
-        return ReviewRequirements.of(promptRegistry.generatorContent(promptKey).orElse(null));
+        Map<String, String> requirements = ReviewRequirements.of(promptRegistry.generatorContent(promptKey).orElse(null));
+        requirements.putAll(ReviewerEditorSections.of(
+                promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content)));
+        return requirements;
     }
 
     /** The task type's prompt in use without its output fields: what every question of the type has to meet. */
