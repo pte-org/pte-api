@@ -39,6 +39,23 @@ class LiveItemCheckTest {
     }
 
     @Test
+    void theRoundCountsTheRoundsBegunNotTheWritersRetries() {
+        LiveItem item = new LiveItem(0);
+        assertThat(item.snapshot().round()).isZero();
+
+        for (int round = 1; round <= 4; round++) {
+            item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+            // Each round the JSON is broken once, so the writer is called twice.
+            item.begin(com.pte.itembank.internal.generation.llm.LlmRole.GENERATOR, "m");
+            item.check(check(GenerationLiveConstants.CHECK_JSON, GenerationLiveConstants.CHECK_FAILED));
+            item.begin(com.pte.itembank.internal.generation.llm.LlmRole.GENERATOR, "m");
+        }
+
+        assertThat(item.snapshot().round()).isEqualTo(4);
+        assertThat(item.snapshot().generator().attempt()).isEqualTo(8);
+    }
+
+    @Test
     void aWatcherHearsEveryCheck() {
         LiveJob job = new LiveJob(java.time.Instant.EPOCH);
         LiveJobTest.RecordingEmitter watcher = new LiveJobTest.RecordingEmitter();

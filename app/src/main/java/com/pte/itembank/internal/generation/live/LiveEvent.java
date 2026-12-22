@@ -18,9 +18,15 @@ public final class LiveEvent {
     public record AgentText(int attempt, String text, String thinking, int thinkingChars, String model) {
     }
 
-    /** {@code activeAgent} is the agent that started last: the writer rewrites a rejected draft while reviewing. */
+    /**
+     * {@code activeAgent} is the agent that started last: the writer rewrites a rejected draft while reviewing.
+     *
+     * @param round the writing round this run is in (1 for its first), counted from the rounds begun; 0 before the
+     *              first. Unlike {@code generator.attempt} it does not count a JSON retry or a fallback model's call.
+     */
     public record ItemSnapshot(int index, String stage, String activeAgent, AgentText generator, AgentText reviewer,
-                               UUID audioRef, UUID imageRef, Draft draft, Review review, List<Check> checks) {
+                               UUID audioRef, UUID imageRef, Draft draft, Review review, List<Check> checks,
+                               int round) {
     }
 
     /**

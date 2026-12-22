@@ -28,6 +28,8 @@ final class LiveItem {
     private LiveEvent.Review review;
     /** The checks of the current round, by step, in the order they started. */
     private final Map<String, LiveEvent.Check> checks = new LinkedHashMap<>();
+    /** Rounds begun in this run: each starts with its prompt check, which a JSON retry does not send again. */
+    private int round;
 
     LiveItem(int index) {
         this.index = index;
@@ -76,6 +78,7 @@ final class LiveItem {
     void check(LiveEvent.Check latest) {
         if (GenerationLiveConstants.CHECK_PROMPT.equals(latest.step())) {
             // A new round: the media of the last one was refused and removed, so it is no longer shown.
+            round++;
             checks.clear();
             audioRef = null;
             imageRef = null;
@@ -86,7 +89,7 @@ final class LiveItem {
     LiveEvent.ItemSnapshot snapshot() {
         return new LiveEvent.ItemSnapshot(index, stage, activeAgent == null ? null : activeAgent.name(),
                 text(LlmRole.GENERATOR), text(LlmRole.REVIEWER), audioRef, imageRef, draft, review,
-                new ArrayList<>(checks.values()));
+                new ArrayList<>(checks.values()), round);
     }
 
     private LiveEvent.AgentText text(LlmRole agent) {
