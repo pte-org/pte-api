@@ -20,6 +20,8 @@ final class LiveItem {
     private final Map<LlmRole, StringBuilder> thoughts = new EnumMap<>(LlmRole.class);
     private final Map<LlmRole, Integer> thoughtChars = new EnumMap<>(LlmRole.class);
     private final Map<LlmRole, String> models = new EnumMap<>(LlmRole.class);
+    /** The round each agent's current call began in. */
+    private final Map<LlmRole, Integer> rounds = new EnumMap<>(LlmRole.class);
     private String stage;
     private LlmRole activeAgent;
     private UUID audioRef;
@@ -39,6 +41,7 @@ final class LiveItem {
     int begin(LlmRole agent, String model) {
         activeAgent = agent;
         models.put(agent, model == null ? "" : model);
+        rounds.put(agent, round);
         texts.put(agent, new StringBuilder());
         thoughts.put(agent, new StringBuilder());
         thoughtChars.put(agent, 0);
@@ -101,6 +104,6 @@ final class LiveItem {
         String tail = thought == null ? "" : thought.substring(
                 Math.max(0, thought.length() - GenerationLiveConstants.THINKING_TAIL_CHARS));
         return new LiveEvent.AgentText(attempts.getOrDefault(agent, 0), text.toString(), tail,
-                thoughtChars.getOrDefault(agent, 0), models.getOrDefault(agent, ""));
+                thoughtChars.getOrDefault(agent, 0), models.getOrDefault(agent, ""), rounds.getOrDefault(agent, 0));
     }
 }

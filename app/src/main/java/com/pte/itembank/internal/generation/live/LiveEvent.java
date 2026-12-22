@@ -13,9 +13,10 @@ public final class LiveEvent {
      * An agent's text of the current call and how many calls it made for the item so far. {@code thinking} is the end
      * of what a reasoning model thought in this call (at most GenerationLiveConstants.THINKING_TAIL_CHARS) and
      * {@code thinkingChars} how much it thought in all; empty and 0 for a model that does not stream its reasoning.
-     * {@code model} is the model that answered this call.
+     * {@code model} is the model that answered this call. {@code round} is the writing round the call began in
+     * (see {@link ItemSnapshot#round()}), so a review written in an earlier round is not taken for the current one.
      */
-    public record AgentText(int attempt, String text, String thinking, int thinkingChars, String model) {
+    public record AgentText(int attempt, String text, String thinking, int thinkingChars, String model, int round) {
     }
 
     /**

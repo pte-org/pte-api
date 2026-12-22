@@ -56,6 +56,21 @@ class LiveItemCheckTest {
     }
 
     @Test
+    void eachAgentsTextNamesTheRoundItWasWrittenIn() {
+        LiveItem item = new LiveItem(0);
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.begin(com.pte.itembank.internal.generation.llm.LlmRole.REVIEWER, "m");
+        item.append(com.pte.itembank.internal.generation.llm.LlmRole.REVIEWER, "{\"verdict\":\"FAIL\"}");
+        // Round 3 is being written while the review of round 2 is the reviewer's latest text.
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.begin(com.pte.itembank.internal.generation.llm.LlmRole.GENERATOR, "m");
+
+        assertThat(item.snapshot().reviewer().round()).isEqualTo(2);
+        assertThat(item.snapshot().generator().round()).isEqualTo(3);
+    }
+
+    @Test
     void aWatcherHearsEveryCheck() {
         LiveJob job = new LiveJob(java.time.Instant.EPOCH);
         LiveJobTest.RecordingEmitter watcher = new LiveJobTest.RecordingEmitter();
