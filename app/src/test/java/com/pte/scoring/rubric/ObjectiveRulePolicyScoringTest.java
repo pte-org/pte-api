@@ -4,6 +4,7 @@ import com.pte.scoring.internal.service.objective.ObjectiveScoringService;
 import com.pte.scoring.rubric.ObjectiveRulePolicy.Credit;
 import com.pte.scoring.rubric.ObjectiveRulePolicy.WordOrder;
 import com.pte.scoring.support.SubmittedAnswerFixtures;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -161,6 +162,38 @@ class ObjectiveRulePolicyScoringTest {
     })
     void partialCreditSharesTheRightPointsOverTheUnits(String rightPoints, int earned, int total, int expected) {
         assertThat(points(rightPoints).partial(earned, total)).isEqualTo(expected);
+    }
+
+    @Test
+    void halfDownRoundsAnExactHalfDownAndLeavesEveryOtherScoreAsHalfUp() {
+        ObjectiveRulePolicy up = points("50");
+        ObjectiveRulePolicy down = rounding(up, ScoreRounding.HALF_DOWN);
+        assertThat(up.partial(1, 4)).isEqualTo(13);   // 12.5
+        assertThat(down.partial(1, 4)).isEqualTo(12);
+        assertThat(down.partial(1, 3)).isEqualTo(17);  // 16.67 is not a half
+        assertThat(down.partial(1, 6)).isEqualTo(8);   // 8.33
+        ObjectiveRulePolicy choices = rounding(credit(Credit.PARTIAL, "25", "0"), ScoreRounding.HALF_DOWN);
+        assertThat(choices.choices(1, 0, 2)).isEqualTo(12); // 12.5
+        assertThat(credit(Credit.PARTIAL, "25", "0").choices(1, 0, 2)).isEqualTo(13);
+        // The same answer under every task type that rounds: 5 paragraphs, 1 pair of 4 right.
+        assertThat(score("RE_ORDER_PARAGRAPHS", "[{\"text\":\"a\",\"correct\":false,\"orderIndex\":0},"
+                + "{\"text\":\"b\",\"correct\":false,\"orderIndex\":1},"
+                + "{\"text\":\"c\",\"correct\":false,\"orderIndex\":2},"
+                + "{\"text\":\"d\",\"correct\":false,\"orderIndex\":3},"
+                + "{\"text\":\"e\",\"correct\":false,\"orderIndex\":4}]", "0,1,3,2,4", null, down)).isEqualTo(12);
+    }
+
+    @Test
+    void allOrNothingNeverRounds() {
+        ObjectiveRulePolicy all = rounding(credit(Credit.ALL_OR_NOTHING, "100", "100"), ScoreRounding.HALF_DOWN);
+        assertThat(all.partial(4, 4)).isEqualTo(100);
+        assertThat(all.choices(2, 0, 2)).isEqualTo(100);
+        assertThat(all.partial(3, 4)).isZero();
+    }
+
+    private static ObjectiveRulePolicy rounding(ObjectiveRulePolicy p, ScoreRounding rounding) {
+        return new ObjectiveRulePolicy(p.credit(), p.rightPoints(), p.wrongPoints(), p.caseSensitive(), p.wordOrder(),
+                p.rightScore(), p.wrongScore(), rounding);
     }
 
     @Test

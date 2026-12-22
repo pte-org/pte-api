@@ -6,6 +6,7 @@ import com.pte.scoring.internal.rubric.dto.ObjectiveRuleResponse;
 import com.pte.scoring.internal.rubric.objective.ObjectiveRuleResponses;
 import com.pte.scoring.rubric.EffectiveRubric;
 import com.pte.scoring.rubric.ObjectiveRulePolicy;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.node.ObjectNode;
@@ -56,7 +57,8 @@ class ObjectiveRuleParametersTest {
         assertThat(rubric.objectivePolicy().wrongPoints()).isZero();
         ObjectiveRuleResponse response = ObjectiveRuleResponses.of(rubric);
         assertThat(response.code()).isEqualTo("CHOICES");
-        assertThat(response.editableFields()).containsExactly("credit", "rightPoints", "wrongPoints");
+        assertThat(response.editableFields()).containsExactly("credit", "rightPoints", "wrongPoints", "rounding");
+        assertThat(response.rounding()).isEqualTo("HALF_UP");
         assertThat(response.rightPoints()).isEqualByComparingTo("80.5");
         assertThat(response.descriptionVi()).contains("không bị trừ");
         assertThat(response.pearsonDefault()).isFalse();
@@ -64,6 +66,28 @@ class ObjectiveRuleParametersTest {
         String written = CODEC.encode(CODEC.decode(json));
         assertThat(JSON.readTree(written).get("taskTypes").get(MCM).get("objectiveRule").toString())
                 .isEqualTo("{\"rightPoints\":80.5,\"wrongPoints\":0}");
+    }
+
+    @Test
+    void halfDownRoundingIsStoredForEveryFamilyThatGivesPartOfAnItem() {
+        for (String type : new String[] {MCM, "MC_LISTENING_MULTIPLE", "HIGHLIGHT_INCORRECT_WORDS", "RE_ORDER_PARAGRAPHS",
+                "FILL_IN_THE_BLANKS_DRAG_AND_DROP", "FILL_IN_THE_BLANKS_DROPDOWN", "FILL_IN_THE_BLANKS_TYPE_IN",
+                "WRITE_FROM_DICTATION"}) {
+            String json = withRule(type, rule -> rule.put("rounding", "HALF_DOWN"));
+            assertThat(effective(json, type).objectivePolicy().rounding()).as(type).isEqualTo(ScoreRounding.HALF_DOWN);
+            assertThat(ObjectiveRuleResponses.of(effective(json, type)).descriptionVi()).as(type)
+                    .endsWith("; làm tròn nửa xuống.");
+            String written = CODEC.encode(CODEC.decode(json));
+            assertThat(JSON.readTree(written).get("taskTypes").get(type).get("objectiveRule").toString()).as(type)
+                    .isEqualTo("{\"rounding\":\"HALF_DOWN\"}");
+        }
+        for (String type : new String[] {"MC_READING_SINGLE", "MC_LISTENING_SINGLE", "HIGHLIGHT_CORRECT_SUMMARY",
+                "SELECT_MISSING_WORD"}) {
+            rejects(withRule(type, rule -> rule.put("rounding", "HALF_DOWN")),
+                    ObjectiveRuleConstants.RUBRIC_OBJECTIVE_RULE_INVALID);
+        }
+        rejects(withRule(MCM, rule -> rule.put("rounding", "HALF_EVEN")), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
+        rejects(withRule(MCM, rule -> rule.put("rounding", 1)), RubricConstants.RUBRIC_PARAMETERS_MALFORMED);
     }
 
     @Test

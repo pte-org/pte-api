@@ -1,9 +1,9 @@
 package com.pte.scoring.rubric;
 
 import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
+import com.pte.shared.formula.ScoreRounding;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
@@ -23,9 +23,12 @@ import java.util.Objects;
  * @param rightScore    SINGLE_CHOICE: the item score (0-100) of the right option
  * @param wrongScore    SINGLE_CHOICE: the item score (0-100) of a wrong option, never above {@code rightScore}; a
  *                      missing answer always scores 0
+ * @param rounding      every family but SINGLE_CHOICE: how a partly right answer's points round to a whole item
+ *                      score (half up, Pearson's, or half down); all or nothing never rounds
  */
 public record ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDecimal wrongPoints,
-                                  boolean caseSensitive, WordOrder wordOrder, int rightScore, int wrongScore) {
+                                  boolean caseSensitive, WordOrder wordOrder, int rightScore, int wrongScore,
+                                  ScoreRounding rounding) {
 
     /** Today's rules, from the Pearson Score Guide: the default of every answer-key task type. */
     public static final ObjectiveRulePolicy DEFAULT = new ObjectiveRulePolicy(Credit.PARTIAL,
@@ -39,15 +42,23 @@ public record ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDeci
     public ObjectiveRulePolicy {
         Objects.requireNonNull(credit, "credit");
         Objects.requireNonNull(wordOrder, "wordOrder");
+        Objects.requireNonNull(rounding, "rounding");
         rightPoints = plain(Objects.requireNonNull(rightPoints, "rightPoints"));
         wrongPoints = plain(Objects.requireNonNull(wrongPoints, "wrongPoints"));
     }
 
-    /** A policy with the default single-choice scores (right 100, wrong 0). */
+    /** A policy with the default single-choice scores (right 100, wrong 0) and rounding (half up). */
     public ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDecimal wrongPoints,
                                boolean caseSensitive, WordOrder wordOrder) {
         this(credit, rightPoints, wrongPoints, caseSensitive, wordOrder,
                 ObjectiveRuleConstants.FULL_SCORE, 0);
+    }
+
+    /** A policy with the default rounding (half up). */
+    public ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDecimal wrongPoints,
+                               boolean caseSensitive, WordOrder wordOrder, int rightScore, int wrongScore) {
+        this(credit, rightPoints, wrongPoints, caseSensitive, wordOrder, rightScore, wrongScore,
+                ScoreRounding.HALF_UP);
     }
 
     /**
@@ -61,7 +72,8 @@ public record ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDeci
 
     /**
      * Right units without a penalty (gaps, adjacent paragraph pairs, dictated words): all or nothing needs every
-     * unit; otherwise {@code rightPoints × earned ÷ total}, rounded half up. The default (100) is Pearson's share.
+     * unit; otherwise {@code rightPoints × earned ÷ total}, rounded by the policy. The default (100, half up) is
+     * Pearson's share.
      */
     public int partial(int earned, int total) {
         if (total <= 0) {
@@ -74,12 +86,12 @@ public record ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDeci
             return 0;
         }
         return rightPoints.multiply(BigDecimal.valueOf(earned))
-                .divide(BigDecimal.valueOf(total), 0, RoundingMode.HALF_UP).intValueExact();
+                .divide(BigDecimal.valueOf(total), 0, rounding.mode()).intValueExact();
     }
 
     /**
      * Selections against a key (multiple choice, highlighted words): all or nothing needs every right unit and no
-     * wrong one; otherwise {@code max(rightPoints × right − wrongPoints × wrong, 0) ÷ total}, rounded half up.
+     * wrong one; otherwise {@code max(rightPoints × right − wrongPoints × wrong, 0) ÷ total}, rounded by the policy.
      */
     public int choices(int right, int wrong, int total) {
         if (total <= 0) {
@@ -93,6 +105,6 @@ public record ObjectiveRulePolicy(Credit credit, BigDecimal rightPoints, BigDeci
         if (earned.signum() <= 0) {
             return 0;
         }
-        return earned.divide(BigDecimal.valueOf(total), 0, RoundingMode.HALF_UP).intValueExact();
+        return earned.divide(BigDecimal.valueOf(total), 0, rounding.mode()).intValueExact();
     }
 }

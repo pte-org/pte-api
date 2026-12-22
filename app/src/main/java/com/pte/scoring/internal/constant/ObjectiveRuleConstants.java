@@ -82,6 +82,12 @@ public final class ObjectiveRuleConstants {
     public static final String DICTATION_MATCH_CASE_VI = "; phân biệt chữ hoa, chữ thường và bỏ qua dấu câu";
     public static final String DICTATION_MATCH_CASE_EN = "; capitals count, punctuation is ignored";
 
+    /** How a partly right answer rounds, added to the rule of every family that can give part of an item. */
+    public static final String ROUNDING_HALF_UP_VI = "; làm tròn nửa lên";
+    public static final String ROUNDING_HALF_UP_EN = "; rounded half up";
+    public static final String ROUNDING_HALF_DOWN_VI = "; làm tròn nửa xuống";
+    public static final String ROUNDING_HALF_DOWN_EN = "; rounded half down";
+
     public static final String SENTENCE_END = ".";
 
     private ObjectiveRuleConstants() {

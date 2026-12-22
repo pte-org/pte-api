@@ -13,22 +13,23 @@ public enum ObjectiveRuleFamily {
     /** One right option: the answer is right or wrong; a version sets what each scores. */
     SINGLE_CHOICE(List.of(Field.RIGHT_SCORE, Field.WRONG_SCORE)),
     /** Several right options to choose (multiple choice). */
-    CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS)),
+    CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS, Field.ROUNDING)),
     /** Wrong words to pick out of a transcript; scored like {@link #CHOICES}, described in words. */
-    WORD_CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS)),
+    WORD_CHOICES(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.WRONG_POINTS, Field.ROUNDING)),
     /** Paragraphs put in order, scored by adjacent pairs. */
-    ORDER(List.of(Field.RIGHT_POINTS)),
+    ORDER(List.of(Field.RIGHT_POINTS, Field.ROUNDING)),
     /** Gaps filled from given options. */
-    GAPS(List.of(Field.CREDIT, Field.RIGHT_POINTS)),
+    GAPS(List.of(Field.CREDIT, Field.RIGHT_POINTS, Field.ROUNDING)),
     /** Gaps filled by typing. */
-    TYPED_GAPS(List.of(Field.CREDIT, Field.CASE_SENSITIVE, Field.RIGHT_POINTS)),
+    TYPED_GAPS(List.of(Field.CREDIT, Field.CASE_SENSITIVE, Field.RIGHT_POINTS, Field.ROUNDING)),
     /** A dictated sentence typed back. */
-    DICTATION(List.of(Field.WORD_ORDER, Field.CASE_SENSITIVE, Field.RIGHT_POINTS));
+    DICTATION(List.of(Field.WORD_ORDER, Field.CASE_SENSITIVE, Field.RIGHT_POINTS, Field.ROUNDING));
 
     /** A policy field a family may set; {@code key} is its name in the stored parameters and the API. */
     public enum Field {
         CREDIT("credit"), RIGHT_POINTS("rightPoints"), WRONG_POINTS("wrongPoints"),
-        CASE_SENSITIVE("caseSensitive"), WORD_ORDER("wordOrder"), RIGHT_SCORE("rightScore"), WRONG_SCORE("wrongScore");
+        CASE_SENSITIVE("caseSensitive"), WORD_ORDER("wordOrder"), RIGHT_SCORE("rightScore"), WRONG_SCORE("wrongScore"),
+        ROUNDING("rounding");
 
         private final String key;
 
@@ -69,7 +70,8 @@ public enum ObjectiveRuleFamily {
                 && (fields.contains(Field.CASE_SENSITIVE) || policy.caseSensitive() == fallback.caseSensitive())
                 && (fields.contains(Field.WORD_ORDER) || policy.wordOrder() == fallback.wordOrder())
                 && (fields.contains(Field.RIGHT_SCORE) || policy.rightScore() == fallback.rightScore())
-                && (fields.contains(Field.WRONG_SCORE) || policy.wrongScore() == fallback.wrongScore());
+                && (fields.contains(Field.WRONG_SCORE) || policy.wrongScore() == fallback.wrongScore())
+                && (fields.contains(Field.ROUNDING) || policy.rounding() == fallback.rounding());
     }
 
     private static boolean pointsAllowed(BigDecimal points) {

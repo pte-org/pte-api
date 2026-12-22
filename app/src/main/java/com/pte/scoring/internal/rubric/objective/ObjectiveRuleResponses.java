@@ -25,6 +25,7 @@ public final class ObjectiveRuleResponses {
                 rule.family().fields().stream().map(ObjectiveRuleFamily.Field::key).toList(),
                 policy.credit().name(), policy.rightPoints(), policy.wrongPoints(),
                 policy.caseSensitive(), policy.wordOrder().name(),
-                policy.rightScore(), policy.wrongScore(), policy.equals(ObjectiveRulePolicy.DEFAULT));
+                policy.rightScore(), policy.wrongScore(), policy.rounding().name(),
+                policy.equals(ObjectiveRulePolicy.DEFAULT));
     }
 }

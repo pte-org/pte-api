@@ -2,6 +2,7 @@ package com.pte.scoring.rubric;
 
 import com.pte.scoring.rubric.ObjectiveRulePolicy.Credit;
 import com.pte.scoring.rubric.ObjectiveRulePolicy.WordOrder;
+import com.pte.shared.formula.ScoreRounding;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -30,16 +31,16 @@ class ObjectiveRuleDescriberTest {
     @Test
     void theDefaultsReadAsTheFormulasTheScorersApply() {
         assertThat(vi(ObjectiveRuleFamily.CHOICES, D)).isEqualTo(
-                "Điểm câu = (100 × số lựa chọn đúng − 100 × số lựa chọn sai) ÷ số đáp án đúng, không thấp hơn 0.");
+                "Điểm câu = (100 × số lựa chọn đúng − 100 × số lựa chọn sai) ÷ số đáp án đúng, không thấp hơn 0; làm tròn nửa lên.");
         assertThat(ObjectiveRuleDescriber.describe(ObjectiveRuleFamily.WORD_CHOICES, D).en()).isEqualTo(
-                "Item score = (100 × right words − 100 × wrong picks) ÷ words to find, never below 0.");
+                "Item score = (100 × right words − 100 × wrong picks) ÷ words to find, never below 0; rounded half up.");
         assertThat(vi(ObjectiveRuleFamily.TYPED_GAPS, D)).isEqualTo("Điểm câu = 100 × số ô điền đúng ÷ tổng số ô;"
-                + " không phân biệt chữ hoa, chữ thường và khoảng trắng thừa.");
-        assertThat(vi(ObjectiveRuleFamily.GAPS, D)).isEqualTo("Điểm câu = 100 × số ô điền đúng ÷ tổng số ô.");
+                + " không phân biệt chữ hoa, chữ thường và khoảng trắng thừa; làm tròn nửa lên.");
+        assertThat(vi(ObjectiveRuleFamily.GAPS, D)).isEqualTo("Điểm câu = 100 × số ô điền đúng ÷ tổng số ô; làm tròn nửa lên.");
         assertThat(vi(ObjectiveRuleFamily.ORDER, D))
-                .isEqualTo("Điểm câu = 100 × số cặp đoạn liền kề đúng thứ tự ÷ (số đoạn − 1).");
+                .isEqualTo("Điểm câu = 100 × số cặp đoạn liền kề đúng thứ tự ÷ (số đoạn − 1); làm tròn nửa lên.");
         assertThat(vi(ObjectiveRuleFamily.DICTATION, D)).isEqualTo("Điểm câu = 100 × số từ của câu gốc được viết đúng"
-                + " và đúng thứ tự ÷ số từ của câu gốc; không phân biệt chữ hoa, chữ thường và bỏ qua dấu câu.");
+                + " và đúng thứ tự ÷ số từ của câu gốc; không phân biệt chữ hoa, chữ thường và bỏ qua dấu câu; làm tròn nửa lên.");
     }
 
     @Test
@@ -47,15 +48,15 @@ class ObjectiveRuleDescriberTest {
         ObjectiveRuleDescriber.Text text = ObjectiveRuleDescriber.describe(ObjectiveRuleFamily.CHOICES,
                 choices(Credit.PARTIAL, "80", "12.50"));
         assertThat(text.vi()).isEqualTo(
-                "Điểm câu = (80 × số lựa chọn đúng − 12,5 × số lựa chọn sai) ÷ số đáp án đúng, không thấp hơn 0.");
+                "Điểm câu = (80 × số lựa chọn đúng − 12,5 × số lựa chọn sai) ÷ số đáp án đúng, không thấp hơn 0; làm tròn nửa lên.");
         assertThat(text.en()).isEqualTo(
-                "Item score = (80 × right choices − 12.5 × wrong choices) ÷ right answers, never below 0.");
+                "Item score = (80 × right choices − 12.5 × wrong choices) ÷ right answers, never below 0; rounded half up.");
     }
 
     @Test
     void eachChoiceChangesTheWords() {
         assertThat(vi(ObjectiveRuleFamily.WORD_CHOICES, choices(Credit.PARTIAL, "100", "0")))
-                .isEqualTo("Điểm câu = 100 × số từ chọn đúng ÷ số từ sai cần tìm; chọn nhầm không bị trừ.");
+                .isEqualTo("Điểm câu = 100 × số từ chọn đúng ÷ số từ sai cần tìm; chọn nhầm không bị trừ; làm tròn nửa lên.");
         assertThat(vi(ObjectiveRuleFamily.CHOICES, choices(Credit.ALL_OR_NOTHING, "100", "100")))
                 .contains("còn lại được 0 điểm");
         assertThat(vi(ObjectiveRuleFamily.DICTATION, new ObjectiveRulePolicy(D.credit(), D.rightPoints(),
@@ -67,15 +68,30 @@ class ObjectiveRuleDescriberTest {
     void thePointsOfARightUnitAreWrittenIntoOrderGapsAndDictation() {
         ObjectiveRulePolicy points = choices(Credit.PARTIAL, "80.5", "100");
         assertThat(vi(ObjectiveRuleFamily.ORDER, points))
-                .isEqualTo("Điểm câu = 80,5 × số cặp đoạn liền kề đúng thứ tự ÷ (số đoạn − 1).");
+                .isEqualTo("Điểm câu = 80,5 × số cặp đoạn liền kề đúng thứ tự ÷ (số đoạn − 1); làm tròn nửa lên.");
         assertThat(ObjectiveRuleDescriber.describe(ObjectiveRuleFamily.ORDER, points).en())
-                .isEqualTo("Item score = 80.5 × adjacent pairs in the right order ÷ (paragraphs − 1).");
-        assertThat(vi(ObjectiveRuleFamily.GAPS, points)).isEqualTo("Điểm câu = 80,5 × số ô điền đúng ÷ tổng số ô.");
+                .isEqualTo("Item score = 80.5 × adjacent pairs in the right order ÷ (paragraphs − 1); rounded half up.");
+        assertThat(vi(ObjectiveRuleFamily.GAPS, points)).isEqualTo("Điểm câu = 80,5 × số ô điền đúng ÷ tổng số ô; làm tròn nửa lên.");
         assertThat(vi(ObjectiveRuleFamily.TYPED_GAPS, points)).startsWith("Điểm câu = 80,5 × số ô điền đúng");
         assertThat(vi(ObjectiveRuleFamily.DICTATION, points)).startsWith(
                 "Điểm câu = 80,5 × số từ của câu gốc được viết đúng và đúng thứ tự ÷ số từ của câu gốc");
         assertThat(vi(ObjectiveRuleFamily.GAPS, choices(Credit.ALL_OR_NOTHING, "80", "100")))
                 .contains("100 điểm").doesNotContain("80");
+    }
+
+    @Test
+    void theRoundingIsWrittenOnlyWhereAPartlyRightAnswerRounds() {
+        ObjectiveRulePolicy down = new ObjectiveRulePolicy(D.credit(), D.rightPoints(), D.wrongPoints(), false,
+                D.wordOrder(), D.rightScore(), D.wrongScore(), ScoreRounding.HALF_DOWN);
+        assertThat(vi(ObjectiveRuleFamily.GAPS, down)).isEqualTo("Điểm câu = 100 × số ô điền đúng ÷ tổng số ô;"
+                + " làm tròn nửa xuống.");
+        assertThat(ObjectiveRuleDescriber.describe(ObjectiveRuleFamily.ORDER, down).en())
+                .isEqualTo("Item score = 100 × adjacent pairs in the right order ÷ (paragraphs − 1); rounded half down.");
+        assertThat(vi(ObjectiveRuleFamily.CHOICES, choices(Credit.ALL_OR_NOTHING, "100", "100")))
+                .doesNotContain("làm tròn");
+        assertThat(vi(ObjectiveRuleFamily.SINGLE_CHOICE, D)).doesNotContain("làm tròn");
+        assertThat(ObjectiveRuleFamily.SINGLE_CHOICE.allows(down)).isFalse();
+        assertThat(ObjectiveRuleFamily.DICTATION.allows(down)).isTrue();
     }
 
     @Test

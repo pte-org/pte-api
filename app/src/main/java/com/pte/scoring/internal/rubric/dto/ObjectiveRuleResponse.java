@@ -11,5 +11,5 @@ import java.util.List;
 public record ObjectiveRuleResponse(String code, String descriptionVi, String descriptionEn,
                                     List<String> editableFields, String credit, BigDecimal rightPoints,
                                     BigDecimal wrongPoints, boolean caseSensitive, String wordOrder,
-                                    int rightScore, int wrongScore, boolean pearsonDefault) {
+                                    int rightScore, int wrongScore, String rounding, boolean pearsonDefault) {
 }

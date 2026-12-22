@@ -5,6 +5,7 @@ import com.pte.scoring.internal.constant.RubricConstants;
 import com.pte.scoring.internal.exception.RubricVersionException;
 import com.pte.scoring.rubric.ObjectiveRuleFamily.Field;
 import com.pte.scoring.rubric.ObjectiveRulePolicy;
+import com.pte.shared.formula.ScoreRounding;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -49,7 +50,8 @@ public final class ObjectiveRuleJson {
                 bool(node.get(Field.CASE_SENSITIVE.key()), fallback.caseSensitive()),
                 enumOf(node.get(Field.WORD_ORDER.key()), ObjectiveRulePolicy.WordOrder.class, fallback.wordOrder()),
                 integer(node.get(Field.RIGHT_SCORE.key()), fallback.rightScore()),
-                integer(node.get(Field.WRONG_SCORE.key()), fallback.wrongScore()));
+                integer(node.get(Field.WRONG_SCORE.key()), fallback.wrongScore()),
+                enumOf(node.get(Field.ROUNDING.key()), ScoreRounding.class, fallback.rounding()));
     }
 
     /** Writes only what differs from the default, so a version's diff names exactly the choices it changed. */
@@ -75,6 +77,9 @@ public final class ObjectiveRuleJson {
         }
         if (policy.wrongScore() != fallback.wrongScore()) {
             node.put(Field.WRONG_SCORE.key(), policy.wrongScore());
+        }
+        if (policy.rounding() != fallback.rounding()) {
+            node.put(Field.ROUNDING.key(), policy.rounding().name());
         }
     }
 

@@ -1,6 +1,7 @@
 package com.pte.scoring.rubric;
 
 import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
+import com.pte.shared.formula.ScoreRounding;
 
 /**
  * The words for an answer-key rule under a policy, in Vietnamese and English. Built from the policy that scores, so
@@ -16,6 +17,12 @@ public final class ObjectiveRuleDescriber {
     }
 
     public static Text describe(ObjectiveRuleFamily family, ObjectiveRulePolicy policy) {
+        Text rule = rule(family, policy);
+        return family.fields().contains(ObjectiveRuleFamily.Field.ROUNDING)
+                && policy.credit() == ObjectiveRulePolicy.Credit.PARTIAL ? rounded(rule, policy) : rule;
+    }
+
+    private static Text rule(ObjectiveRuleFamily family, ObjectiveRulePolicy policy) {
         return switch (family) {
             case SINGLE_CHOICE -> singleChoice(policy);
             case CHOICES -> choices(policy, false);
@@ -88,6 +95,19 @@ public final class ObjectiveRuleDescriber {
         return policy.credit() == ObjectiveRulePolicy.Credit.ALL_OR_NOTHING
                 ? new Text(ObjectiveRuleConstants.GAPS_ALL_VI, ObjectiveRuleConstants.GAPS_ALL_EN)
                 : points(new Text(ObjectiveRuleConstants.GAPS_PARTIAL_VI, ObjectiveRuleConstants.GAPS_PARTIAL_EN), policy);
+    }
+
+    /** Adds how a partly right answer rounds, before the rule's closing full stop. */
+    private static Text rounded(Text rule, ObjectiveRulePolicy policy) {
+        Text phrase = policy.rounding() == ScoreRounding.HALF_DOWN
+                ? new Text(ObjectiveRuleConstants.ROUNDING_HALF_DOWN_VI, ObjectiveRuleConstants.ROUNDING_HALF_DOWN_EN)
+                : new Text(ObjectiveRuleConstants.ROUNDING_HALF_UP_VI, ObjectiveRuleConstants.ROUNDING_HALF_UP_EN);
+        return sentence(new Text(withoutEnd(rule.vi()), withoutEnd(rule.en())), phrase);
+    }
+
+    private static String withoutEnd(String text) {
+        return text.endsWith(ObjectiveRuleConstants.SENTENCE_END)
+                ? text.substring(0, text.length() - ObjectiveRuleConstants.SENTENCE_END.length()) : text;
     }
 
     private static Text sentence(Text head, Text tail) {
