@@ -179,6 +179,12 @@ public class GenerationPipeline {
                             feedback = ReviewFeedback.of(verdict); // every failed check, not only the fix
                             continue;
                         }
+                        // A question for the bank that no round got through the review is not saved: its media
+                        // would be made for nothing, and the person is told why it failed instead.
+                        if (claim.saveQuestions()) {
+                            return fail(claim, index, QuestionGenerationConstants.GENERATION_REVIEW_REFUSED,
+                                    verdict.fixSuggestion(), ItemOutcome.FAILED);
+                        }
                         LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
                                 claim.jobPublicId(), index);
                     }

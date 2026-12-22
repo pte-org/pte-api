@@ -47,6 +47,11 @@ public final class QuestionGenerationConstants {
     /** Item failure codes. */
     public static final String GENERATION_ITEMBANK_REJECTED = "GENERATION_ITEMBANK_REJECTED";
     public static final String GENERATION_DUPLICATE_CONTENT = "GENERATION_DUPLICATE_CONTENT";
+    /**
+     * Every round was refused by the review, so the question is not saved: rules that cannot all be met (for example
+     * two notes of the reviewer prompt that contradict each other) are the usual cause. The note is the last fix.
+     */
+    public static final String GENERATION_REVIEW_REFUSED = "GENERATION_REVIEW_REFUSED";
     public static final String GENERATION_CALL_BUDGET_EXCEEDED = "GENERATION_CALL_BUDGET_EXCEEDED";
     public static final String GENERATION_SCHEMA_INVALID = "GENERATION_SCHEMA_INVALID";
     // Why a model draft broke its schema; the job stores it as the item failure note.

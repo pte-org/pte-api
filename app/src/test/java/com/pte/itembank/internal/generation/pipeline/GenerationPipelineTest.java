@@ -66,7 +66,7 @@ class GenerationPipelineTest {
     private void ready() {
         when(itemState.advance(claim, 0, ItemStage.GENERATING)).thenReturn(true);
         when(generator.supports("MC_READING_SINGLE")).thenReturn(true);
-        when(avoidTopicsProvider.getAvoidTopicsForTaskType("MC_READING_SINGLE")).thenReturn("No prior topics.");
+        when(avoidTopicsProvider.getAvoidTopicsForTaskType("MC_READING_SINGLE", "Climate")).thenReturn("No prior topics.");
     }
 
     @Test
@@ -125,6 +125,30 @@ class GenerationPipelineTest {
     }
 
     @Test
+    void aBankQuestionEveryRoundOfWhichTheReviewRefusesFailsWithTheReviewersLastFixAndGetsNoMedia() {
+        ready();
+        properties.getLimits().setMaxCallsPerItem(10);
+        properties.getLimits().setMaxCallsPerRound(5);
+        var chart = new com.pte.itembank.internal.generation.draft.ItemDraft.ChartDraft("Energy", "bar", "Use",
+                "Year", "TWh", "TWh", List.of("2020", "2021", "2022"), List.of(), List.of());
+        when(generator.generate(any(), any())).thenReturn(new GeneratedItem(mock(CreateQuestionRequest.class),
+                "stimulus", "topic", "llm", chart));
+        when(itemReviewer.review(any(GeneratedItem.class), any(), any(), any(), any())).thenReturn(
+                new com.pte.itembank.internal.generation.review.ReviewVerdict("FAIL", java.util.Map.of(
+                        "note-1", new com.pte.itembank.internal.generation.review.ReviewVerdict.CheckResult(false,
+                                "Not about birds.")), "Resolve the conflicting topic notes."));
+
+        // 10 calls at 5 a round give 2 rounds, both refused.
+        assertThat(pipeline.runItem(claim, admin, 0, NO_RENEWAL)).isEqualTo(ItemOutcome.FAILED);
+
+        verify(generator, org.mockito.Mockito.times(2)).generate(any(), any());
+        verify(itemState).fail(claim, 0, QuestionGenerationConstants.GENERATION_REVIEW_REFUSED,
+                "Resolve the conflicting topic notes.");
+        verify(mediaRenderer, never()).render(any(), any(), any(Integer.class), any(Long.class), any(), any(), any());
+        verify(writer, never()).save(any(), any(), any(Integer.class), any(), any());
+    }
+
+    @Test
     void theBatchPositionOfTheClaimReachesTheMediaRenderer() {
         ready();
         var chart = new com.pte.itembank.internal.generation.draft.ItemDraft.ChartDraft("Energy", "bar", "Use",
@@ -171,7 +195,7 @@ class GenerationPipelineTest {
                 claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(), claim.workerId(), false);
         when(itemState.advance(formClaim, 0, ItemStage.GENERATING)).thenReturn(true);
         when(generator.supports("MC_READING_SINGLE")).thenReturn(true);
-        when(avoidTopicsProvider.getAvoidTopicsForTaskType("MC_READING_SINGLE")).thenReturn("No prior topics.");
+        when(avoidTopicsProvider.getAvoidTopicsForTaskType("MC_READING_SINGLE", "Climate")).thenReturn("No prior topics.");
         when(generator.generate(any(), any())).thenReturn(item);
 
         assertThat(pipeline.runItem(formClaim, admin, 0, NO_RENEWAL)).isEqualTo(ItemOutcome.SAVED);
