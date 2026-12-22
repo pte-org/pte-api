@@ -1,6 +1,5 @@
 package com.pte.tenancy.internal.repository;
 
-import com.pte.tenancy.TenantSeatLimit;
 import com.pte.tenancy.domain.Organization;
 import com.pte.tenancy.domain.enums.OrganizationStatus;
 import jakarta.persistence.LockModeType;
@@ -102,12 +101,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             + "com.pte.tenancy.domain.enums.OrganizationStatus.SUSPENDED)")
     List<Organization> findRecent(Pageable pageable);
 
-    /** Overview: seat limit of every non-deleted approved organization in one projection query. */
-    @Query("select new com.pte.tenancy.TenantSeatLimit(o.publicId, o.code, o.name, o.studentLimit) "
-            + "from Organization o where o.deleted = false and o.status in "
-            + "(com.pte.tenancy.domain.enums.OrganizationStatus.ACTIVE, "
-            + "com.pte.tenancy.domain.enums.OrganizationStatus.SUSPENDED)")
-    List<TenantSeatLimit> findAllSeatLimits();
 
     // ---- onboarding applications (organizations that were submitted through the public form) ----
 

@@ -14,7 +14,6 @@ import java.util.function.Predicate;
  */
 public enum AdminSection {
     TENANTS(OverviewConstants.SECTION_TENANTS, requires(PlatformOperation.TENANT_READ)),
-    LEARNERS(OverviewConstants.SECTION_LEARNERS, requires(PlatformOperation.TENANT_READ)),
     RECENT_TENANTS(OverviewConstants.SECTION_RECENT_TENANTS, requires(PlatformOperation.TENANT_READ)),
     APPLICATIONS(OverviewConstants.SECTION_APPLICATIONS, requires(PlatformOperation.APPLICATION_READ)),
     LICENSES(OverviewConstants.SECTION_LICENSES, requires(PlatformOperation.LICENSE_MASKED_READ)),

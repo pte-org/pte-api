@@ -52,7 +52,7 @@ public class AdminCommercialSections {
                 .toList();
         return new Applications(billing.pendingApplicationCount(),
                 TrendCalculator.of(billing.countApplicationsReceivedBetween(w.start(), w.end()),
-                        billing.countApplicationsReceivedBetween(w.previousStart(), w.start())),
+                        billing.countApplicationsReceivedBetween(w.previousStart(), w.previousEnd())),
                 oldest);
     }
 
@@ -61,13 +61,13 @@ public class AdminCommercialSections {
         return new Licenses(counts.issuedValid(), counts.redeemed(), counts.revoked(), counts.expired(),
                 counts.expiringSoon(), BillingOverviewService.LICENSE_EXPIRING_SOON_DAYS,
                 TrendCalculator.of(billing.countLicensesRedeemedBetween(w.start(), w.end()),
-                        billing.countLicensesRedeemedBetween(w.previousStart(), w.start())));
+                        billing.countLicensesRedeemedBetween(w.previousStart(), w.previousEnd())));
     }
 
     public Subscriptions subscriptions(DashboardWindow w) {
         SubscriptionCounts counts = billing.subscriptionCounts(w.end());
         Map<String, Long> current = billing.subscriptionsActivatedBySource(w.start(), w.end());
-        Map<String, Long> previous = billing.subscriptionsActivatedBySource(w.previousStart(), w.start());
+        Map<String, Long> previous = billing.subscriptionsActivatedBySource(w.previousStart(), w.previousEnd());
         return new Subscriptions(counts.active(), counts.expiringSoon(), BillingOverviewService.EXPIRING_SOON_DAYS,
                 TrendCalculator.of(sum(current), sum(previous)), current);
     }
@@ -84,7 +84,7 @@ public class AdminCommercialSections {
                 oldest.stream().map(OpenTicketBrief::tenantId).distinct().toList());
         return new Support(counts.open(), counts.inProgress(),
                 TrendCalculator.of(support.countOpenedBetween(w.start(), w.end()),
-                        support.countOpenedBetween(w.previousStart(), w.start())),
+                        support.countOpenedBetween(w.previousStart(), w.previousEnd())),
                 oldest.stream().map(t -> new OldestTicket(t.publicId(), t.tenantId(),
                         tenants.containsKey(t.tenantId()) ? tenants.get(t.tenantId()).name() : null, t.category(),
                         t.openedAt())).toList());

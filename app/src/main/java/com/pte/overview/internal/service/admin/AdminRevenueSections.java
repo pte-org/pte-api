@@ -36,12 +36,12 @@ public class AdminRevenueSections {
     }
 
     public Revenue revenue(DashboardWindow w) {
-        List<Instant> boundaries = MonthBuckets.boundaries(w.end(), OverviewConstants.BUCKET_ZONE_ID,
+        List<Instant> boundaries = MonthBuckets.boundaries(w, OverviewConstants.BUCKET_ZONE_ID,
                 OverviewConstants.SERIES_MONTHS);
         Map<String, List<BigDecimal>> series = billing.paidAmountsPerRange(boundaries);
         Map<String, CurrencyPaidTotal> current = byCurrency(billing.paidRevenueBetween(w.start(), w.end()));
         Map<String, CurrencyPaidTotal> previous = byCurrency(
-                billing.paidRevenueBetween(w.previousStart(), w.start()));
+                billing.paidRevenueBetween(w.previousStart(), w.previousEnd()));
 
         Set<String> currencies = new TreeSet<>(series.keySet());
         currencies.addAll(current.keySet());
@@ -55,7 +55,7 @@ public class AdminRevenueSections {
             return new CurrencyRevenue(currency, currentAmount, previousAmount,
                     TrendCalculator.percentChange(currentAmount, previousAmount),
                     TrendCalculator.of(ordersOf(now), ordersOf(before)),
-                    MonthBuckets.toAmountPoints(w.end(), OverviewConstants.BUCKET_ZONE_ID,
+                    MonthBuckets.toAmountPoints(w.seriesAnchor(), OverviewConstants.BUCKET_ZONE_ID,
                             series.getOrDefault(currency, emptySeries)));
         }).toList();
 

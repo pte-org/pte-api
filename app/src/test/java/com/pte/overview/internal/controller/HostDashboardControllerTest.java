@@ -249,10 +249,10 @@ class HostDashboardControllerTest {
 
     @Test
     void controllerAcceptsNoTenantParameter() throws Exception {
-        Method handler = HostDashboardController.class.getMethod("host", String.class);
+        Method handler = HostDashboardController.class.getMethod("host", String.class, String.class, String.class, String.class);
 
-        assertThat(handler.getParameterCount()).isEqualTo(1);
-        assertThat(handler.getParameters()[0].getAnnotation(RequestParam.class).name()).isEqualTo("windowDays");
+        assertThat(handler.getParameters()).extracting(p -> p.getAnnotation(RequestParam.class).name())
+                .containsExactly("windowDays", "from", "to", "compare");
         assertThat(HostDashboardController.class.getAnnotation(PreAuthorize.class).value())
                 .isEqualTo("hasRole('HOST_ADMIN')");
         assertThat(HostDashboardController.class.getAnnotation(RequestMapping.class).value())
@@ -272,6 +272,59 @@ class HostDashboardControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_DASHBOARD_WINDOW"));
 
         assertNoFacadeWasTouched();
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"2026-09-30, 2026-09-01", "2026-09-01, 2099-01-01",
+            "2026/09/01, 2026-09-30", "2024-01-01, 2026-09-30"})
+    void invalidCustomRangeIs400WithTheSameErrorCodeAndNoDataFetched(String from, String to) throws Exception {
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH).param("from", from).param("to", to))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DASHBOARD_WINDOW"));
+
+        assertNoFacadeWasTouched();
+    }
+
+    @Test
+    void customRangeTogetherWithAPresetIs400() throws Exception {
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH).param("windowDays", "30").param("from", "2026-09-01").param("to", "2026-09-30"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DASHBOARD_WINDOW"));
+    }
+
+    @Test
+    void sameDaysLastYearIsEchoedWithItsComparisonRange() throws Exception {
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH).param("from", "2026-09-01").param("to", "2026-09-30").param("compare", "year"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.meta.compare").value("SAME_PERIOD_LAST_YEAR"))
+                .andExpect(jsonPath("$.data.meta.previousStart").value("2025-08-31T17:00:00Z"))
+                .andExpect(jsonPath("$.data.meta.previousEnd").value("2025-09-30T17:00:00Z"));
+    }
+
+    @Test
+    void anUnknownComparisonIs400() throws Exception {
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH).param("compare", "month"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DASHBOARD_WINDOW"));
+    }
+
+    @Test
+    void aValidCustomRangeIsEchoedInTheMeta() throws Exception {
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH).param("from", "2026-09-01").param("to", "2026-09-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.meta.customRange").value(true))
+                .andExpect(jsonPath("$.data.meta.windowDays").value(30))
+                .andExpect(jsonPath("$.data.meta.windowStart").value("2026-08-31T17:00:00Z"));
     }
 
     // ---- 403 ----

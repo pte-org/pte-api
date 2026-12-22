@@ -83,10 +83,4 @@ public class TenancyOverviewService {
                         tenant.getCreatedAt()))
                 .toList();
     }
-
-    /** Every non-deleted tenant's seat limit in one query (joined with student counts by the caller). */
-    @Transactional(readOnly = true)
-    public List<TenantSeatLimit> seatLimits() {
-        return organizationRepository.findAllSeatLimits();
-    }
 }

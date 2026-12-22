@@ -111,7 +111,7 @@ class AdminQuestionBankSectionsTest {
         verify(fx.itembank).countCreatedBetween(WINDOW_START, NOW);
         verify(fx.itembank).countCreatedBetween(PREVIOUS_START, WINDOW_START);
         verifyNoMoreInteractions(fx.itembank);
-        verifyNoInteractions(fx.revenueFacade, fx.billing, fx.tenancy, fx.tenancyOverview, fx.identity, fx.attempts,
+        verifyNoInteractions(fx.revenueFacade, fx.billing, fx.tenancy, fx.tenancyOverview,
                 fx.support);
     }
 

@@ -3,7 +3,6 @@ package com.pte.tenancy.internal.repository;
 import com.pte.tenancy.PlatformTenantCounts;
 import com.pte.tenancy.RecentTenantView;
 import com.pte.tenancy.TenancyOverviewService;
-import com.pte.tenancy.TenantSeatLimit;
 import com.pte.tenancy.domain.Organization;
 import com.pte.tenancy.domain.enums.OrganizationStatus;
 import jakarta.persistence.EntityManager;
@@ -266,39 +265,4 @@ class TenancyPlatformOverviewQueriesTest {
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
-    // ---- seatLimits ----
-
-    @Test
-    void seatLimitsListEveryLiveTenantOnceWithItsConfiguredLimit() {
-        Organization a = tenant("a", "SCHOOL", OrganizationStatus.ACTIVE, false, 100, null);
-        Organization b = tenant("b", "CENTER", OrganizationStatus.SUSPENDED, false, 0, null);
-        tenant("gone", "SCHOOL", OrganizationStatus.ACTIVE, true, 900, null);
-
-        List<TenantSeatLimit> limits = service.seatLimits();
-
-        assertThat(limits).hasSize(2);
-        assertThat(limits).extracting(TenantSeatLimit::publicId).containsExactlyInAnyOrder(a.getPublicId(), b.getPublicId());
-        assertThat(limits).filteredOn(l -> l.publicId().equals(a.getPublicId())).singleElement().satisfies(l -> {
-            assertThat(l.code()).isEqualTo(a.getCode());
-            assertThat(l.name()).isEqualTo(a.getName());
-            assertThat(l.studentLimit()).isEqualTo(100);
-        });
-        assertThat(limits).filteredOn(l -> l.publicId().equals(b.getPublicId())).singleElement()
-                .extracting(TenantSeatLimit::studentLimit).isEqualTo(0);
-    }
-
-    @Test
-    void seatLimitsAreOneProjectionStatementWithoutLoadingEntities() {
-        for (int i = 0; i < 10; i++) {
-            active("SCHOOL", null);
-        }
-        Statistics statistics = emf.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-
-        List<TenantSeatLimit> limits = service.seatLimits();
-
-        assertThat(limits).hasSize(10);
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-        assertThat(statistics.getEntityLoadCount()).isZero();
-    }
 }

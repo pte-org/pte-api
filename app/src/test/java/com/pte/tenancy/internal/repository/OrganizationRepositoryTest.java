@@ -49,19 +49,6 @@ class OrganizationRepositoryTest {
                 .extracting(Organization::getPublicId).containsExactly(active.getPublicId());
     }
 
-    @Test
-    void platformSeatLimitsListOnlyLiveOrganizations() {
-        Organization live = save("liv", "Live", "T-L", OrganizationStatus.ACTIVE);
-        live.setStudentLimit(250);
-        Organization gone = save("gon", "Gone", "T-G", OrganizationStatus.ACTIVE);
-        gone.setDeleted(true);
-        repository.flush();
-
-        List<?> limits = repository.findAllSeatLimits();
-
-        assertThat(limits).hasSize(1);
-    }
-
     private Organization save(String code, String name, String taxCode, OrganizationStatus status) {
         Organization organization = new Organization();
         organization.setCode(code);

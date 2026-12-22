@@ -13,14 +13,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase 4 prep refactor guard: the five platform tenancy reads of Phase 3 moved verbatim from {@link TenancyService}
+ * Phase 4 prep refactor guard: the platform tenancy reads of Phase 3 moved verbatim from {@link TenancyService}
  * to the root facade {@link TenancyOverviewService}. The old class must not keep (or regain) them, and the new
  * facade must keep exactly the same public contract (names, parameters, return types, read-only transactions).
  */
 class TenancyOverviewServiceMoveTest {
 
     private static final List<String> MOVED = List.of("platformTenantCounts", "countTenantsCreatedBetween",
-            "countTenantsCreatedPerRange", "recentTenants", "seatLimits");
+            "countTenantsCreatedPerRange", "recentTenants");
 
     private static List<String> publicMethodNames(Class<?> type) {
         return Arrays.stream(type.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers()))
@@ -28,7 +28,7 @@ class TenancyOverviewServiceMoveTest {
     }
 
     @Test
-    void theFiveMovedMethodsLiveOnlyOnTheOverviewFacade() {
+    void theMovedMethodsLiveOnlyOnTheOverviewFacade() {
         assertThat(publicMethodNames(TenancyOverviewService.class)).containsExactlyInAnyOrderElementsOf(MOVED);
         assertThat(publicMethodNames(TenancyService.class)).doesNotContainAnyElementsOf(MOVED);
     }
@@ -43,7 +43,6 @@ class TenancyOverviewServiceMoveTest {
                 .isEqualTo(List.class);
         assertThat(TenancyOverviewService.class.getMethod("recentTenants", int.class).getReturnType())
                 .isEqualTo(List.class);
-        assertThat(TenancyOverviewService.class.getMethod("seatLimits").getReturnType()).isEqualTo(List.class);
     }
 
     @Test

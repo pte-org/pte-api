@@ -25,30 +25,17 @@ public final class AdminSectionData {
             TrendValue newInWindow, List<MonthlyPoint> monthlyCreated) {
     }
 
-    /**
-     * {@code totalStudents} and {@code totalSeats} are current values (seat usage has no history);
-     * {@code activeLearners} counts distinct students who started an attempt in the window, platform-wide.
-     * {@code topUtilisation} lists the fullest tenants by students vs seat limit.
-     */
-    public record Learners(long totalStudents, long totalSeats, TrendValue activeLearners,
-            List<SeatUtilisation> topUtilisation) {
-    }
-
-    /** {@code utilisationPct} is students / seatLimit * 100, computed by the backend (one decimal). */
-    public record SeatUtilisation(UUID tenantId, String code, String name, long students, long seatLimit,
-            double utilisationPct) {
-    }
-
     /** Newest tenants first (a wrapper, so the section can be cached and read back by type). */
     public record RecentTenants(List<RecentTenant> items) {
     }
 
     /**
      * One recent tenant. {@code planName}/{@code subscriptionExpiresAt} come from the tenant's
-     * soonest-expiring usable subscription and are null when it has none.
+     * soonest-expiring usable subscription and are null when it has none. {@code seatLimit} is the
+     * purchased seat count (commercial), never a count of the tenant's students.
      */
     public record RecentTenant(UUID tenantId, String code, String name, String organizationType, String status,
-            String planName, long studentCount, long seatLimit, Instant subscriptionExpiresAt, Instant createdAt) {
+            String planName, long seatLimit, Instant subscriptionExpiresAt, Instant createdAt) {
     }
 
     /** {@code oldestPending} is oldest first (longest waiting). */
