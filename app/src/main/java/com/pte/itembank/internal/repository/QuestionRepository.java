@@ -257,6 +257,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long>, Quest
             SELECT generation_meta ->> 'topic'
             FROM questions
             WHERE deleted = false AND task_type_key = :taskTypeKey AND generation_meta IS NOT NULL
+              AND status = 'APPROVED'
             ORDER BY created_at DESC
             """, nativeQuery = true)
     List<String> findRecentTopicsByTaskType(@Param("taskTypeKey") String taskTypeKey,

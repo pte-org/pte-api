@@ -8,9 +8,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Provides a list of recent topics to avoid. Reads the last 20 AI-generated questions
- * of the same task type and extracts topics from their generation_meta. Topics are
- * wrapped with delimiters and sanitized before use in the prompt.
+ * Provides a list of recent topics to avoid. Reads the last 20 approved AI-generated questions of the same task type
+ * and extracts topics from their generation_meta: drafts nobody kept do not narrow the topics of later runs. The topic
+ * asked for is never among them, so the writer is not told to avoid what it is asked to write. Topics are wrapped with
+ * delimiters and sanitized before use in the prompt.
  */
 @Component
 public class AvoidTopicsProvider {
@@ -27,16 +28,30 @@ public class AvoidTopicsProvider {
      * Format: "<topic>theme1</topic>, <topic>theme2</topic>, ..."
      */
     public String getAvoidTopicsForTaskType(String taskTypeKey) {
+        return getAvoidTopicsForTaskType(taskTypeKey, null);
+    }
+
+    /** As {@link #getAvoidTopicsForTaskType(String)}, leaving out {@code topicHint}, the topic asked for. */
+    public String getAvoidTopicsForTaskType(String taskTypeKey, String topicHint) {
+        String asked = comparable(topicHint);
         List<String> recentTopics = questionRepository.findRecentTopicsByTaskType(
-                taskTypeKey, PageRequest.of(0, RECENT_TOPICS_COUNT));
+                taskTypeKey, PageRequest.of(0, RECENT_TOPICS_COUNT)).stream()
+                .filter(topic -> topic != null && !topic.isBlank())
+                .filter(topic -> asked == null || !asked.equals(comparable(topic)))
+                .toList();
 
         if (recentTopics.isEmpty()) {
             return "No prior topics recorded.";
         }
 
         return recentTopics.stream()
-                .filter(topic -> topic != null && !topic.isBlank())
                 .map(topic -> String.format("<topic>%s</topic>", TopicHintPolicy.normalize(topic)))
                 .collect(Collectors.joining(", "));
+    }
+
+    /** A topic as compared with the one asked for: case and spacing aside. */
+    private static String comparable(String topic) {
+        return topic == null || topic.isBlank() ? null
+                : topic.strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 }

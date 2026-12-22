@@ -110,7 +110,7 @@ public class GenerationPipeline {
                         ItemOutcome.FAILED);
             }
 
-            String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey());
+            String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey(), claim.topicHint());
             GenerationRequest request = resume != null ? resume.request() : new GenerationRequest(claim.jobPublicId(),
                     index, claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
                     claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled()));
