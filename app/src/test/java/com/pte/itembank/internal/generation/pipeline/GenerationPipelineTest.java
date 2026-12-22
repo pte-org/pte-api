@@ -228,7 +228,8 @@ class GenerationPipelineTest {
 
     @Test
     void theCallBudgetComesFromTheConfiguredAllowance() {
-        properties.getLimits().setMaxCallsPerItem(4);
+        // The allowance is counted in whole rounds: 10 calls are 2 rounds of 5.
+        properties.getLimits().setMaxCallsPerItem(10);
         ready();
         when(generator.generate(any(), any())).thenReturn(item);
         when(writer.save(any(), any(), any(Integer.class), any(), any())).thenReturn(ItemOutcome.SAVED);
@@ -237,7 +238,7 @@ class GenerationPipelineTest {
 
         ArgumentCaptor<GenerationCallBudget> budget = ArgumentCaptor.forClass(GenerationCallBudget.class);
         verify(generator).generate(any(), budget.capture());
-        assertThat(budget.getValue().remaining()).isEqualTo(4);
+        assertThat(budget.getValue().remaining()).isEqualTo(10);
     }
 
     @Test
