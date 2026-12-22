@@ -24,10 +24,20 @@ public final class LiveEvent {
      *
      * @param round the writing round this run is in (1 for its first), counted from the rounds begun; 0 before the
      *              first. Unlike {@code generator.attempt} it does not count a JSON retry or a fallback model's call.
+     * @param reviewRound the round {@code review} was reported in; 0 when there is none
+     * @param pastReview the content review of an earlier round, once the reviewer works on a later one; else null
      */
     public record ItemSnapshot(int index, String stage, String activeAgent, AgentText generator, AgentText reviewer,
                                UUID audioRef, UUID imageRef, Draft draft, Review review, List<Check> checks,
-                               int round) {
+                               int round, int reviewRound, PastReview pastReview) {
+    }
+
+    /**
+     * The content review an earlier round finished, kept once the reviewer begins in a later round: the reviewer's
+     * text is then the new review's, and a page opened meanwhile still shows why the draft was written again.
+     * {@code verdict} is null when the round's verdict was not reported.
+     */
+    public record PastReview(int round, String text, String model, Review verdict) {
     }
 
     /**

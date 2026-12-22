@@ -71,6 +71,40 @@ class LiveItemCheckTest {
     }
 
     @Test
+    void theReviewOfAnEarlierRoundIsKeptOnceTheReviewerWritesTheNextOne() {
+        var reviewer = com.pte.itembank.internal.generation.llm.LlmRole.REVIEWER;
+        LiveItem item = new LiveItem(0);
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.begin(reviewer, "m");
+        item.append(reviewer, "{\"verdict\":\"FAIL\"}");
+        LiveEvent.Review refused = new LiveEvent.Review(0, GenerationLiveConstants.REVIEW_CONTENT, false, "fix", Map.of());
+        item.review(refused);
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        assertThat(item.snapshot().pastReview()).isNull();
+
+        item.begin(reviewer, "m");
+
+        LiveEvent.ItemSnapshot snapshot = item.snapshot();
+        assertThat(snapshot.reviewer().text()).isEmpty();
+        assertThat(snapshot.pastReview().round()).isEqualTo(1);
+        assertThat(snapshot.pastReview().text()).isEqualTo("{\"verdict\":\"FAIL\"}");
+        assertThat(snapshot.pastReview().verdict()).isEqualTo(refused);
+        assertThat(snapshot.reviewRound()).isEqualTo(1);
+    }
+
+    @Test
+    void aRetryOfTheReviewerInTheSameRoundKeepsNoPastReview() {
+        var reviewer = com.pte.itembank.internal.generation.llm.LlmRole.REVIEWER;
+        LiveItem item = new LiveItem(0);
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.begin(reviewer, "m");
+        item.append(reviewer, "{\"verd");
+        item.begin(reviewer, "fallback");
+
+        assertThat(item.snapshot().pastReview()).isNull();
+    }
+
+    @Test
     void aWatcherHearsEveryCheck() {
         LiveJob job = new LiveJob(java.time.Instant.EPOCH);
         LiveJobTest.RecordingEmitter watcher = new LiveJobTest.RecordingEmitter();

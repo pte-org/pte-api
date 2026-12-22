@@ -32,6 +32,13 @@ final class LiveItem {
     private final Map<String, LiveEvent.Check> checks = new LinkedHashMap<>();
     /** Rounds begun in this run: each starts with its prompt check, which a JSON retry does not send again. */
     private int round;
+    /** The round {@link #review} was reported in. */
+    private int reviewRound;
+    /** The last content verdict and its round, kept apart from a picture's verdict that may follow it. */
+    private LiveEvent.Review contentReview;
+    private int contentReviewRound;
+    /** The content review of an earlier round, kept once the reviewer begins in a later one. */
+    private LiveEvent.PastReview pastReview;
 
     LiveItem(int index) {
         this.index = index;
@@ -39,6 +46,9 @@ final class LiveItem {
 
     /** @return the number of the call that starts */
     int begin(LlmRole agent, String model) {
+        if (agent == LlmRole.REVIEWER) {
+            keepEarlierReview();
+        }
         activeAgent = agent;
         models.put(agent, model == null ? "" : model);
         rounds.put(agent, round);
@@ -76,6 +86,22 @@ final class LiveItem {
 
     void review(LiveEvent.Review latest) {
         review = latest;
+        reviewRound = round;
+        if (GenerationLiveConstants.REVIEW_CONTENT.equals(latest.kind())) {
+            contentReview = latest;
+            contentReviewRound = round;
+        }
+    }
+
+    /** The reviewer's text of an earlier round becomes the past review before a later round's review replaces it. */
+    private void keepEarlierReview() {
+        StringBuilder text = texts.get(LlmRole.REVIEWER);
+        int written = rounds.getOrDefault(LlmRole.REVIEWER, 0);
+        if (text == null || text.isEmpty() || written >= round) {
+            return;
+        }
+        pastReview = new LiveEvent.PastReview(written, text.toString(), models.getOrDefault(LlmRole.REVIEWER, ""),
+                contentReviewRound == written ? contentReview : null);
     }
 
     void check(LiveEvent.Check latest) {
@@ -92,7 +118,7 @@ final class LiveItem {
     LiveEvent.ItemSnapshot snapshot() {
         return new LiveEvent.ItemSnapshot(index, stage, activeAgent == null ? null : activeAgent.name(),
                 text(LlmRole.GENERATOR), text(LlmRole.REVIEWER), audioRef, imageRef, draft, review,
-                new ArrayList<>(checks.values()), round);
+                new ArrayList<>(checks.values()), round, review == null ? 0 : reviewRound, pastReview);
     }
 
     private LiveEvent.AgentText text(LlmRole agent) {
