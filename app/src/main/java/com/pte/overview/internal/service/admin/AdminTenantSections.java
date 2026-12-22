@@ -3,6 +3,7 @@ package com.pte.overview.internal.service.admin;
 import com.pte.billing.BillingOverviewService;
 import com.pte.billing.BillingOverviewService.TenantPlanBrief;
 import com.pte.overview.internal.constant.OverviewConstants;
+import com.pte.overview.internal.dto.response.AdminSectionData.ProvinceCount;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenant;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenants;
 import com.pte.overview.internal.dto.response.AdminSectionData.Tenants;
@@ -46,7 +47,10 @@ public class AdminTenantSections {
         return new Tenants(counts.total(), counts.active(), counts.suspended(), counts.byOrganizationType(),
                 TrendCalculator.of(tenancy.countTenantsCreatedBetween(w.start(), w.end()),
                         tenancy.countTenantsCreatedBetween(w.previousStart(), w.previousEnd())),
-                monthlyCreated);
+                monthlyCreated,
+                tenancy.tenantsByProvince().stream()
+                        .map(p -> new ProvinceCount(p.provinceCode(), p.provinceName(), p.count()))
+                        .toList());
     }
 
     public RecentTenants recentTenants(DashboardWindow w) {

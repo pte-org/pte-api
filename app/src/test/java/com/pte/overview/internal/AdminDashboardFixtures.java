@@ -22,6 +22,7 @@ import com.pte.support.SupportOverviewService;
 import com.pte.support.SupportOverviewService.OpenTicketBrief;
 import com.pte.support.SupportOverviewService.TicketCounts;
 import com.pte.tenancy.PlatformTenantCounts;
+import com.pte.tenancy.ProvinceTenantCount;
 import com.pte.tenancy.RecentTenantView;
 import com.pte.tenancy.TenancyOverviewService;
 import com.pte.tenancy.TenancyService;
@@ -112,6 +113,10 @@ public final class AdminDashboardFixtures {
         when(tenancyOverview.countTenantsCreatedBetween(WINDOW_START, NOW)).thenReturn(6L);
         when(tenancyOverview.countTenantsCreatedBetween(PREVIOUS_START, WINDOW_START)).thenReturn(4L);
         when(tenancyOverview.countTenantsCreatedPerRange(anyList())).thenReturn(LongStream.rangeClosed(1, 12).boxed().toList());
+        when(tenancyOverview.tenantsByProvince()).thenReturn(List.of(
+                new ProvinceTenantCount("79", "Thành phố Hồ Chí Minh", 11),
+                new ProvinceTenantCount("01", "Thành phố Hà Nội", 6),
+                new ProvinceTenantCount(null, null, 3)));
         when(tenancyOverview.recentTenants(5)).thenReturn(List.of(
                 new RecentTenantView(T1, "T1", "Alpha School", "SCHOOL", "ACTIVE", 100, T1_CREATED),
                 new RecentTenantView(T2, "T2", "Beta Centre", "CENTER", "SUSPENDED", 50, T2_CREATED),

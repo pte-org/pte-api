@@ -19,10 +19,17 @@ public final class AdminSectionData {
     /**
      * Tenant counts are current values (status has no history, so no trend). {@code byOrganizationType}
      * is keyed by the stored type. {@code monthlyCreated} is oldest first and ends with the
-     * current (partial) month in Asia/Ho_Chi_Minh.
+     * current (partial) month in Asia/Ho_Chi_Minh. {@code byProvince} is a current value too.
      */
     public record Tenants(long total, long active, long suspended, Map<String, Long> byOrganizationType,
-            TrendValue newInWindow, List<MonthlyPoint> monthlyCreated) {
+            TrendValue newInWindow, List<MonthlyPoint> monthlyCreated, List<ProvinceCount> byProvince) {
+    }
+
+    /**
+     * Current tenants in one province, most first; {@code provinceCode}/{@code provinceName} are null on the
+     * single last row of tenants that registered without a province.
+     */
+    public record ProvinceCount(String provinceCode, String provinceName, long count) {
     }
 
     /** Newest tenants first (a wrapper, so the section can be cached and read back by type). */

@@ -88,6 +88,15 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             + "com.pte.tenancy.domain.enums.OrganizationStatus.SUSPENDED) group by o.organizationType")
     List<Object[]> countGroupedByOrganizationType();
 
+    /**
+     * Overview: non-deleted approved organizations grouped by the province they registered with
+     * (counts only); tenants without a province form one group with null code and name.
+     */
+    @Query("select o.provinceCode, o.provinceName, count(o) from Organization o where o.deleted = false "
+            + "and o.status in (com.pte.tenancy.domain.enums.OrganizationStatus.ACTIVE, "
+            + "com.pte.tenancy.domain.enums.OrganizationStatus.SUSPENDED) group by o.provinceCode, o.provinceName")
+    List<Object[]> countGroupedByProvince();
+
     /** Overview: approved organizations created in {@code [from, to)}. */
     @Query("select count(o) from Organization o where o.deleted = false and o.status in "
             + "(com.pte.tenancy.domain.enums.OrganizationStatus.ACTIVE, "

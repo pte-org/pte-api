@@ -158,6 +158,15 @@ class AdminTenantSectionsTest {
         assertThat(boundaries.get(12)).isEqualTo(Instant.parse("2026-10-31T17:00:00Z"));
     }
 
+    @Test
+    void tenantsCarryTheProvinceBreakdownInTheFacadeOrderWithTheUnknownRowLast() {
+        Tenants tenants = sections.tenants(window);
+
+        assertThat(tenants.byProvince()).extracting(p -> p.provinceName())
+                .containsExactly("Thành phố Hồ Chí Minh", "Thành phố Hà Nội", null);
+        assertThat(tenants.byProvince()).extracting(p -> p.count()).containsExactly(11L, 6L, 3L);
+    }
+
     // ---- recent tenants ----
 
     @Test

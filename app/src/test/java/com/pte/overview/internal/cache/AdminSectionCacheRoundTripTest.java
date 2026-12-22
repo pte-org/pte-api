@@ -8,6 +8,7 @@ import com.pte.overview.internal.dto.response.AdminSectionData.OldestTicket;
 import com.pte.overview.internal.dto.response.AdminSectionData.PendingApplication;
 import com.pte.overview.internal.dto.response.AdminSectionData.CurrencyRevenue;
 import com.pte.overview.internal.dto.response.AdminSectionData.Plans;
+import com.pte.overview.internal.dto.response.AdminSectionData.ProvinceCount;
 import com.pte.overview.internal.dto.response.AdminSectionData.QuestionBank;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenant;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenants;
@@ -91,9 +92,11 @@ class AdminSectionCacheRoundTripTest {
     private static List<Sample> samples() {
         return List.of(
                 new Sample("tenants (full)", Tenants.class, new Tenants(20, 18, 2, twoEntries(),
-                        new TrendValue(6, 4, 50.0), months())),
+                        new TrendValue(6, 4, 50.0), months(), List.of(
+                                new ProvinceCount("01", "Thành phố Hà Nội", 12),
+                                new ProvinceCount(null, null, 3)))),
                 new Sample("tenants (null change, empty map and list)", Tenants.class,
-                        new Tenants(0, 0, 0, Map.of(), new TrendValue(0, 0, null), List.of())),
+                        new Tenants(0, 0, 0, Map.of(), new TrendValue(0, 0, null), List.of(), List.of())),
                 new Sample("recentTenants (instants incl. micro and nano precision, nulls)", RecentTenants.class,
                         new RecentTenants(List.of(
                                 new RecentTenant(A, "T1", "Alpha", "SCHOOL", "ACTIVE", "Pro Pack", 100, MICROS, NANOS),

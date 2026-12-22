@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TenancyOverviewServiceMoveTest {
 
     private static final List<String> MOVED = List.of("platformTenantCounts", "countTenantsCreatedBetween",
-            "countTenantsCreatedPerRange", "recentTenants");
+            "countTenantsCreatedPerRange", "recentTenants", "tenantsByProvince");
 
     private static List<String> publicMethodNames(Class<?> type) {
         return Arrays.stream(type.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers()))
