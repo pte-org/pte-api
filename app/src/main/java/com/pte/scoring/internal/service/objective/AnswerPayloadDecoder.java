@@ -67,6 +67,9 @@ public class AnswerPayloadDecoder {
     }
 
     public DecodedAnswerPayload decode(SubmittedAnswerView answer) {
+        if (answer.payload() == null || answer.payload().isBlank()) {
+            return empty(answer);
+        }
         String route = runtimeRoute(answer);
         if (route != null && (AUDIO_ANSWER_TASK_TYPES.contains(route) || route.endsWith("_V1")
                 && Set.of("PERSONAL_INTRODUCTION_V1", "READ_ALOUD_V1", "REPEAT_SENTENCE_V1",
@@ -105,11 +108,19 @@ public class AnswerPayloadDecoder {
         return answer.runtime() != null ? answer.runtime().rendererKey() : answer.taskType();
     }
 
+    /** A skipped question: nothing to decode and nothing wrong; a question with options still shows them. */
+    private DecodedAnswerPayload empty(SubmittedAnswerView answer) {
+        List<AnswerOptionView> options = hasOptions(answer)
+                ? parseOptions(answer.optionsJson()).stream()
+                        .map(option -> new AnswerOptionView(option.orderIndex(), option.text(), option.correct(), false))
+                        .toList()
+                : null;
+        return new DecodedAnswerPayload(AnswerPayloadKind.EMPTY, null, null,
+                options == null || options.isEmpty() ? null : options, null, null, null);
+    }
+
     private DecodedAnswerPayload decodeAudio(SubmittedAnswerView answer) {
         String payload = answer.payload();
-        if (payload == null || payload.isBlank()) {
-            return unrecognized(answer, "empty audio answer payload");
-        }
         try {
             UUID mediaPublicId = UUID.fromString(payload.trim());
             return new DecodedAnswerPayload(AnswerPayloadKind.AUDIO, null, mediaPublicId, null, null, null, null);
@@ -142,9 +153,6 @@ public class AnswerPayloadDecoder {
 
     private DecodedAnswerPayload decodePositionalSelection(SubmittedAnswerView answer) {
         String payload = answer.payload();
-        if (payload == null) {
-            return unrecognized(answer, "positional selection payload is null");
-        }
         List<String> gapValues = new ArrayList<>();
         for (String part : payload.split(",", -1)) {
             gapValues.add(part.isEmpty() ? null : part);
@@ -170,13 +178,6 @@ public class AnswerPayloadDecoder {
 
     private DecodedAnswerPayload decodeWordIndices(SubmittedAnswerView answer) {
         String payload = answer.payload();
-        if (payload == null) {
-            return unrecognized(answer, "word-index payload is null");
-        }
-        if (payload.isEmpty()) {
-            return new DecodedAnswerPayload(AnswerPayloadKind.WORD_INDICES, null, null, null, null,
-                    null, List.of());
-        }
 
         List<Integer> wordIndices = new ArrayList<>();
         for (String part : payload.split(",", -1)) {
