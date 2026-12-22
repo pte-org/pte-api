@@ -7,11 +7,16 @@ import com.pte.itembank.internal.generation.constant.GenerationLiveConstants;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** What one item of a job looks like right now: its stage, the text each agent is writing and its media. */
 final class LiveItem {
+
+    private static final Set<String> REVIEW_CHECKS = Set.of(GenerationLiveConstants.CHECK_REVIEW_PROMPT,
+            GenerationLiveConstants.CHECK_REVIEW_WRITE, GenerationLiveConstants.CHECK_REVIEW_VERDICT);
 
     private final int index;
     private final Map<LlmRole, StringBuilder> texts = new EnumMap<>(LlmRole.class);
@@ -47,7 +52,7 @@ final class LiveItem {
     /** @return the number of the call that starts */
     int begin(LlmRole agent, String model) {
         if (agent == LlmRole.REVIEWER) {
-            keepEarlierReview();
+            keepEarlierReview(List.of());
         }
         activeAgent = agent;
         models.put(agent, model == null ? "" : model);
@@ -93,21 +98,29 @@ final class LiveItem {
         }
     }
 
-    /** The reviewer's text of an earlier round becomes the past review before a later round's review replaces it. */
-    private void keepEarlierReview() {
+    /**
+     * The reviewer's text of an earlier round becomes the past review, with that round's review checks (which name
+     * its criteria), as soon as a later round begins; kept until the reviewer of a later round is done.
+     */
+    private void keepEarlierReview(List<LiveEvent.Check> reviewChecks) {
         StringBuilder text = texts.get(LlmRole.REVIEWER);
         int written = rounds.getOrDefault(LlmRole.REVIEWER, 0);
-        if (text == null || text.isEmpty() || written >= round) {
+        if (text == null || text.isEmpty() || written >= round
+                || (pastReview != null && pastReview.round() == written)) {
             return;
         }
         pastReview = new LiveEvent.PastReview(written, text.toString(), models.getOrDefault(LlmRole.REVIEWER, ""),
-                contentReviewRound == written ? contentReview : null);
+                contentReviewRound == written ? contentReview : null, reviewChecks);
     }
 
     void check(LiveEvent.Check latest) {
         if (GenerationLiveConstants.CHECK_PROMPT.equals(latest.step())) {
-            // A new round: the media of the last one was refused and removed, so it is no longer shown.
+            // A new round: the media of the last one was refused and removed, so it is no longer shown. Its review
+            // is kept with the checks that name its criteria, which the new round's checks replace.
+            List<LiveEvent.Check> reviewChecks = checks.values().stream()
+                    .filter(check -> REVIEW_CHECKS.contains(check.step())).toList();
             round++;
+            keepEarlierReview(reviewChecks);
             checks.clear();
             audioRef = null;
             imageRef = null;

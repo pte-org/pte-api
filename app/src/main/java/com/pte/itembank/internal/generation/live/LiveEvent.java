@@ -35,9 +35,10 @@ public final class LiveEvent {
     /**
      * The content review an earlier round finished, kept once the reviewer begins in a later round: the reviewer's
      * text is then the new review's, and a page opened meanwhile still shows why the draft was written again.
-     * {@code verdict} is null when the round's verdict was not reported.
+     * {@code verdict} is null when the round's verdict was not reported; {@code checks} are that round's review
+     * checks, whose details name each criterion it answered.
      */
-    public record PastReview(int round, String text, String model, Review verdict) {
+    public record PastReview(int round, String text, String model, Review verdict, List<Check> checks) {
     }
 
     /**

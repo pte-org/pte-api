@@ -75,12 +75,16 @@ class LiveItemCheckTest {
         var reviewer = com.pte.itembank.internal.generation.llm.LlmRole.REVIEWER;
         LiveItem item = new LiveItem(0);
         item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        item.check(check(GenerationLiveConstants.CHECK_REVIEW_PROMPT, GenerationLiveConstants.CHECK_PASSED));
         item.begin(reviewer, "m");
         item.append(reviewer, "{\"verdict\":\"FAIL\"}");
         LiveEvent.Review refused = new LiveEvent.Review(0, GenerationLiveConstants.REVIEW_CONTENT, false, "fix", Map.of());
         item.review(refused);
-        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
         assertThat(item.snapshot().pastReview()).isNull();
+        item.check(check(GenerationLiveConstants.CHECK_PROMPT, GenerationLiveConstants.CHECK_PASSED));
+        // Kept as soon as round 2 begins, with the checks that name round 1's criteria.
+        assertThat(item.snapshot().pastReview().checks()).extracting(LiveEvent.Check::step)
+                .containsExactly(GenerationLiveConstants.CHECK_REVIEW_PROMPT);
 
         item.begin(reviewer, "m");
 
