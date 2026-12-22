@@ -30,6 +30,14 @@ public class ReviewPromptBuilder {
     private static final String CONTEXT_FORMAT = "## Task Type%n%s%n%n## Scoring Rubric Traits%n%s%n%n%s";
     private static final String NO_TRAITS = "This task type has no scoring rubric traits.";
     private static final String NO_REQUIREMENTS = "This task type has no further requirements.";
+    /**
+     * Asked of every review in the user prompt, which the code writes for each question: the writer is given the fix
+     * to act on, so a vague one or one that only names a conflict leaves it nothing to change.
+     */
+    static final String FIX_SUGGESTION_RULE = "When the verdict is FAIL, write fixSuggestion as concrete instructions "
+            + "for the writer: for each failed check, say what to change in the draft. If checks or notes conflict, do "
+            + "not only point out the conflict: propose one draft direction that satisfies as many of them as possible "
+            + "at once (for example, a scene that combines the required topics).\n";
     /** The reply example as the model receives it from the shipped Output section (an editor cannot change it). */
     private static final String SHIPPED_REPLY_EXAMPLE = PromptFieldsJson.compose(ReviewPromptContent.OUTPUT_FIELDS);
 
@@ -167,6 +175,7 @@ public class ReviewPromptBuilder {
         }
 
         sb.append("Provide your verdict and feedback.\n");
+        sb.append(FIX_SUGGESTION_RULE);
 
         return sb.toString();
     }

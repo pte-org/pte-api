@@ -28,6 +28,7 @@ import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldEx
 import com.pte.itembank.internal.generation.pipeline.checkpoint.ItemCheckpoint;
 import com.pte.itembank.internal.generation.pipeline.checkpoint.StepHolds;
 import com.pte.itembank.internal.generation.pipeline.mediastep.MediaStep;
+import com.pte.itembank.internal.generation.review.ReviewFeedback;
 import java.util.List;
 
 import static com.pte.itembank.internal.generation.pipeline.PipelineRules.canRewrite;
@@ -175,7 +176,7 @@ public class GenerationPipeline {
                     reportReview(liveFeed, claim, index, verdict);
                     if (!verdict.isPassed()) {
                         if (canRewrite(budget, round, maxRounds, callsPerRound)) {
-                            feedback = verdict.fixSuggestion();
+                            feedback = ReviewFeedback.of(verdict); // every failed check, not only the fix
                             continue;
                         }
                         LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
