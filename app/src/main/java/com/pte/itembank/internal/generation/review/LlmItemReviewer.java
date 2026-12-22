@@ -34,6 +34,11 @@ public class LlmItemReviewer {
         this.verdictParser = verdictParser;
     }
 
+    /** The names the editor gave the reviewer's criteria, by key: what a failure is explained with. */
+    public java.util.Map<String, String> criterionNames() {
+        return promptBuilder.checklistNames();
+    }
+
     /**
      * Reviews the draft and returns a verdict. The budget is consumed for this single call.
      * If a fix suggestion is provided (from a previous failed attempt), it is included in the prompt.

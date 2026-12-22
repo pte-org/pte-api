@@ -49,6 +49,32 @@ public final class ReviewChecklist {
         return new ArrayList<>(keys);
     }
 
+    /**
+     * Each criterion's name as the editor wrote it (the words before the colon, without a key in parentheses), by the
+     * key it is answered under: what a person reads, where the key is the model's.
+     */
+    public static java.util.Map<String, String> names(PromptContent reviewerPrompt) {
+        java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
+        if (reviewerPrompt == null) {
+            return names;
+        }
+        reviewerPrompt.sections().stream()
+                .filter(section -> CHECKLIST_SECTION.equals(section.id()))
+                .flatMap(section -> section.blocks().stream())
+                .filter(block -> block.type() == PromptDocument.BlockType.LIST)
+                .flatMap(block -> block.items().stream())
+                .forEach(line -> {
+                    String key = keyOf(line);
+                    String head = line.contains(":") ? line.substring(0, line.indexOf(':')) : line;
+                    String name = KEY_IN_PARENTHESES.matcher(head).replaceAll("").replaceFirst("^\\s*[-*•]\\s*", "")
+                            .strip();
+                    if (!key.isEmpty() && !name.isEmpty()) {
+                        names.putIfAbsent(key, name);
+                    }
+                });
+        return names;
+    }
+
     /** The key a checklist line is answered under. */
     public static String keyOf(String line) {
         String head = line.contains(":") ? line.substring(0, line.indexOf(':')) : line;

@@ -125,7 +125,7 @@ class GenerationPipelineTest {
     }
 
     @Test
-    void aBankQuestionEveryRoundOfWhichTheReviewRefusesFailsWithTheReviewersLastFixAndGetsNoMedia() {
+    void aBankQuestionEveryRoundOfWhichTheReviewRefusesFailsWithTheFailedCriteriaAndGetsNoMedia() {
         ready();
         properties.getLimits().setMaxCallsPerItem(10);
         properties.getLimits().setMaxCallsPerRound(5);
@@ -138,12 +138,14 @@ class GenerationPipelineTest {
                         "note-1", new com.pte.itembank.internal.generation.review.ReviewVerdict.CheckResult(false,
                                 "Not about birds.")), "Resolve the conflicting topic notes."));
 
+        when(itemReviewer.criterionNames()).thenReturn(java.util.Map.of("note-1", "Topic note"));
         // 10 calls at 5 a round give 2 rounds, both refused.
         assertThat(pipeline.runItem(claim, admin, 0, NO_RENEWAL)).isEqualTo(ItemOutcome.FAILED);
 
         verify(generator, org.mockito.Mockito.times(2)).generate(any(), any());
+        // The failed criteria are the reason, by the name the editor gave them.
         verify(itemState).fail(claim, 0, QuestionGenerationConstants.GENERATION_REVIEW_REFUSED,
-                "Resolve the conflicting topic notes.");
+                "Topic note: Not about birds.");
         verify(mediaRenderer, never()).render(any(), any(), any(Integer.class), any(Long.class), any(), any(), any());
         verify(writer, never()).save(any(), any(), any(Integer.class), any(), any());
     }

@@ -40,4 +40,17 @@ class ReviewChecklistTest {
 
         assertThat(ReviewChecklist.keys(prompt)).isEmpty();
     }
+
+    @Test
+    void namesEachCriterionAsTheEditorWroteIt() {
+        com.pte.itembank.internal.generation.prompt.PromptContent prompt =
+                new com.pte.itembank.internal.generation.prompt.PromptContent("Reviewer", java.util.List.of(),
+                        java.util.List.of(new com.pte.itembank.internal.generation.prompt.PromptContent.Section(
+                                "checklist", "Checklist", java.util.List.of(com.pte.itembank.PromptDocument.Block.list("",
+                                        java.util.List.of("Task fidelity (taskFidelity): Is it this task?",
+                                                "Ocean topic: Is it about the sea?"))))));
+
+        org.assertj.core.api.Assertions.assertThat(ReviewChecklist.names(prompt)).containsExactly(
+                java.util.Map.entry("taskFidelity", "Task fidelity"), java.util.Map.entry("oceanTopic", "Ocean topic"));
+    }
 }

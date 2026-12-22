@@ -28,6 +28,7 @@ import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldEx
 import com.pte.itembank.internal.generation.pipeline.checkpoint.ItemCheckpoint;
 import com.pte.itembank.internal.generation.pipeline.checkpoint.StepHolds;
 import com.pte.itembank.internal.generation.pipeline.mediastep.MediaStep;
+import com.pte.itembank.internal.generation.review.ReviewFailure;
 import com.pte.itembank.internal.generation.review.ReviewFeedback;
 import java.util.List;
 
@@ -180,10 +181,10 @@ public class GenerationPipeline {
                             continue;
                         }
                         // A question for the bank that no round got through the review is not saved: its media
-                        // would be made for nothing, and the person is told why it failed instead.
+                        // would be made for nothing. The criteria the last review failed are why it failed.
                         if (claim.saveQuestions()) {
                             return fail(claim, index, QuestionGenerationConstants.GENERATION_REVIEW_REFUSED,
-                                    verdict.fixSuggestion(), ItemOutcome.FAILED);
+                                    ReviewFailure.note(verdict, itemReviewer.criterionNames()), ItemOutcome.FAILED);
                         }
                         LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
                                 claim.jobPublicId(), index);

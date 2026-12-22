@@ -47,10 +47,7 @@ public final class QuestionGenerationConstants {
     /** Item failure codes. */
     public static final String GENERATION_ITEMBANK_REJECTED = "GENERATION_ITEMBANK_REJECTED";
     public static final String GENERATION_DUPLICATE_CONTENT = "GENERATION_DUPLICATE_CONTENT";
-    /**
-     * Every round was refused by the review, so the question is not saved: rules that cannot all be met (for example
-     * two notes of the reviewer prompt that contradict each other) are the usual cause. The note is the last fix.
-     */
+    /** Every round was refused by the review, so the question is not saved; the note names the failed criteria. */
     public static final String GENERATION_REVIEW_REFUSED = "GENERATION_REVIEW_REFUSED";
     public static final String GENERATION_CALL_BUDGET_EXCEEDED = "GENERATION_CALL_BUDGET_EXCEEDED";
     public static final String GENERATION_SCHEMA_INVALID = "GENERATION_SCHEMA_INVALID";
@@ -97,7 +94,8 @@ public final class QuestionGenerationConstants {
     /** A batch size or daily limit of exactly 0 means unlimited. */
     public static final int UNLIMITED = 0;
     public static final int MAX_TOPIC_HINT_LENGTH = 500;
-    public static final int MAX_FAILURE_NOTE_LENGTH = 300;
+    /** Long enough for every criterion a review failed, with its note (V95). */
+    public static final int MAX_FAILURE_NOTE_LENGTH = 2000;
     public static final int MAX_PAGE_SIZE = 50;
     public static final long SUBMIT_ADVISORY_LOCK_KEY = 7_340_034L;
     /** Serializes worker claims across instances; must differ from {@link #SUBMIT_ADVISORY_LOCK_KEY}. */

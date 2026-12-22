@@ -79,6 +79,11 @@ public class ReviewPromptBuilder {
         return prompt.replace(SHIPPED_REPLY_EXAMPLE, PromptFieldsJson.compose(fields));
     }
 
+    /** The names the editor gave the criteria of the reviewer prompt in use, by the key the reviewer answers with. */
+    public Map<String, String> checklistNames() {
+        return ReviewChecklist.names(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
+    }
+
     /** The criteria of the reviewer prompt in use, as the keys the reviewer answers with. */
     public List<String> checklistKeys() {
         return ReviewChecklist.keys(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
