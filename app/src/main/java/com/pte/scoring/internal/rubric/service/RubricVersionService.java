@@ -63,7 +63,7 @@ public class RubricVersionService {
         ScoringRubricVersion version = load(versionPublicId);
         requireStatus(version, Set.of(RubricVersionStatus.DRAFT));
         version.markSubmitted(clock.instant());
-        return versionRepository.save(version);
+        return versionRepository.saveAndFlush(version);
     }
 
     /**
@@ -103,7 +103,7 @@ public class RubricVersionService {
         ScoringRubricVersion version = load(versionPublicId);
         requireStatus(version, Set.of(RubricVersionStatus.PENDING));
         version.markRejected(approverUserPublicId, reason, clock.instant());
-        return versionRepository.save(version);
+        return versionRepository.saveAndFlush(version);
     }
 
     private static RubricVersionException concurrentChange(DataIntegrityViolationException cause) {
