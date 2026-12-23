@@ -36,6 +36,24 @@ class AvoidTopicsProviderTest {
     }
 
     @Test
+    void theTopicAskedForIsNeverATopicToAvoid() {
+        when(questionRepository.findRecentTopicsByTaskType(anyString(), any(PageRequest.class)))
+                .thenReturn(List.of("Technology", "Ocean Life", "  technology  "));
+
+        String result = provider.getAvoidTopicsForTaskType("DESCRIBE_IMAGE", "technology");
+
+        assertEquals("<topic>Ocean Life</topic>", result);
+    }
+
+    @Test
+    void onlyTheTopicAskedForLeavesNothingToAvoid() {
+        when(questionRepository.findRecentTopicsByTaskType(anyString(), any(PageRequest.class)))
+                .thenReturn(List.of("Technology"));
+
+        assertEquals("No prior topics recorded.", provider.getAvoidTopicsForTaskType("DESCRIBE_IMAGE", "Technology"));
+    }
+
+    @Test
     void getAvoidTopicsForTaskType_WithRecentTopics_FormatsAsDelimitedString() {
         when(questionRepository.findRecentTopicsByTaskType(anyString(), any(PageRequest.class)))
                 .thenReturn(List.of("urban farming", "renewable energy", "climate change"));

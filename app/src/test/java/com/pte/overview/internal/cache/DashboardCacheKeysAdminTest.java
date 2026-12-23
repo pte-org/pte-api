@@ -24,8 +24,8 @@ class DashboardCacheKeysAdminTest {
 
     @Test
     void keyEmbedsScopeSchemaVersionBucketWindowAndSectionInThatOrder() {
-        assertThat(DashboardCacheKeys.admin(ALL, 30, "tenants")).isEqualTo("dash:admin:v1:" + ALL + ":30:tenants");
-        assertThat(DashboardCacheKeys.admin("none", 7, "plans")).isEqualTo("dash:admin:v1:none:7:plans");
+        assertThat(DashboardCacheKeys.admin(ALL, 30, "tenants")).isEqualTo("dash:admin:v4:" + ALL + ":30:tenants");
+        assertThat(DashboardCacheKeys.admin("none", 7, "plans")).isEqualTo("dash:admin:v4:none:7:plans");
     }
 
     @Test

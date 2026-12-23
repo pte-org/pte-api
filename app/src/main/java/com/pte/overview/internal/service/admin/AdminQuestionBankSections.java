@@ -26,6 +26,6 @@ public class AdminQuestionBankSections {
         return new QuestionBank(counts.total(), counts.byStatus(), counts.bySection(), counts.byPool(),
                 counts.approvedByPool(),
                 TrendCalculator.of(itembank.countCreatedBetween(w.start(), w.end()),
-                        itembank.countCreatedBetween(w.previousStart(), w.start())));
+                        itembank.countCreatedBetween(w.previousStart(), w.previousEnd())));
     }
 }

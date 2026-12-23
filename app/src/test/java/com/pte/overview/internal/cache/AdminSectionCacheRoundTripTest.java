@@ -3,17 +3,16 @@ package com.pte.overview.internal.cache;
 import com.pte.overview.internal.AdminDashboardFixtures.FakeRedis;
 import com.pte.overview.internal.constant.OverviewConstants;
 import com.pte.overview.internal.dto.response.AdminSectionData.Applications;
-import com.pte.overview.internal.dto.response.AdminSectionData.Learners;
 import com.pte.overview.internal.dto.response.AdminSectionData.Licenses;
 import com.pte.overview.internal.dto.response.AdminSectionData.OldestTicket;
 import com.pte.overview.internal.dto.response.AdminSectionData.PendingApplication;
 import com.pte.overview.internal.dto.response.AdminSectionData.CurrencyRevenue;
 import com.pte.overview.internal.dto.response.AdminSectionData.Plans;
+import com.pte.overview.internal.dto.response.AdminSectionData.ProvinceCount;
 import com.pte.overview.internal.dto.response.AdminSectionData.QuestionBank;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenant;
 import com.pte.overview.internal.dto.response.AdminSectionData.RecentTenants;
 import com.pte.overview.internal.dto.response.AdminSectionData.Revenue;
-import com.pte.overview.internal.dto.response.AdminSectionData.SeatUtilisation;
 import com.pte.overview.internal.dto.response.AdminSectionData.Subscriptions;
 import com.pte.overview.internal.dto.response.AdminSectionData.Support;
 import com.pte.overview.internal.dto.response.AdminSectionData.Tenants;
@@ -93,18 +92,15 @@ class AdminSectionCacheRoundTripTest {
     private static List<Sample> samples() {
         return List.of(
                 new Sample("tenants (full)", Tenants.class, new Tenants(20, 18, 2, twoEntries(),
-                        new TrendValue(6, 4, 50.0), months())),
+                        new TrendValue(6, 4, 50.0), months(), List.of(
+                                new ProvinceCount("01", "Thành phố Hà Nội", 12),
+                                new ProvinceCount(null, null, 3)))),
                 new Sample("tenants (null change, empty map and list)", Tenants.class,
-                        new Tenants(0, 0, 0, Map.of(), new TrendValue(0, 0, null), List.of())),
-                new Sample("learners (full)", Learners.class, new Learners(156, 760, new TrendValue(300, 250, 20.0),
-                        List.of(new SeatUtilisation(A, "T4", "Delta Academy", 10, 10, 100.0),
-                                new SeatUtilisation(B, "T1", "Alpha School", 33, 100, 33.3)))),
-                new Sample("learners (empty ranking, negative trend)", Learners.class,
-                        new Learners(0, 0, new TrendValue(1, 9, -88.9), List.of())),
+                        new Tenants(0, 0, 0, Map.of(), new TrendValue(0, 0, null), List.of(), List.of())),
                 new Sample("recentTenants (instants incl. micro and nano precision, nulls)", RecentTenants.class,
                         new RecentTenants(List.of(
-                                new RecentTenant(A, "T1", "Alpha", "SCHOOL", "ACTIVE", "Pro Pack", 90, 100, MICROS, NANOS),
-                                new RecentTenant(B, "T2", "Beta", "CENTER", "SUSPENDED", null, 0, 50, null, WHOLE)))),
+                                new RecentTenant(A, "T1", "Alpha", "SCHOOL", "ACTIVE", "Pro Pack", 100, MICROS, NANOS),
+                                new RecentTenant(B, "T2", "Beta", "CENTER", "SUSPENDED", null, 50, null, WHOLE)))),
                 new Sample("recentTenants (empty)", RecentTenants.class, new RecentTenants(List.of())),
                 new Sample("applications (full)", Applications.class, new Applications(7, new TrendValue(5, 10, -50.0),
                         List.of(new PendingApplication(A, "Org One", "SCHOOL", "ORG1", MICROS),
@@ -174,7 +170,7 @@ class AdminSectionCacheRoundTripTest {
     @Test
     void everyCachedAdminSectionTypeHasASample() {
         assertThat(samples().stream().map(Sample::type).distinct().toList()).containsExactlyInAnyOrder(Tenants.class,
-                Learners.class, RecentTenants.class, Applications.class, Licenses.class, Subscriptions.class,
+                RecentTenants.class, Applications.class, Licenses.class, Subscriptions.class,
                 Plans.class, Support.class, Revenue.class, QuestionBank.class);
     }
 
@@ -257,7 +253,7 @@ class AdminSectionCacheRoundTripTest {
     void instantsKeepTheirFullPrecisionThroughTheProductionMapper() {
         JsonMapper mapper = productionMapper();
         RecentTenants original = new RecentTenants(List.of(
-                new RecentTenant(A, "T1", "Alpha", "SCHOOL", "ACTIVE", null, 1, 1, null, NANOS)));
+                new RecentTenant(A, "T1", "Alpha", "SCHOOL", "ACTIVE", null, 1, null, NANOS)));
 
         RecentTenants restored = mapper.readValue(mapper.writeValueAsString(original), RecentTenants.class);
 

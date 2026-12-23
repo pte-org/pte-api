@@ -1,7 +1,6 @@
 package com.pte.overview.internal.dto.response;
 
 import com.pte.overview.internal.dto.response.AdminSectionData.Applications;
-import com.pte.overview.internal.dto.response.AdminSectionData.Learners;
 import com.pte.overview.internal.dto.response.AdminSectionData.Licenses;
 import com.pte.overview.internal.dto.response.AdminSectionData.Plans;
 import com.pte.overview.internal.dto.response.AdminSectionData.QuestionBank;
@@ -13,12 +12,12 @@ import com.pte.overview.internal.dto.response.AdminSectionData.Tenants;
 
 /**
  * Platform admin dashboard aggregate. A section the caller may not see is returned as FORBIDDEN
- * with null data (HTTP stays 200); later releases add sections additively.
+ * with null data (HTTP stays 200); later releases add sections additively. Students belong to their
+ * tenant only, so no section carries a learner count or any per-student figure.
  */
 public record AdminDashboardResponse(
         DashboardMeta meta,
         DashboardSection<Tenants> tenants,
-        DashboardSection<Learners> learners,
         DashboardSection<RecentTenants> recentTenants,
         DashboardSection<Applications> applications,
         DashboardSection<Licenses> licenses,

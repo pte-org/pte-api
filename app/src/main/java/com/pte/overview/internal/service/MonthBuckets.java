@@ -30,6 +30,19 @@ public final class MonthBuckets {
         return boundaries;
     }
 
+    /**
+     * Boundaries of the series that ends with the window: anchored at {@link DashboardWindow#seriesAnchor()},
+     * and for a custom window the last boundary is cut at the window end, so a range ending mid-month
+     * never counts what happened after its last day.
+     */
+    public static List<Instant> boundaries(DashboardWindow window, ZoneId zone, int months) {
+        List<Instant> boundaries = boundaries(window.seriesAnchor(), zone, months);
+        if (window.custom()) {
+            boundaries.set(boundaries.size() - 1, window.end());
+        }
+        return boundaries;
+    }
+
     /** Pairs each count with its {@code yyyy-MM} label; {@code counts.size()} must equal {@code months}. */
     public static List<MonthlyPoint> toPoints(Instant now, ZoneId zone, List<Long> counts) {
         int months = counts.size();

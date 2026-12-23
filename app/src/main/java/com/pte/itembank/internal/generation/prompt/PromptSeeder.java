@@ -66,6 +66,8 @@ public class PromptSeeder implements ApplicationRunner {
             return upgradeFromSeed(AiPromptKind.SHARED, QuestionGenerationConstants.PROMPT_KEY_COMMON_GENERATOR)
                     + upgrader.upgrade(AiPromptKind.REVIEWER, QuestionGenerationConstants.PROMPT_KEY_REVIEWER,
                             ReviewPromptDefaults.content())
+                    + upgrader.syncSystemSections(AiPromptKind.REVIEWER,
+                            QuestionGenerationConstants.PROMPT_KEY_REVIEWER, ReviewPromptDefaults.content())
                     + upgradeFromSeed(AiPromptKind.GENERATOR,
                             QuestionGenerationConstants.PROMPT_KEY_DESCRIBE_IMAGE_PICTURE)
                     + upgradeFromSeed(AiPromptKind.GENERATOR, QuestionGenerationConstants.TASK_DESCRIBE_IMAGE)

@@ -2,14 +2,11 @@ package com.pte.overview.internal.service.admin;
 
 import com.pte.overview.internal.service.DashboardSectionRunner;
 import com.pte.overview.internal.service.DashboardWindow;
-import com.pte.overview.internal.service.Memo;
-import com.pte.identity.IdentityOverviewService;
 import com.pte.overview.internal.cache.DashboardCache;
 import com.pte.overview.internal.cache.DashboardCacheKeys;
 import com.pte.overview.internal.constant.OverviewConstants;
 import com.pte.overview.internal.dto.response.AdminDashboardResponse;
 import com.pte.overview.internal.dto.response.AdminSectionData.Applications;
-import com.pte.overview.internal.dto.response.AdminSectionData.Learners;
 import com.pte.overview.internal.dto.response.AdminSectionData.Licenses;
 import com.pte.overview.internal.dto.response.AdminSectionData.Plans;
 import com.pte.overview.internal.dto.response.AdminSectionData.QuestionBank;
@@ -24,8 +21,6 @@ import com.pte.shared.security.CurrentUser;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
-import java.util.Map;
-import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -40,7 +35,6 @@ import java.util.function.Supplier;
 @Service
 public class AdminDashboardService {
 
-    private final IdentityOverviewService identity;
     private final AdminTenantSections tenantSections;
     private final AdminCommercialSections commercialSections;
     private final AdminRevenueSections revenueSections;
@@ -49,11 +43,10 @@ public class AdminDashboardService {
     private final DashboardCache cache;
     private final Clock clock;
 
-    public AdminDashboardService(IdentityOverviewService identity, AdminTenantSections tenantSections,
+    public AdminDashboardService(AdminTenantSections tenantSections,
             AdminCommercialSections commercialSections, AdminRevenueSections revenueSections,
             AdminQuestionBankSections questionBankSections, DashboardSectionRunner runner, DashboardCache cache,
             Clock clock) {
-        this.identity = identity;
         this.tenantSections = tenantSections;
         this.commercialSections = commercialSections;
         this.revenueSections = revenueSections;
@@ -63,20 +56,27 @@ public class AdminDashboardService {
         this.clock = clock;
     }
 
-    /** Builds the dashboard for a platform {@code caller}; {@code rawWindowDays} is the unvalidated request value. */
+    /** Preset-window build; see {@link #build(CurrentUser, String, String, String)}. */
     public AdminDashboardResponse build(CurrentUser caller, String rawWindowDays) {
-        DashboardWindow window = DashboardWindow.parse(rawWindowDays, clock);
+        return build(caller, rawWindowDays, null, null);
+    }
+
+    /** Build comparing with the previous period; see {@link #build(CurrentUser, String, String, String, String)}. */
+    public AdminDashboardResponse build(CurrentUser caller, String rawWindowDays, String rawFrom, String rawTo) {
+        return build(caller, rawWindowDays, rawFrom, rawTo, null);
+    }
+
+    /** Builds the dashboard; the window and comparison values are the unvalidated request values. */
+    public AdminDashboardResponse build(CurrentUser caller, String rawWindowDays, String rawFrom, String rawTo,
+            String rawCompare) {
+        DashboardWindow window = DashboardWindow.parse(rawWindowDays, rawFrom, rawTo, rawCompare, clock);
         AdminVisibility visibility = AdminVisibility.resolve(caller);
-        DashboardMeta meta = new DashboardMeta(window.end(), window.days(), window.start(), window.end(),
-                OverviewConstants.BUCKET_ZONE);
-        Supplier<Map<UUID, Long>> studentCounts = new Memo<>(identity::studentCountsByTenant);
+        DashboardMeta meta = window.meta(clock.instant());
         return new AdminDashboardResponse(meta,
                 section(AdminSection.TENANTS, visibility, window, Tenants.class,
                         () -> tenantSections.tenants(window)),
-                section(AdminSection.LEARNERS, visibility, window, Learners.class,
-                        () -> tenantSections.learners(window, studentCounts)),
                 section(AdminSection.RECENT_TENANTS, visibility, window, RecentTenants.class,
-                        () -> tenantSections.recentTenants(window, studentCounts)),
+                        () -> tenantSections.recentTenants(window)),
                 section(AdminSection.APPLICATIONS, visibility, window, Applications.class,
                         () -> commercialSections.applications(window)),
                 section(AdminSection.LICENSES, visibility, window, Licenses.class,
@@ -97,7 +97,7 @@ public class AdminDashboardService {
         if (!visibility.allows(section)) {
             return DashboardSection.forbidden();
         }
-        String key = DashboardCacheKeys.admin(visibility.bucket(), window.days(), section.key());
+        String key = DashboardCacheKeys.admin(visibility.bucket(), window.cacheToken(), section.key());
         return runner.run(section.key(),
                 () -> cache.getOrCompute(key, OverviewConstants.ADMIN_SECTION_TTL, type, loader));
     }

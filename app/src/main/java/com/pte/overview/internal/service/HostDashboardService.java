@@ -67,11 +67,21 @@ public class HostDashboardService {
         this.clock = clock;
     }
 
-    /** Builds the dashboard for {@code tenantId}; {@code rawWindowDays} is the unvalidated request value. */
+    /** Preset-window build; see {@link #build(UUID, String, String, String)}. */
     public HostDashboardResponse build(UUID tenantId, String rawWindowDays) {
-        DashboardWindow window = DashboardWindow.parse(rawWindowDays, clock);
-        DashboardMeta meta = new DashboardMeta(window.end(), window.days(), window.start(), window.end(),
-                OverviewConstants.BUCKET_ZONE);
+        return build(tenantId, rawWindowDays, null, null);
+    }
+
+    /** Build comparing with the previous period; see {@link #build(UUID, String, String, String, String)}. */
+    public HostDashboardResponse build(UUID tenantId, String rawWindowDays, String rawFrom, String rawTo) {
+        return build(tenantId, rawWindowDays, rawFrom, rawTo, null);
+    }
+
+    /** Builds the dashboard; the window and comparison values are the unvalidated request values. */
+    public HostDashboardResponse build(UUID tenantId, String rawWindowDays, String rawFrom, String rawTo,
+            String rawCompare) {
+        DashboardWindow window = DashboardWindow.parse(rawWindowDays, rawFrom, rawTo, rawCompare, clock);
+        DashboardMeta meta = window.meta(clock.instant());
         Supplier<AcademicCounts> academicCounts = new Memo<>(() -> enrollment.academicCounts(tenantId));
         return new HostDashboardResponse(meta,
                 runner.run(OverviewConstants.SECTION_LEARNERS, () -> learners(tenantId, window, academicCounts)),
@@ -80,7 +90,7 @@ public class HostDashboardService {
                 runner.run(OverviewConstants.SECTION_STAFF, () -> staff(tenantId)),
                 runner.run(OverviewConstants.SECTION_EXAMS, () -> exams(tenantId, window)),
                 runner.run(OverviewConstants.SECTION_ATTEMPTS, () -> attempts(tenantId, window)),
-                runner.run(OverviewConstants.SECTION_GRADING, () -> operations.grading(tenantId, window.days())),
+                runner.run(OverviewConstants.SECTION_GRADING, () -> operations.grading(tenantId, window.cacheToken())),
                 runner.run(OverviewConstants.SECTION_SUBSCRIPTION, () -> operations.subscription(tenantId)),
                 runner.run(OverviewConstants.SECTION_BILLING, () -> operations.billing(tenantId)),
                 runner.run(OverviewConstants.SECTION_SUPPORT, () -> operations.support(tenantId)),
@@ -92,9 +102,9 @@ public class HostDashboardService {
         AcademicCounts academic = academicCounts.get();
         return new Learners(counts.total(), counts.active(), counts.suspended(),
                 TrendCalculator.of(identity.countStudentsCreatedBetween(tenantId, w.start(), w.end()),
-                        identity.countStudentsCreatedBetween(tenantId, w.previousStart(), w.start())),
+                        identity.countStudentsCreatedBetween(tenantId, w.previousStart(), w.previousEnd())),
                 TrendCalculator.of(attemptOverview.countDistinctActiveStudents(tenantId, w.start(), w.end()),
-                        attemptOverview.countDistinctActiveStudents(tenantId, w.previousStart(), w.start())),
+                        attemptOverview.countDistinctActiveStudents(tenantId, w.previousStart(), w.previousEnd())),
                 Math.max(0L, counts.total() - academic.assignedLearners()));
     }
 
@@ -116,28 +126,28 @@ public class HostDashboardService {
     private Exams exams(UUID tenantId, DashboardWindow w) {
         return new Exams(sessions.countByStatus(tenantId),
                 TrendCalculator.of(sessions.countCreatedBetween(tenantId, w.start(), w.end()),
-                        sessions.countCreatedBetween(tenantId, w.previousStart(), w.start())),
+                        sessions.countCreatedBetween(tenantId, w.previousStart(), w.previousEnd())),
                 sessions.upcoming(tenantId, w.end(), OverviewConstants.UPCOMING_SESSIONS_LIMIT));
     }
 
     private Attempts attempts(UUID tenantId, DashboardWindow w) {
         return new Attempts(
                 TrendCalculator.of(attemptOverview.countSubmitted(tenantId, w.start(), w.end()),
-                        attemptOverview.countSubmitted(tenantId, w.previousStart(), w.start())),
+                        attemptOverview.countSubmitted(tenantId, w.previousStart(), w.previousEnd())),
                 attemptOverview.countInProgress(tenantId),
                 monthlySubmitted(tenantId, w));
     }
 
-    /** Heavy series: 12 calendar-month counts, cached per tenant and window for 30 seconds. */
+    /** Heavy series: 12 calendar-month counts ending with the window, cached per tenant and window for 30 seconds. */
     private List<MonthlyPoint> monthlySubmitted(UUID tenantId, DashboardWindow w) {
-        String key = DashboardCacheKeys.host(tenantId, w.days(), OverviewConstants.SERIES_ATTEMPTS_MONTHLY);
+        String key = DashboardCacheKeys.host(tenantId, w.cacheToken(), OverviewConstants.SERIES_ATTEMPTS_MONTHLY);
         return cache.getOrCompute(key, OverviewConstants.HOST_SERIES_TTL, MonthlySeries.class,
-                () -> computeMonthlySeries(tenantId, w.end())).points();
+                () -> computeMonthlySeries(tenantId, w)).points();
     }
 
-    private MonthlySeries computeMonthlySeries(UUID tenantId, Instant now) {
-        List<Instant> boundaries = MonthBuckets.boundaries(now, ZONE, OverviewConstants.SERIES_MONTHS);
+    private MonthlySeries computeMonthlySeries(UUID tenantId, DashboardWindow w) {
+        List<Instant> boundaries = MonthBuckets.boundaries(w, ZONE, OverviewConstants.SERIES_MONTHS);
         List<Long> counts = attemptOverview.countSubmittedPerRange(tenantId, boundaries);
-        return new MonthlySeries(MonthBuckets.toPoints(now, ZONE, counts));
+        return new MonthlySeries(MonthBuckets.toPoints(w.seriesAnchor(), ZONE, counts));
     }
 }

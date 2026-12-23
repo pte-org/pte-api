@@ -55,6 +55,41 @@ class PromptRequirementUpgraderTest {
     }
 
     @Test
+    void aSystemSectionWithAnOlderWordingIsBroughtToTheShippedOneAndTheEditorsSectionsKept() {
+        PromptContent shipped = ReviewPromptDefaults.content();
+        java.util.List<PromptContent.Section> stored = new java.util.ArrayList<>(shipped.sections().stream()
+                .map(section -> section.id().equals("task-requirements")
+                        ? new PromptContent.Section(section.id(), section.title(),
+                                java.util.List.of(com.pte.itembank.PromptDocument.Block.text("",
+                                        "A question that breaks one of these requirements fails taskFidelity.\n\n"
+                                                + "{taskRequirements}")))
+                        : section)
+                .toList());
+        PromptContent.Section note = new PromptContent.Section("note", "Note",
+                java.util.List.of(com.pte.itembank.PromptDocument.Block.text("", "Topic must be birds")));
+        stored.add(1, note);
+        live(AiPromptKind.REVIEWER, "REVIEWER", new PromptContent("My reviewer", shipped.intro(), stored));
+
+        assertThat(upgrader.syncSystemSections(AiPromptKind.REVIEWER, "REVIEWER", shipped)).isEqualTo(1);
+
+        ArgumentCaptor<AiPromptVersion> saved = ArgumentCaptor.forClass(AiPromptVersion.class);
+        verify(versions).save(saved.capture());
+        PromptContent synced = codec.read(saved.getValue().getContent());
+        assertThat(synced.sections()).contains(note);
+        assertThat(PromptTextAssembler.assemble(synced)).doesNotContain("fails taskFidelity")
+                .contains("Do not fail taskFidelity for its topic");
+    }
+
+    @Test
+    void aReviewerWhoseSystemSectionsAreShippedIsLeftAlone() {
+        live(AiPromptKind.REVIEWER, "REVIEWER", ReviewPromptDefaults.content());
+
+        assertThat(upgrader.syncSystemSections(AiPromptKind.REVIEWER, "REVIEWER", ReviewPromptDefaults.content()))
+                .isZero();
+        verify(versions, never()).save(any());
+    }
+
+    @Test
     void aPromptThatAlreadyKeepsTheRequiredTextIsLeftAlone() {
         live(AiPromptKind.REVIEWER, "REVIEWER", ReviewPromptDefaults.content());
 

@@ -36,7 +36,6 @@ class AdminVisibilityTest {
      */
     private static final Map<AdminSection, PlatformOperation> REQUIRED = new EnumMap<>(Map.of(
             AdminSection.TENANTS, PlatformOperation.TENANT_READ,
-            AdminSection.LEARNERS, PlatformOperation.TENANT_READ,
             AdminSection.RECENT_TENANTS, PlatformOperation.TENANT_READ,
             AdminSection.APPLICATIONS, PlatformOperation.APPLICATION_READ,
             AdminSection.LICENSES, PlatformOperation.LICENSE_MASKED_READ,
@@ -45,9 +44,9 @@ class AdminVisibilityTest {
             AdminSection.SUPPORT, PlatformOperation.SUPPORT_READ,
             AdminSection.REVENUE, PlatformOperation.COMMERCIAL_READ));
 
-    /** Phase 4 contract: every one of the 10 section keys, sorted, joined with '+'. */
+    /** Phase 4 contract: every one of the 9 section keys, sorted, joined with '+'. */
     private static final String ALL_SECTIONS_BUCKET =
-            "applications+learners+licenses+plans+questionBank+recentTenants+revenue+subscriptions+support+tenants";
+            "applications+licenses+plans+questionBank+recentTenants+revenue+subscriptions+support+tenants";
 
     /** Phase 4 contract: academic callers (and the legacy author alias) see only the question bank. */
     private static final String ACADEMIC_BUCKET = "questionBank";
@@ -66,14 +65,14 @@ class AdminVisibilityTest {
 
     @Test
     void theTableCoversEverySectionExactlyOnce() {
-        // 9 sections need an operation; the question bank is the only one gated by "valid platform caller".
+        // 8 sections need an operation; the question bank is the only one gated by "valid platform caller".
         assertThat(REQUIRED.keySet()).doesNotContain(AdminSection.QUESTION_BANK)
                 .containsExactlyInAnyOrder(Arrays.stream(AdminSection.values())
                         .filter(section -> section != AdminSection.QUESTION_BANK).toArray(AdminSection[]::new));
-        assertThat(AdminSection.values()).hasSize(10);
+        assertThat(AdminSection.values()).hasSize(9);
         assertThat(Arrays.stream(AdminSection.values()).map(AdminSection::key))
                 .doesNotHaveDuplicates()
-                .containsExactlyInAnyOrder("tenants", "learners", "recentTenants", "applications", "licenses",
+                .containsExactlyInAnyOrder("tenants", "recentTenants", "applications", "licenses",
                         "subscriptions", "plans", "support", "revenue", "questionBank");
     }
 

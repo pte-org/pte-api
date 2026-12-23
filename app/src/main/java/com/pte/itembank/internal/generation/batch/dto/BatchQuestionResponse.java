@@ -17,12 +17,15 @@ import java.util.UUID;
  * question is saved, and for a slot that failed or was cancelled.
  *
  * @param reviewPassed criteria the reviewer passed, out of {@code reviewTotal}; null when the question has no review
+ * @param failureNote why a failed slot failed, in the words of the step that failed it (the reviewer's last fix for
+ *                    a question no round got through review); null otherwise
  */
 public record BatchQuestionResponse(
         UUID jobPublicId, int batchSeq, int itemIndex, String taskType, String cefrLevel, String stage,
         String failureCode, UUID questionPublicId, String section, String topic, String promptExcerpt,
         List<String> options, Integer correctOptionIndex, UUID audioRef, UUID imageRef, Double audioSeconds,
-        String voice, String chartType, Integer words, Integer reviewPassed, Integer reviewTotal) {
+        String voice, String chartType, Integer words, Integer reviewPassed, Integer reviewTotal,
+        String failureNote) {
 
     public static BatchQuestionResponse of(QuestionGenerationJob job, QuestionGenerationJobItem item,
                                            QuestionResponse question) {
@@ -31,7 +34,7 @@ public record BatchQuestionResponse(
             return new BatchQuestionResponse(job.getPublicId(), job.getBatchSeq(), item.getItemIndex(),
                     job.getTaskTypeKey(), cefr, item.getStage().name(), item.getFailureCode(),
                     item.getQuestionPublicId(), null, null, null, List.of(), null, null, null, null, null, null,
-                    null, null, null);
+                    null, null, null, item.getFailureNote());
         }
         List<OptionResponse> ordered = question.options() == null ? List.of() : question.options().stream()
                 .sorted(Comparator.comparingInt(OptionResponse::orderIndex))
@@ -60,7 +63,8 @@ public record BatchQuestionResponse(
                 correct, question.audioPromptRef(), question.imagePromptRef(),
                 media == null ? null : media.durationSec(), media == null ? null : media.voice(),
                 media == null ? null : media.chartType(),
-                meta == null || meta.metrics() == null ? null : meta.metrics().words(), passed, total);
+                meta == null || meta.metrics() == null ? null : meta.metrics().words(), passed, total,
+                item.getFailureNote());
     }
 
     private static String excerpt(String text, int limit) {
