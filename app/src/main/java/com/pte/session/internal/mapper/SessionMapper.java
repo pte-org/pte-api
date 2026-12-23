@@ -37,20 +37,7 @@ public final class SessionMapper {
                 session.getSelectedSkills() == null || session.getSelectedSkills().isEmpty()
                         ? null : java.util.Set.copyOf(session.getSelectedSkills()),
                 session.getMaxRetriesPerStudent(),
-                cefrTargetsOf(session),
                 session.isAvoidRepeatedQuestions());
-    }
-
-    /** The CEFR mix chosen for an exam; empty when it follows its template's. */
-    public static java.util.List<com.pte.assessment.dto.response.CefrTargetResponse> cefrTargetsOf(
-            ExamSession session) {
-        if (session.getCefrTargets() == null) {
-            return java.util.List.of();
-        }
-        return session.getCefrTargets().stream()
-                .map(target -> new com.pte.assessment.dto.response.CefrTargetResponse(target.level(),
-                        target.percent()))
-                .toList();
     }
 
     /**

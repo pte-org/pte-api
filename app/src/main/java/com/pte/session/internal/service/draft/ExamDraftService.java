@@ -108,7 +108,6 @@ public class ExamDraftService {
         Set<String> templateSkills = skills.resolveTemplateSkills(template);
         session.setSelectedSkills(skills.resolveSelectedSkills(request.selectedSkills(), templateSkills));
         session.setMaxRetriesPerStudent(skills.resolveRetryCount(request.maxRetriesPerStudent()));
-        session.setCefrTargets(ExamCefrOverride.parse(request.cefrTargets()));
         session.setAvoidRepeatedQuestions(Boolean.TRUE.equals(request.avoidRepeatedQuestions()));
         session.setOpensAt(request.opensAt());
         session.setClosesAt(request.closesAt());
@@ -217,9 +216,6 @@ public class ExamDraftService {
         session.setSelectedSkills(skills.resolveSelectedSkills(requestedSkills, templateSkills));
         if (request.maxRetriesPerStudent() != null) {
             session.setMaxRetriesPerStudent(skills.resolveRetryCount(request.maxRetriesPerStudent()));
-        }
-        if (request.cefrTargets() != null) {
-            session.setCefrTargets(ExamCefrOverride.parse(request.cefrTargets()));
         }
         if (request.avoidRepeatedQuestions() != null) {
             session.setAvoidRepeatedQuestions(request.avoidRepeatedQuestions());

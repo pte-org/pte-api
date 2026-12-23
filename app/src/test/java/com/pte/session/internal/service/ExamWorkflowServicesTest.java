@@ -211,7 +211,7 @@ class ExamWorkflowServicesTest {
 
         draftService.createDraft(new CreateExamDraftRequest(
                 "HK1 mock", templateId, subscriptionId, opensAt, closesAt, ExamMode.OFFICIAL_EXAM, null, "HK1-2026",
-                50, null, null, null, null, null, proctors), hostAdmin);
+                50, null, null, null, null, proctors), hostAdmin);
 
         verify(proctorAssignmentService).assignAtCreation(any(com.pte.session.domain.ExamSession.class),
                 eq(proctors));
@@ -227,7 +227,7 @@ class ExamWorkflowServicesTest {
 
         assertThatThrownBy(() -> draftService.createDraft(new CreateExamDraftRequest(
                 "HK1 mock", templateId, subscriptionId, opensAt, closesAt, ExamMode.OFFICIAL_EXAM, null, "HK1-2026",
-                50, null, null, null, null, null, List.of()), hostAdmin))
+                50, null, null, null, null, List.of()), hostAdmin))
                 .isInstanceOf(com.pte.session.internal.exception.staff.AlreadyAssignedException.class);
 
         verifyNoInteractions(auditLogService);
@@ -752,7 +752,7 @@ class ExamWorkflowServicesTest {
         var snapshot = new com.pte.assessment.dto.response.SnapshotResponse(examVersionId, "Draft", 1,
                 UUID.randomUUID(), templateId, 3, tenantId, List.of());
         when(assessmentService.generateDeterministic(eq(session.getName()), eq(templateId), anyLong(), eq(hostAdmin),
-                any(), any(), anyBoolean())).thenReturn(snapshot);
+                any(), anyBoolean())).thenReturn(snapshot);
         UUID activeRubric = UUID.randomUUID();
         when(activeRubricVersionPin.activeRubricVersionPublicId()).thenReturn(Optional.of(activeRubric));
         UUID activeFormula = UUID.randomUUID();
@@ -792,7 +792,7 @@ class ExamWorkflowServicesTest {
         assertThat(session.getStatus()).isEqualTo(SessionStatus.DRAFT);
         assertThat(session.getRubricVersionPublicId()).isNull();
         verify(assessmentService, org.mockito.Mockito.never()).generateDeterministic(any(), any(), anyLong(), any(),
-                any(), any(), anyBoolean());
+                any(), anyBoolean());
     }
 
     @Test
@@ -812,7 +812,7 @@ class ExamWorkflowServicesTest {
         assertThat(session.getRubricVersionPublicId()).isNull();
         assertThat(session.getSkillFormulaPublicId()).isNull();
         verify(assessmentService, org.mockito.Mockito.never()).generateDeterministic(any(), any(), anyLong(), any(),
-                any(), any(), anyBoolean());
+                any(), anyBoolean());
     }
 
     @Test
