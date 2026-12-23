@@ -88,6 +88,7 @@ public final class ItembankConstants {
     public static final String AUDIT_SUBMITTED = "SUBMITTED_FOR_APPROVAL";
     public static final String AUDIT_APPROVED = "APPROVED";
     public static final String AUDIT_REJECTED = "REJECTED_TO_DRAFT";
+    public static final String AUDIT_WITHDRAWN = "WITHDRAWN_TO_DRAFT";
     public static final String AUDIT_PUBLISHED = "PUBLISHED";
     public static final String AUDIT_ARCHIVED = "ARCHIVED";
     public static final String AUDIT_UNARCHIVED = "UNARCHIVED";
@@ -100,6 +101,7 @@ public final class ItembankConstants {
             "; availability exam %s->%s, practice %s->%s";
     public static final String AUDIT_SUMMARY_REVISION_CREATED = "Created question revision %d";
     public static final String AUDIT_SUMMARY_SUBMITTED = "Submitted question for approval";
+    public static final String AUDIT_SUMMARY_WITHDRAWN = "Withdrew question back to draft";
     public static final String AUDIT_SUMMARY_APPROVED = "Approved question";
     public static final String AUDIT_SUMMARY_REJECTED = "Rejected question: %s";
     public static final String AUDIT_SUMMARY_PUBLISHED = "Published question";
