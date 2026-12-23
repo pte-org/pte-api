@@ -80,7 +80,7 @@ public final class PromptVersionConstants {
 
     /** Fields of the generator reply the parser requires, so the shared block must keep asking for them. */
     public static final List<String> SHARED_REQUIRED_PHRASES = List.of("answerHintVi", "answerHintEn",
-            "topicHintUnclear");
+            "topicHintReading");
     /** The data block the reviewer receives the student hints in, so the reviewer prompt must keep judging it. */
     public static final List<String> REVIEWER_REQUIRED_PHRASES = List.of("STUDENT HINTS", "HIDDEN SCORING DATA",
             "{taskRequirements}", "EVERY item of the review checklist");

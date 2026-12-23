@@ -201,17 +201,20 @@ class DraftParserTest {
     }
 
     @Test
-    void theWriterSaysWhenTheTopicHintNamedNoSubject() {
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": true}")).isTrue();
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": \"true\"}"))
-                .isTrue();
+    void theWriterSaysHowItReadTheTopicHint() {
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"RELATED\"}"))
+                .isEqualTo(TopicHintReading.RELATED);
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"none\"}"))
+                .isEqualTo(TopicHintReading.NONE);
     }
 
     @Test
-    void aReplyWithoutTheFlagOrWithAnythingElseKeepsTheTopicAsAsked() {
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topic\": \"Pottery\"}")).isFalse();
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": \"no\"}"))
-                .isFalse();
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("not json")).isFalse();
+    void aReplyWithoutTheReadingOrWithAnythingElseKeepsTheTopicAsAsked() {
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topic\": \"Pottery\"}"))
+                .isEqualTo(TopicHintReading.AS_GIVEN);
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"maybe\"}"))
+                .isEqualTo(TopicHintReading.AS_GIVEN);
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("not json"))
+                .isEqualTo(TopicHintReading.AS_GIVEN);
     }
 }

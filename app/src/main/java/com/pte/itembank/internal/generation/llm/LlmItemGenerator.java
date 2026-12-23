@@ -5,6 +5,7 @@ import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.DraftParser;
 import com.pte.itembank.internal.generation.draft.DraftToQuestionMapper;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
+import com.pte.itembank.internal.generation.draft.TopicHintReading;
 import com.pte.itembank.internal.generation.exception.GenerationRequestInvalidException;
 import com.pte.itembank.internal.generation.pipeline.GenerationCallBudget;
 import com.pte.itembank.internal.generation.pipeline.GeneratedItem;
@@ -144,17 +145,16 @@ public class LlmItemGenerator implements ItemGenerator {
     }
 
     private static ParsedDraft checked(ParsedDraft parsed) {
-        DraftChecks.jsonRead(parsed.draft(), parsed.hint(), parsed.topicHintUnclear() ? parsed.draft().topic() : null);
+        DraftChecks.jsonRead(parsed.draft(), parsed.hint(), parsed.topicHintReading());
         return parsed;
     }
 
     private ParsedDraft parse(String json, String taskTypeKey) {
         return new ParsedDraft(draftParser.parse(json, taskTypeKey), draftParser.parseHint(json),
-                draftParser.parseTopicHintUnclear(json));
+                draftParser.parseTopicHintReading(json));
     }
 
-    /** {@code topicHintUnclear}: the topic hint named no subject, so the writer chose {@code draft.topic()} itself. */
-    private record ParsedDraft(ItemDraft draft, AnswerHint hint, boolean topicHintUnclear) {
+    private record ParsedDraft(ItemDraft draft, AnswerHint hint, TopicHintReading topicHintReading) {
     }
 
     private String extractStimulusText(ItemDraft draft) {

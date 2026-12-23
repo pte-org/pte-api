@@ -3,6 +3,7 @@ package com.pte.itembank.internal.generation.llm;
 import com.pte.itembank.internal.generation.constant.GenerationLiveConstants;
 import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
+import com.pte.itembank.internal.generation.draft.TopicHintReading;
 import com.pte.itembank.internal.generation.live.GenerationLiveContext;
 import com.pte.itembank.internal.generation.live.LiveEvent;
 import com.pte.itembank.internal.generation.pipeline.GenerationRequest;
@@ -68,14 +69,19 @@ final class DraftChecks {
     }
 
     /**
-     * The JSON was read: every field the model filled in is listed, and the topic the writer chose itself when the
-     * topic hint named no subject ({@code chosenTopic}, else null), so the person learns why the topic differs.
+     * The JSON was read: every field the model filled in is listed, and the topic the writer wrote about when it did
+     * not take the topic hint as given (a subject the hint suggests, or one it chose itself), so the person learns why
+     * the topic differs.
      */
-    static void jsonRead(ItemDraft draft, AnswerHint hint, String chosenTopic) {
+    static void jsonRead(ItemDraft draft, AnswerHint hint, TopicHintReading reading) {
         List<LiveEvent.CheckDetail> details = new ArrayList<>(DraftMeasures.present(draft, hint));
-        if (chosenTopic != null && !chosenTopic.isBlank()) {
-            details.add(DraftMeasures.line(GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR,
-                    GenerationLiveConstants.UNIT_TEXT, chosenTopic, null));
+        String key = reading == null ? null : switch (reading) {
+            case RELATED -> GenerationLiveConstants.DETAIL_TOPIC_RELATED;
+            case NONE -> GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR;
+            case AS_GIVEN -> null;
+        };
+        if (key != null && draft.topic() != null && !draft.topic().isBlank()) {
+            details.add(DraftMeasures.line(key, GenerationLiveConstants.UNIT_TEXT, draft.topic(), null));
         }
         report(GenerationLiveConstants.CHECK_JSON, GenerationLiveConstants.CHECK_PASSED,
                 Map.of(GenerationLiveConstants.FACT_RETRY, String.valueOf(false)), details);

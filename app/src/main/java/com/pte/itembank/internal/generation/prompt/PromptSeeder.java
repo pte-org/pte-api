@@ -64,6 +64,9 @@ public class PromptSeeder implements ApplicationRunner {
     public int upgradeRequired() throws IOException {
         try {
             return upgradeFromSeed(AiPromptKind.SHARED, QuestionGenerationConstants.PROMPT_KEY_COMMON_GENERATOR)
+                    + upgrader.syncSystemSections(AiPromptKind.SHARED,
+                            QuestionGenerationConstants.PROMPT_KEY_COMMON_GENERATOR,
+                            seedContent(QuestionGenerationConstants.PROMPT_KEY_COMMON_GENERATOR))
                     + upgrader.upgrade(AiPromptKind.REVIEWER, QuestionGenerationConstants.PROMPT_KEY_REVIEWER,
                             ReviewPromptDefaults.content())
                     + upgrader.syncSystemSections(AiPromptKind.REVIEWER,
@@ -150,10 +153,14 @@ public class PromptSeeder implements ApplicationRunner {
     }
 
     private int upgradeFromSeed(AiPromptKind kind, String promptKey) throws IOException {
+        return upgrader.upgrade(kind, promptKey, seedContent(promptKey));
+    }
+
+    /** The shipped content of a prompt, as its seed file holds it. */
+    private PromptContent seedContent(String promptKey) throws IOException {
         Resource seed = new PathMatchingResourcePatternResolver().getResource(QuestionGenerationConstants
                 .PROMPT_SEED_PATTERN.replace("classpath*:", "classpath:").replace("*.json", promptKey + ".json"));
-        return upgrader.upgrade(kind, promptKey, codec.read(new String(seed.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8)));
+        return codec.read(new String(seed.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
     }
 
     private int seed(AiPromptKind kind, String promptKey, Resource resource) throws IOException {

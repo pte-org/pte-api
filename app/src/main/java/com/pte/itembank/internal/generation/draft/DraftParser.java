@@ -17,7 +17,7 @@ import java.util.List;
 @Component
 public class DraftParser {
 
-    private static final String TOPIC_HINT_UNCLEAR = "topicHintUnclear";
+    private static final String TOPIC_HINT_READING = "topicHintReading";
 
     private final JsonMapper mapper;
 
@@ -40,15 +40,17 @@ public class DraftParser {
     }
 
     /**
-     * Whether the writer said the topic hint named no subject at all, so it chose the topic itself. Optional: a reply
-     * without it, or with anything but true, keeps the topic as asked; it never fails a draft.
+     * How the writer says it read the topic hint. Optional: a reply without it, or with an unknown value, keeps the
+     * topic as asked; it never fails a draft.
      */
-    public boolean parseTopicHintUnclear(String json) {
+    public TopicHintReading parseTopicHintReading(String json) {
         try {
-            JsonNode flag = mapper.readTree(json).path(TOPIC_HINT_UNCLEAR);
-            return flag.isBoolean() ? flag.asBoolean() : "true".equalsIgnoreCase(flag.asText(""));
+            String reading = mapper.readTree(json).path(TOPIC_HINT_READING).asText("").strip();
+            return java.util.Arrays.stream(TopicHintReading.values())
+                    .filter(value -> value.name().equalsIgnoreCase(reading)).findFirst()
+                    .orElse(TopicHintReading.AS_GIVEN);
         } catch (Exception unreadable) {
-            return false;
+            return TopicHintReading.AS_GIVEN;
         }
     }
 
