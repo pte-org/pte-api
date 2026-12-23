@@ -12,6 +12,7 @@ import com.pte.session.internal.dto.request.PatchExamScheduleRequest;
 import com.pte.session.internal.dto.response.audience.AudiencePreviewResponse;
 import com.pte.session.internal.dto.response.audience.AudienceSourceResponse;
 import com.pte.session.internal.dto.response.ExamPreflightResponse;
+import com.pte.session.internal.dto.response.ExamAnswerKeyResponse;
 import com.pte.session.internal.dto.response.ExamPreviewResponse;
 import com.pte.session.internal.dto.response.GenerationJobResponse;
 import com.pte.session.internal.dto.response.SessionResponse;
@@ -164,6 +165,12 @@ public class SessionController {
     @GetMapping("/{publicId}/exam-preview")
     public ApiResponse<ExamPreviewResponse> examPreview(@PathVariable UUID publicId) {
         return ApiResponse.success(sessionExamPreviewService.preview(publicId, currentUser()));
+    }
+
+    /** Separate from the preview, so answers are only sent when the centre asks to see them. */
+    @GetMapping("/{publicId}/exam-answer-key")
+    public ApiResponse<ExamAnswerKeyResponse> examAnswerKey(@PathVariable UUID publicId) {
+        return ApiResponse.success(sessionExamPreviewService.answerKey(publicId, currentUser()));
     }
 
     @GetMapping
