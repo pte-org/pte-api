@@ -28,6 +28,8 @@ import com.pte.itembank.internal.generation.pipeline.checkpoint.GenerationHeldEx
 import com.pte.itembank.internal.generation.pipeline.checkpoint.ItemCheckpoint;
 import com.pte.itembank.internal.generation.pipeline.checkpoint.StepHolds;
 import com.pte.itembank.internal.generation.pipeline.mediastep.MediaStep;
+import com.pte.itembank.internal.generation.review.ReviewFailure;
+import com.pte.itembank.internal.generation.review.ReviewFeedback;
 import java.util.List;
 
 import static com.pte.itembank.internal.generation.pipeline.PipelineRules.canRewrite;
@@ -109,7 +111,7 @@ public class GenerationPipeline {
                         ItemOutcome.FAILED);
             }
 
-            String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey());
+            String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey(), claim.topicHint());
             GenerationRequest request = resume != null ? resume.request() : new GenerationRequest(claim.jobPublicId(),
                     index, claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
                     claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled()));
@@ -175,8 +177,14 @@ public class GenerationPipeline {
                     reportReview(liveFeed, claim, index, verdict);
                     if (!verdict.isPassed()) {
                         if (canRewrite(budget, round, maxRounds, callsPerRound)) {
-                            feedback = verdict.fixSuggestion();
+                            feedback = ReviewFeedback.of(verdict); // every failed check, not only the fix
                             continue;
+                        }
+                        // A question for the bank that no round got through the review is not saved: its media
+                        // would be made for nothing. The criteria the last review failed are why it failed.
+                        if (claim.saveQuestions()) {
+                            return fail(claim, index, QuestionGenerationConstants.GENERATION_REVIEW_REFUSED,
+                                    ReviewFailure.note(verdict, itemReviewer.criterionNames()), ItemOutcome.FAILED);
                         }
                         LOG.info("Generation item kept for a person after the last refusal: jobId={}, item={}",
                                 claim.jobPublicId(), index);

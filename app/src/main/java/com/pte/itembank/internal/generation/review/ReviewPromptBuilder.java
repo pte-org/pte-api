@@ -30,6 +30,14 @@ public class ReviewPromptBuilder {
     private static final String CONTEXT_FORMAT = "## Task Type%n%s%n%n## Scoring Rubric Traits%n%s%n%n%s";
     private static final String NO_TRAITS = "This task type has no scoring rubric traits.";
     private static final String NO_REQUIREMENTS = "This task type has no further requirements.";
+    /**
+     * Asked of every review in the user prompt, which the code writes for each question: the writer is given the fix
+     * to act on, so a vague one or one that only names a conflict leaves it nothing to change.
+     */
+    static final String FIX_SUGGESTION_RULE = "When the verdict is FAIL, write fixSuggestion as concrete instructions "
+            + "for the writer: for each failed check, say what to change in the draft. If checks or notes conflict, do "
+            + "not only point out the conflict: propose one draft direction that satisfies as many of them as possible "
+            + "at once (for example, a scene that combines the required topics).\n";
     /** The reply example as the model receives it from the shipped Output section (an editor cannot change it). */
     private static final String SHIPPED_REPLY_EXAMPLE = PromptFieldsJson.compose(ReviewPromptContent.OUTPUT_FIELDS);
 
@@ -71,14 +79,25 @@ public class ReviewPromptBuilder {
         return prompt.replace(SHIPPED_REPLY_EXAMPLE, PromptFieldsJson.compose(fields));
     }
 
+    /** The names the editor gave the criteria of the reviewer prompt in use, by the key the reviewer answers with. */
+    public Map<String, String> checklistNames() {
+        return ReviewChecklist.names(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
+    }
+
     /** The criteria of the reviewer prompt in use, as the keys the reviewer answers with. */
     public List<String> checklistKeys() {
         return ReviewChecklist.keys(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
     }
 
-    /** Each line of the Requirements section of the writer prompt {@code promptKey} in use, by check key. */
+    /**
+     * What the reviewer answers as requirements, by check key: each line of the Requirements section of the writer
+     * prompt {@code promptKey} in use, then each section an editor added to the reviewer prompt in use.
+     */
     public Map<String, String> requirements(String promptKey) {
-        return ReviewRequirements.of(promptRegistry.generatorContent(promptKey).orElse(null));
+        Map<String, String> requirements = ReviewRequirements.of(promptRegistry.generatorContent(promptKey).orElse(null));
+        requirements.putAll(ReviewerEditorSections.of(
+                promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content)));
+        return requirements;
     }
 
     /** The task type's prompt in use without its output fields: what every question of the type has to meet. */
@@ -161,6 +180,7 @@ public class ReviewPromptBuilder {
         }
 
         sb.append("Provide your verdict and feedback.\n");
+        sb.append(FIX_SUGGESTION_RULE);
 
         return sb.toString();
     }

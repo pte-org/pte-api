@@ -94,7 +94,7 @@ class QuestionGenerationBatchControllerTest {
         UUID id = UUID.randomUUID();
         when(questionsQuery.list(id, staff)).thenReturn(List.of(new BatchQuestionResponse(UUID.randomUUID(), 0, 0,
                 "READ_ALOUD", "B2", "SAVED", null, UUID.randomUUID(), "SPEAKING", "Bees", "The city council",
-                List.of(), null, null, null, null, null, null, 48, 6, 6)));
+                List.of(), null, null, null, null, null, null, 48, 6, 6, null)));
 
         mvc.perform(get(BASE + "/" + id + "/questions"))
                 .andExpect(status().isOk())

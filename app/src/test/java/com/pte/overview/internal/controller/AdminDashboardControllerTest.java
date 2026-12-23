@@ -54,11 +54,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminDashboardControllerTest {
 
     private static final String PATH = "/api/v1/dashboard/admin";
-    /** The nine sections an academic caller must never read (everything except the question bank). */
-    private static final List<String> OPERATIONS_SECTIONS = List.of("tenants", "learners", "recentTenants",
+    /** The eight sections an academic caller must never read (everything except the question bank). */
+    private static final List<String> OPERATIONS_SECTIONS = List.of("tenants", "recentTenants",
             "applications", "licenses", "subscriptions", "plans", "support", "revenue");
-    /** Phase 4: ten sections in all. */
-    private static final List<String> ALL_SECTIONS = List.of("tenants", "learners", "recentTenants",
+    /** Nine sections in all; learners left the admin side (students belong to their tenant only). */
+    private static final List<String> ALL_SECTIONS = List.of("tenants", "recentTenants",
             "applications", "licenses", "subscriptions", "plans", "support", "revenue", "questionBank");
     private static final JsonMapper JSON = JsonMapper.builder().findAndAddModules().build();
 
@@ -110,13 +110,13 @@ class AdminDashboardControllerTest {
     }
 
     private void assertNoFacadeWasTouched() {
-        verifyNoInteractions(fx.tenancy, fx.tenancyOverview, fx.revenueFacade, fx.itembank, fx.identity, fx.attempts,
+        verifyNoInteractions(fx.tenancy, fx.tenancyOverview, fx.revenueFacade, fx.itembank,
                 fx.billing, fx.support);
     }
 
     /** Everything except the item bank facade: the only one an academic caller's request may read. */
     private void assertNoOperationsFacadeWasTouched() {
-        verifyNoInteractions(fx.tenancy, fx.tenancyOverview, fx.revenueFacade, fx.identity, fx.attempts, fx.billing,
+        verifyNoInteractions(fx.tenancy, fx.tenancyOverview, fx.revenueFacade, fx.billing,
                 fx.support);
     }
 
@@ -154,15 +154,10 @@ class AdminDashboardControllerTest {
                 .andExpect(jsonPath("$.data.tenants.data.monthlyCreated[0].month").value("2025-11"))
                 .andExpect(jsonPath("$.data.tenants.data.monthlyCreated[11].month").value("2026-10"))
                 .andExpect(jsonPath("$.data.tenants.data.monthlyCreated[11].partial").value(true))
-                .andExpect(jsonPath("$.data.learners.data.totalStudents").value(156))
-                .andExpect(jsonPath("$.data.learners.data.totalSeats").value(760))
-                .andExpect(jsonPath("$.data.learners.data.activeLearners.current").value(300))
-                .andExpect(jsonPath("$.data.learners.data.topUtilisation.length()").value(5))
-                .andExpect(jsonPath("$.data.learners.data.topUtilisation[0].code").value("T4"))
-                .andExpect(jsonPath("$.data.learners.data.topUtilisation[0].utilisationPct").value(100.0))
+                .andExpect(jsonPath("$.data.learners").doesNotExist())
                 .andExpect(jsonPath("$.data.recentTenants.data.items.length()").value(3))
                 .andExpect(jsonPath("$.data.recentTenants.data.items[0].planName").value("Pro Pack"))
-                .andExpect(jsonPath("$.data.recentTenants.data.items[0].studentCount").value(90))
+                .andExpect(jsonPath("$.data.recentTenants.data.items[0].studentCount").doesNotExist())
                 .andExpect(jsonPath("$.data.recentTenants.data.items[0].seatLimit").value(100))
                 .andExpect(jsonPath("$.data.recentTenants.data.items[1].planName").doesNotExist())
                 .andExpect(jsonPath("$.data.applications.data.pending").value(7))
@@ -281,7 +276,7 @@ class AdminDashboardControllerTest {
         cached.perform(get(PATH).param("windowDays", "30")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.tenants.data.total").value(20))
                 .andExpect(jsonPath("$.data.revenue.data.currencies[0].currency").value("EUR"));
-        assertThat(redis.store).hasSize(10);
+        assertThat(redis.store).hasSize(9);
         SecurityContextHolder.clearContext();
         authenticate(null, "ACADEMIC_STAFF");
 
@@ -294,7 +289,7 @@ class AdminDashboardControllerTest {
         assertThat(body).doesNotContain("Alpha School").doesNotContain("Pro Pack").doesNotContain("Org One")
                 .doesNotContain("ONLINE_ORDERS").doesNotContain("VND");
         // the academic caller got an entry of its own (11 = 10 operations-bucket entries + 1 academic question bank)
-        assertThat(redis.store).hasSize(11);
+        assertThat(redis.store).hasSize(10);
     }
 
     // ---- 403 ----
@@ -438,11 +433,11 @@ class AdminDashboardControllerTest {
     // ---- contract of the controller ----
 
     @Test
-    void controllerAcceptsOnlyTheWindowParameterAndIsGuardedByThePlatformRoles() throws Exception {
-        Method handler = AdminDashboardController.class.getMethod("admin", String.class);
+    void controllerAcceptsOnlyTheWindowParametersAndIsGuardedByThePlatformRoles() throws Exception {
+        Method handler = AdminDashboardController.class.getMethod("admin", String.class, String.class, String.class, String.class);
 
-        assertThat(handler.getParameterCount()).isEqualTo(1);
-        assertThat(handler.getParameters()[0].getAnnotation(RequestParam.class).name()).isEqualTo("windowDays");
+        assertThat(handler.getParameters()).extracting(p -> p.getAnnotation(RequestParam.class).name())
+                .containsExactly("windowDays", "from", "to", "compare");
         assertThat(AdminDashboardController.class.getAnnotation(PreAuthorize.class).value())
                 .contains("PLATFORM_ADMIN").contains("PLATFORM_MANAGER").contains("ACADEMIC_MANAGER")
                 .contains("ACADEMIC_STAFF").contains("PLATFORM_AUTHOR")

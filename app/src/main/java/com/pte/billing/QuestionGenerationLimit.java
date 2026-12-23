@@ -18,9 +18,12 @@ public enum QuestionGenerationLimit {
     /** At most {@link #CONCURRENT_JOBS}; when several batches run, free slots go to the batch running the fewest. */
     CONCURRENT_JOBS_PER_BATCH("question_generation_max_concurrent_jobs_per_batch", 3, 1, 20, "jobs",
             "Generation jobs of one batch that may run at the same time"),
-    /** One write-review round costs up to five calls, so fewer would allow no round at all. */
-    CALLS_PER_ITEM("question_generation_max_calls_per_item", 40, 5, 200, "calls",
-            "AI calls one generated question may use (writing, review, media)"),
+    /**
+     * Set in write-review rounds, the unit an admin reads: one round is the writing, its retries and the review. The
+     * pipeline turns it into AI calls (rounds times the calls one round may need), so 1 round still allows a question.
+     */
+    ROUNDS_PER_ITEM("question_generation_max_rounds_per_item", 8, 1, 40, "rounds",
+            "Write-review rounds one generated question may use before it stops being rewritten"),
     /**
      * 0 keeps a paused batch until a person resumes or cancels it. The expiry is read when it is checked, so a new
      * value applies to the batches already paused too.

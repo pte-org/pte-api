@@ -254,7 +254,7 @@ class AdminRevenueSectionsTest {
         verify(fx.revenueFacade).paidAmountsPerRange(MonthBuckets.boundaries(NOW, OverviewConstants.BUCKET_ZONE_ID, 12));
         verifyNoMoreInteractions(fx.revenueFacade);
         // license-code activations (billing) and every other source are never read: online orders only
-        verifyNoInteractions(fx.billing, fx.tenancy, fx.tenancyOverview, fx.identity, fx.attempts, fx.support, fx.itembank);
+        verifyNoInteractions(fx.billing, fx.tenancy, fx.tenancyOverview, fx.support, fx.itembank);
     }
 
     @Test

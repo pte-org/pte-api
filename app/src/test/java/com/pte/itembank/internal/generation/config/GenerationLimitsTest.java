@@ -32,6 +32,32 @@ class GenerationLimitsTest {
     }
 
     @Test
+    void theAdminSetsRoundsAndThePipelineGetsTheirCalls() {
+        when(settings.questionGenerationLimit(eq(QuestionGenerationLimit.ROUNDS_PER_ITEM), anyInt())).thenReturn(8);
+
+        assertThat(limits.maxRoundsPerItem()).isEqualTo(8);
+        assertThat(limits.maxCallsPerItem()).isEqualTo(8 * properties.getLimits().getMaxCallsPerRound());
+    }
+
+    @Test
+    void withoutASettingTheDeployedCallsGiveTheRounds() {
+        properties.getLimits().setMaxCallsPerItem(40);
+        when(settings.questionGenerationLimit(eq(QuestionGenerationLimit.ROUNDS_PER_ITEM), anyInt()))
+                .thenAnswer(call -> call.getArgument(1));
+
+        assertThat(limits.maxRoundsPerItem()).isEqualTo(8);
+        assertThat(limits.maxCallsPerItem()).isEqualTo(40);
+    }
+
+    @Test
+    void oneRoundIsTheLeastAQuestionGets() {
+        assertThat(QuestionGenerationLimit.ROUNDS_PER_ITEM.minimum()).isEqualTo(1);
+        when(settings.questionGenerationLimit(eq(QuestionGenerationLimit.ROUNDS_PER_ITEM), anyInt())).thenReturn(1);
+
+        assertThat(limits.maxCallsPerItem()).isEqualTo(properties.getLimits().getMaxCallsPerRound());
+    }
+
+    @Test
     void theCodeDefaultsAreUnchanged() {
         QuestionGenerationProperties.Limits defaults = properties.getLimits();
 

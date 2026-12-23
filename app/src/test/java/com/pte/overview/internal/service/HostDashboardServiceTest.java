@@ -211,7 +211,7 @@ class HostDashboardServiceTest {
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(cache, times(2)).getOrCompute(key.capture(), eq(OverviewConstants.HOST_SERIES_TTL),
                 eq(MonthlySeries.class), any());
-        assertThat(key.getAllValues()).containsOnly("dash:host:v1:" + TENANT + ":30:attempts-monthly");
+        assertThat(key.getAllValues()).containsOnly("dash:host:v4:" + TENANT + ":30:attempts-monthly");
     }
 
     @Test

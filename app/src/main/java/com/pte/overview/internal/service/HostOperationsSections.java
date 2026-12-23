@@ -48,8 +48,8 @@ public class HostOperationsSections {
         this.cache = cache;
     }
 
-    public Grading grading(UUID tenantId, int windowDays) {
-        String key = DashboardCacheKeys.host(tenantId, windowDays, OverviewConstants.CACHE_SECTION_GRADING);
+    public Grading grading(UUID tenantId, String windowToken) {
+        String key = DashboardCacheKeys.host(tenantId, windowToken, OverviewConstants.CACHE_SECTION_GRADING);
         ScoringBacklog backlog = cache.getOrCompute(key, OverviewConstants.HOST_GRADING_TTL, ScoringBacklog.class,
                 () -> scoring.backlog(tenantId));
         return new Grading(backlog.pendingAnswers(), backlog.aiScoringAnswers(), backlog.failedAnswers(),

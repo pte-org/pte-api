@@ -21,7 +21,7 @@ class DashboardCacheKeysTest {
     void keyEmbedsPrefixSchemaVersionTenantWindowAndSeries() {
         String key = DashboardCacheKeys.host(TENANT_A, 30, SERIES);
 
-        assertThat(key).isEqualTo("dash:host:v1:" + TENANT_A + ":30:attempts-monthly");
+        assertThat(key).isEqualTo("dash:host:v4:" + TENANT_A + ":30:attempts-monthly");
         assertThat(key).contains(OverviewConstants.CACHE_SCHEMA_VERSION).contains(TENANT_A.toString());
     }
 
@@ -54,7 +54,7 @@ class DashboardCacheKeysTest {
         assertThat(segments).hasSize(6);
         assertThat(segments[2]).isEqualTo(OverviewConstants.CACHE_SCHEMA_VERSION);
         // A different version in that slot produces a different key by construction.
-        String bumped = String.join(":", segments[0], segments[1], "v2", segments[3], segments[4], segments[5]);
+        String bumped = String.join(":", segments[0], segments[1], "v-next", segments[3], segments[4], segments[5]);
         assertThat(bumped).isNotEqualTo(DashboardCacheKeys.host(TENANT_A, 30, SERIES));
     }
 

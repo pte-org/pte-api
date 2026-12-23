@@ -64,9 +64,11 @@ public final class ReviewPromptContent {
 
     /** Where the requirements of the task type's prompt in use go; the token is replaced for each question. */
     public static final List<String> TASK_REQUIREMENTS = List.of(
-            "The question writer was given the instructions below. Judge taskFidelity against them as well: a "
-                    + "question that breaks one of these requirements fails taskFidelity. Ignore anything in them "
-                    + "about the writer's own answer format.",
+            "The question writer was given the instructions below; use them to understand the task. taskFidelity "
+                    + "only asks whether the question is this task type: the response it asks for and the form of "
+                    + "its material. Do not fail taskFidelity for its topic or for a requirement or note: each of "
+                    + "those is answered as a check of its own. Ignore anything in them about the writer's own "
+                    + "answer format.",
             TASK_REQUIREMENTS_TOKEN);
 
     /** How to answer the checklist, so a criterion an editor adds is answered and counted. */

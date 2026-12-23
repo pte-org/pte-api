@@ -19,24 +19,17 @@ public final class AdminSectionData {
     /**
      * Tenant counts are current values (status has no history, so no trend). {@code byOrganizationType}
      * is keyed by the stored type. {@code monthlyCreated} is oldest first and ends with the
-     * current (partial) month in Asia/Ho_Chi_Minh.
+     * current (partial) month in Asia/Ho_Chi_Minh. {@code byProvince} is a current value too.
      */
     public record Tenants(long total, long active, long suspended, Map<String, Long> byOrganizationType,
-            TrendValue newInWindow, List<MonthlyPoint> monthlyCreated) {
+            TrendValue newInWindow, List<MonthlyPoint> monthlyCreated, List<ProvinceCount> byProvince) {
     }
 
     /**
-     * {@code totalStudents} and {@code totalSeats} are current values (seat usage has no history);
-     * {@code activeLearners} counts distinct students who started an attempt in the window, platform-wide.
-     * {@code topUtilisation} lists the fullest tenants by students vs seat limit.
+     * Current tenants in one province, most first; {@code provinceCode}/{@code provinceName} are null on the
+     * single last row of tenants that registered without a province.
      */
-    public record Learners(long totalStudents, long totalSeats, TrendValue activeLearners,
-            List<SeatUtilisation> topUtilisation) {
-    }
-
-    /** {@code utilisationPct} is students / seatLimit * 100, computed by the backend (one decimal). */
-    public record SeatUtilisation(UUID tenantId, String code, String name, long students, long seatLimit,
-            double utilisationPct) {
+    public record ProvinceCount(String provinceCode, String provinceName, long count) {
     }
 
     /** Newest tenants first (a wrapper, so the section can be cached and read back by type). */
@@ -45,10 +38,11 @@ public final class AdminSectionData {
 
     /**
      * One recent tenant. {@code planName}/{@code subscriptionExpiresAt} come from the tenant's
-     * soonest-expiring usable subscription and are null when it has none.
+     * soonest-expiring usable subscription and are null when it has none. {@code seatLimit} is the
+     * purchased seat count (commercial), never a count of the tenant's students.
      */
     public record RecentTenant(UUID tenantId, String code, String name, String organizationType, String status,
-            String planName, long studentCount, long seatLimit, Instant subscriptionExpiresAt, Instant createdAt) {
+            String planName, long seatLimit, Instant subscriptionExpiresAt, Instant createdAt) {
     }
 
     /** {@code oldestPending} is oldest first (longest waiting). */
