@@ -11,6 +11,7 @@ import com.pte.shared.web.PagedResult;
 import com.pte.support.domain.SupportTicket;
 import com.pte.support.domain.SupportTicketNote;
 import com.pte.support.domain.enums.TicketCategory;
+import com.pte.support.domain.enums.TicketEntityType;
 import com.pte.support.domain.enums.TicketStatus;
 import com.pte.support.dto.event.SupportTicketNoteAddedEvent;
 import com.pte.support.dto.event.SupportTicketStatusChangedEvent;
@@ -108,6 +109,13 @@ public class SupportTicketService {
         return new PagedResult<>(data, new PageMeta(result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages(),
                 result.isFirst(), result.isLast(), result.hasNext(), result.hasPrevious()));
+    }
+
+    /** Questions the caller's centre has reported and that are still being looked at. */
+    @Transactional(readOnly = true)
+    public List<String> reportedQuestionIds(CurrentUser caller) {
+        return ticketRepository.findEntityIds(caller.tenantId(), TicketEntityType.QUESTION,
+                List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS));
     }
 
     @Transactional(readOnly = true)
