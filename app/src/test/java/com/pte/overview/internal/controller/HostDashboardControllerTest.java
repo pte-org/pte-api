@@ -64,6 +64,8 @@ class HostDashboardControllerTest {
     private HostDashboardFixtures fx;
     private AnnotationConfigApplicationContext context;
     private MockMvc mvc;
+    private final com.pte.overview.internal.service.HostExamGradingService examGrading =
+            mock(com.pte.overview.internal.service.HostExamGradingService.class);
 
     @BeforeEach
     void setUp() {
@@ -86,7 +88,7 @@ class HostDashboardControllerTest {
         HostDashboardService service = fx.service(cache);
         context = new AnnotationConfigApplicationContext();
         context.register(MethodSecurityConfig.class);
-        context.registerBean(HostDashboardController.class, () -> new HostDashboardController(service));
+        context.registerBean(HostDashboardController.class, () -> new HostDashboardController(service, examGrading));
         context.refresh();
         return MockMvcBuilders.standaloneSetup(context.getBean(HostDashboardController.class))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -108,6 +110,30 @@ class HostDashboardControllerTest {
     }
 
     // ---- 200 ----
+
+    @Test
+    void hostAdminGetsTheGradingStageOfTheirOwnTenantsExams() throws Exception {
+        UUID exam = UUID.randomUUID();
+        when(examGrading.statuses(TENANT)).thenReturn(java.util.List.of(
+                new com.pte.overview.internal.dto.response.ExamGradingStatusResponse(exam,
+                        com.pte.overview.internal.dto.response.ExamGradingStage.FAILED, 2, 1, true, 0)));
+        authenticate(TENANT, "HOST_ADMIN");
+
+        mvc.perform(get(PATH + "/exam-grading").param("tenantId", OTHER_TENANT.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].sessionPublicId").value(exam.toString()))
+                .andExpect(jsonPath("$.data[0].stage").value("FAILED"))
+                .andExpect(jsonPath("$.data[0].failedAnswers").value(2));
+        verify(examGrading, never()).statuses(OTHER_TENANT);
+    }
+
+    @Test
+    void onlyAHostAdminSeesTheExamGradingStages() throws Exception {
+        authenticate(TENANT, "PROCTOR");
+
+        mvc.perform(get(PATH + "/exam-grading")).andExpect(status().isForbidden());
+        verifyNoInteractions(examGrading);
+    }
 
     @Test
     void hostAdminGetsTheFullEnvelopeWithEverySectionOk() throws Exception {

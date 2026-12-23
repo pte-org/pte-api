@@ -9,6 +9,7 @@ public final class OverviewConstants {
 
     public static final String API_BASE = "/api/v1/dashboard";
     public static final String HOST_PATH = "/host";
+    public static final String HOST_EXAM_GRADING_PATH = "/host/exam-grading";
     public static final String PARAM_WINDOW_DAYS = "windowDays";
     public static final String PARAM_FROM = "from";
     public static final String PARAM_TO = "to";

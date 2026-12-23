@@ -1,5 +1,9 @@
 package com.pte.overview.internal.controller;
 
+import com.pte.overview.internal.dto.response.ExamGradingStatusResponse;
+import com.pte.overview.internal.service.HostExamGradingService;
+import java.util.List;
+
 import com.pte.overview.internal.constant.OverviewConstants;
 import com.pte.overview.internal.dto.response.HostDashboardResponse;
 import com.pte.overview.internal.service.HostDashboardService;
@@ -30,9 +34,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class HostDashboardController {
 
     private final HostDashboardService hostDashboardService;
+    private final HostExamGradingService examGradingService;
 
-    public HostDashboardController(HostDashboardService hostDashboardService) {
+    public HostDashboardController(HostDashboardService hostDashboardService,
+            HostExamGradingService examGradingService) {
         this.hostDashboardService = hostDashboardService;
+        this.examGradingService = examGradingService;
+    }
+
+    /** The host's exams that still have answers to score, results to finalise or reports to publish. */
+    @GetMapping(OverviewConstants.HOST_EXAM_GRADING_PATH)
+    public ApiResponse<List<ExamGradingStatusResponse>> examGrading() {
+        return ApiResponse.success(examGradingService.statuses(tenantOf(CurrentUserContext.required())));
+    }
+
+    private static java.util.UUID tenantOf(CurrentUser caller) {
+        if (caller.tenantId() == null) {
+            throw new AccessDeniedException(SharedConstants.ACCESS_DENIED);
+        }
+        return caller.tenantId();
     }
 
     @GetMapping(OverviewConstants.HOST_PATH)
