@@ -28,7 +28,7 @@ public final class OverviewConstants {
     public static final int UPCOMING_SESSIONS_LIMIT = 5;
 
     /** Bump when a cached payload shape changes so stale entries are never deserialised. */
-    public static final String CACHE_SCHEMA_VERSION = "v4";
+    public static final String CACHE_SCHEMA_VERSION = "v5";
     public static final String CACHE_KEY_PREFIX = "dash";
     public static final String CACHE_SCOPE_HOST = "host";
     public static final Duration HOST_SERIES_TTL = Duration.ofSeconds(30);

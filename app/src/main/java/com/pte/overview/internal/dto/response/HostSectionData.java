@@ -42,10 +42,13 @@ public final class HostSectionData {
 
     /**
      * Grading backlog (point-in-time counts). {@code closedSessionsAwaitingFinalisation} counts
-     * sessions whose grading cohort is frozen but not yet completed.
+     * sessions whose grading cohort is frozen but not yet completed. {@code reportsAwaitingPublication}
+     * counts unpublished reports (one per attempt); {@code sessionsAwaitingPublication} counts the exams
+     * they belong to, which is what the host publishes.
      */
     public record Grading(long pendingAnswers, long aiScoringAnswers, long failedAnswers,
-            long closedSessionsAwaitingFinalisation, long reportsAwaitingPublication) {
+            long closedSessionsAwaitingFinalisation, long reportsAwaitingPublication,
+            long sessionsAwaitingPublication) {
     }
 
     /**

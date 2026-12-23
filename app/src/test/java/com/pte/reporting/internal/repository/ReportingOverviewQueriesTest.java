@@ -24,15 +24,37 @@ class ReportingOverviewQueriesTest {
     private ExamResultRepository reports;
 
     private void report(UUID tenant, boolean published, boolean deleted) {
+        report(tenant, UUID.randomUUID(), published, deleted);
+    }
+
+    private void report(UUID tenant, UUID session, boolean published, boolean deleted) {
         ExamResult report = new ExamResult();
         report.setTenantId(tenant);
         report.setStudentPublicId(UUID.randomUUID());
         report.setAttemptPublicId(UUID.randomUUID());
-        report.setSessionPublicId(UUID.randomUUID());
+        report.setSessionPublicId(session);
         report.setPublished(published);
         report.setPublishedAt(published ? Instant.parse("2026-10-01T00:00:00Z") : null);
         report.setDeleted(deleted);
         reports.saveAndFlush(report);
+    }
+
+    @Test
+    void countsTheExamsThatStillHaveAnUnpublishedReport() {
+        UUID tenant = UUID.randomUUID();
+        UUID twoWaiting = UUID.randomUUID();
+        UUID oneWaiting = UUID.randomUUID();
+        UUID allPublished = UUID.randomUUID();
+        report(tenant, twoWaiting, false, false);
+        report(tenant, twoWaiting, false, false);
+        report(tenant, oneWaiting, false, false);
+        report(tenant, oneWaiting, true, false);
+        report(tenant, allPublished, true, false);
+        report(tenant, UUID.randomUUID(), false, true);
+        report(UUID.randomUUID(), UUID.randomUUID(), false, false);
+
+        assertThat(service.countAwaitingPublication(tenant)).isEqualTo(3);
+        assertThat(service.countSessionsAwaitingPublication(tenant)).isEqualTo(2);
     }
 
     @Test

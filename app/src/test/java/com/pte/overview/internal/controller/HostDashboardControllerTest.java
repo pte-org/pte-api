@@ -185,6 +185,7 @@ class HostDashboardControllerTest {
                 .andExpect(jsonPath("$.data.grading.data.failedAnswers").value(1))
                 .andExpect(jsonPath("$.data.grading.data.closedSessionsAwaitingFinalisation").value(3))
                 .andExpect(jsonPath("$.data.grading.data.reportsAwaitingPublication").value(4))
+                .andExpect(jsonPath("$.data.grading.data.sessionsAwaitingPublication").value(2))
                 .andExpect(jsonPath("$.data.subscription.data.current.length()").value(1))
                 .andExpect(jsonPath("$.data.subscription.data.current[0].planName").value("Tenant A Exam Pack"))
                 .andExpect(jsonPath("$.data.subscription.data.daysToExpiry").value(12))

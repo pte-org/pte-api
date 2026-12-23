@@ -31,6 +31,12 @@ public class ReportingOverviewService {
         return bySession;
     }
 
+    /** The tenant's exams with at least one report not yet published, the unit the host publishes by. */
+    @Transactional(readOnly = true)
+    public long countSessionsAwaitingPublication(UUID tenantId) {
+        return reportRepository.countSessionsWithUnpublishedByTenant(tenantId);
+    }
+
     /** Attempt reports of the tenant that have been created but not yet published to the student. */
     @Transactional(readOnly = true)
     public long countAwaitingPublication(UUID tenantId) {

@@ -21,7 +21,7 @@ class DashboardCacheKeysTest {
     void keyEmbedsPrefixSchemaVersionTenantWindowAndSeries() {
         String key = DashboardCacheKeys.host(TENANT_A, 30, SERIES);
 
-        assertThat(key).isEqualTo("dash:host:v4:" + TENANT_A + ":30:attempts-monthly");
+        assertThat(key).isEqualTo("dash:host:v5:" + TENANT_A + ":30:attempts-monthly");
         assertThat(key).contains(OverviewConstants.CACHE_SCHEMA_VERSION).contains(TENANT_A.toString());
     }
 

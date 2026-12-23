@@ -14,6 +14,11 @@ public interface ExamResultRepository extends JpaRepository<ExamResult, Long>,
 
     Optional<ExamResult> findByAttemptPublicId(UUID attemptPublicId);
 
+    /** Overview: how many of the tenant's exams still have at least one unpublished report. */
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(DISTINCT r.sessionPublicId) FROM ExamResult r "
+            + "WHERE r.tenantId = :tenantId AND r.published = false AND r.deleted = false")
+    long countSessionsWithUnpublishedByTenant(@org.springframework.data.repository.query.Param("tenantId") UUID tenantId);
+
     /** Overview: the tenant's unpublished reports counted per exam. */
     @org.springframework.data.jpa.repository.Query("SELECT r.sessionPublicId, COUNT(r) FROM ExamResult r "
             + "WHERE r.tenantId = :tenantId AND r.published = false AND r.deleted = false GROUP BY r.sessionPublicId")
