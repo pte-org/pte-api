@@ -9,5 +9,6 @@ public enum ExaminerGradingOperation {
     REGRADE,
     REPORT_ISSUE,
     RESOLVE_ISSUE,
+    WITHDRAW_ISSUE,
     REASSIGN
 }
