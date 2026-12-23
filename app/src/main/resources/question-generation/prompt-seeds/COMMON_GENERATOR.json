@@ -62,9 +62,7 @@
           "label": "",
           "text": "",
           "items": [
-            "If the topic hint is not a clear subject, write about the closest meaningful subject it suggests (for example, \"haha\" or \"hihi\" suggest laughter or comedy)",
-            "If the topic hint suggests no subject at all, choose a suitable everyday topic yourself",
-            "Add a string field \"topicHintReading\" at the root of the JSON: \"AS_GIVEN\" when you wrote about the topic hint as given or there is none, \"RELATED\" when you wrote about a subject it suggests, \"NONE\" when it suggested no subject and you chose the topic yourself"
+            "The topic hint has already been read as a clear subject: write about it as given"
           ],
           "levels": [],
           "sentToAi": true

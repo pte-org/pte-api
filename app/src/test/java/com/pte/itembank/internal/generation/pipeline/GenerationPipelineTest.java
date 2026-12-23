@@ -47,6 +47,8 @@ class GenerationPipelineTest {
     private final GenerationItemStateService itemState = mock(GenerationItemStateService.class);
     private final QuestionGenerationProperties properties = new QuestionGenerationProperties();
     private final AvoidTopicsProvider avoidTopicsProvider = mock(AvoidTopicsProvider.class);
+    private final com.pte.itembank.internal.generation.job.TopicInterpreter topicInterpreter =
+            mock(com.pte.itembank.internal.generation.job.TopicInterpreter.class);
     private final LlmItemReviewer itemReviewer = mock(LlmItemReviewer.class);
     private final MediaRenderer mediaRenderer = mock(MediaRenderer.class);
     private final GenerationLiveFeed liveFeed = mock(GenerationLiveFeed.class);
@@ -56,7 +58,8 @@ class GenerationPipelineTest {
     private final StepHolds holds = mock(StepHolds.class);
     private final GenerationPipeline pipeline = new GenerationPipeline(List.of(generator), writer, itemState,
             properties, avoidTopicsProvider, itemReviewer, mediaRenderer, liveFeed, imageReviewer,
-            new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties), holds);
+            new GenerationLimits(mock(BillingSettingsService.class, call -> call.getArgument(1)), properties), holds,
+            topicInterpreter);
     private final JobClaim claim = new JobClaim(5L, UUID.randomUUID(), UUID.randomUUID(), "MC_READING_SINGLE",
             CefrLevel.C1, QuestionPool.EXAM, "Climate", "worker-1");
     private final CurrentUser admin = new CurrentUser(claim.requesterId(), null, List.of("PLATFORM_ADMIN"));

@@ -199,22 +199,4 @@ class DraftParserTest {
     void changedIndexes_DifferentWordCountsHaveNoPositions() {
         assertArrayEquals(new int[0], HiwWordDiff.changedIndexes("one two three", "one two"));
     }
-
-    @Test
-    void theWriterSaysHowItReadTheTopicHint() {
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"RELATED\"}"))
-                .isEqualTo(TopicHintReading.RELATED);
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"none\"}"))
-                .isEqualTo(TopicHintReading.NONE);
-    }
-
-    @Test
-    void aReplyWithoutTheReadingOrWithAnythingElseKeepsTheTopicAsAsked() {
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topic\": \"Pottery\"}"))
-                .isEqualTo(TopicHintReading.AS_GIVEN);
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("{\"topicHintReading\": \"maybe\"}"))
-                .isEqualTo(TopicHintReading.AS_GIVEN);
-        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintReading("not json"))
-                .isEqualTo(TopicHintReading.AS_GIVEN);
-    }
 }

@@ -5,7 +5,6 @@ import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.DraftParser;
 import com.pte.itembank.internal.generation.draft.DraftToQuestionMapper;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
-import com.pte.itembank.internal.generation.draft.TopicHintReading;
 import com.pte.itembank.internal.generation.exception.GenerationRequestInvalidException;
 import com.pte.itembank.internal.generation.pipeline.GenerationCallBudget;
 import com.pte.itembank.internal.generation.pipeline.GeneratedItem;
@@ -145,16 +144,15 @@ public class LlmItemGenerator implements ItemGenerator {
     }
 
     private static ParsedDraft checked(ParsedDraft parsed) {
-        DraftChecks.jsonRead(parsed.draft(), parsed.hint(), parsed.topicHintReading());
+        DraftChecks.jsonRead(parsed.draft(), parsed.hint());
         return parsed;
     }
 
     private ParsedDraft parse(String json, String taskTypeKey) {
-        return new ParsedDraft(draftParser.parse(json, taskTypeKey), draftParser.parseHint(json),
-                draftParser.parseTopicHintReading(json));
+        return new ParsedDraft(draftParser.parse(json, taskTypeKey), draftParser.parseHint(json));
     }
 
-    private record ParsedDraft(ItemDraft draft, AnswerHint hint, TopicHintReading topicHintReading) {
+    private record ParsedDraft(ItemDraft draft, AnswerHint hint) {
     }
 
     private String extractStimulusText(ItemDraft draft) {

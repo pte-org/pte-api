@@ -19,6 +19,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * OpenAI-compatible chat transport for the 9router. It logs only the role, model, duration, token usage and an
@@ -63,19 +64,33 @@ public class NineRouterLlmGateway implements LlmGateway {
 
     @Override
     public String completeJson(LlmRole role, String systemPrompt, String userPrompt) {
+        return completeJson(role, systemPrompt, userPrompt, GenerationLiveContext.sinkFor(role));
+    }
+
+    @Override
+    public String completeJsonUnstreamed(LlmRole role, String systemPrompt, String userPrompt) {
+        return completeJson(role, systemPrompt, userPrompt, TokenSink.NONE);
+    }
+
+    private String completeJson(LlmRole role, String systemPrompt, String userPrompt, TokenSink sink) {
         String model = role == LlmRole.GENERATOR ? llm.getGeneratorModel() : llm.getReviewerModel();
         double temperature = role == LlmRole.GENERATOR ? llm.getGeneratorTemperature()
                 : llm.getReviewerTemperature();
-        TokenSink sink = GenerationLiveContext.sinkFor(role);
         boolean streamed = sink != TokenSink.NONE;
-        String body = requestBody(model, temperature, systemPrompt, userPrompt, streamed);
+        String body = ChatRequestBody.of(jsonMapper, llm, model, temperature, systemPrompt, userPrompt, streamed);
         long started = System.nanoTime();
+        return withRetries(role, model, true,
+                () -> streamed ? postStreamed(body, role, model, started, sink) : post(body, role, model, started));
+    }
+
+    /** A provider down for a moment is asked again; an empty answer too when {@code emptyRetried}. */
+    private String withRetries(LlmRole role, String model, boolean emptyRetried, Supplier<String> call) {
         for (int attempt = 1; ; attempt++) {
             try {
-                return streamed ? postStreamed(body, role, model, started, sink) : post(body, role, model, started);
+                return call.get();
             } catch (LlmProviderException failure) {
-                boolean retry = (failure.getType() == LlmFailureType.UNAVAILABLE
-                        || failure.getType() == LlmFailureType.EMPTY_RESPONSE) && attempt < MAX_ATTEMPTS;
+                boolean retry = (failure.getType() == LlmFailureType.UNAVAILABLE || (emptyRetried
+                        && failure.getType() == LlmFailureType.EMPTY_RESPONSE)) && attempt < MAX_ATTEMPTS;
                 LOG.warn("Generation provider call failed: role={}, model={}, code={}, attempt={}, retry={}",
                         role, model, failure.getMessage(), attempt, retry);
                 if (!retry) {
@@ -97,40 +112,9 @@ public class NineRouterLlmGateway implements LlmGateway {
                 Map.of("type", "image_url", "image_url",
                         Map.of("url", "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(image))),
                 Map.of("type", "text", "text", userPrompt));
-        String body = requestBody(model, temperature, systemPrompt, content, false);
+        String body = ChatRequestBody.of(jsonMapper, llm, model, temperature, systemPrompt, content, false);
         long started = System.nanoTime();
-        for (int attempt = 1; ; attempt++) {
-            try {
-                return post(body, role, model, started);
-            } catch (LlmProviderException failure) {
-                if (failure.getType() != LlmFailureType.UNAVAILABLE || attempt >= MAX_ATTEMPTS) {
-                    throw failure;
-                }
-                pause();
-            }
-        }
-    }
-
-    private String requestBody(String model, double temperature, String systemPrompt, Object userContent,
-                               boolean streamed) {
-        Map<String, Object> request = new LinkedHashMap<>();
-        request.put("model", model);
-        request.put("temperature", temperature);
-        // 0 = no cap: reasoning models spend their token allowance on thinking and can return an empty answer.
-        if (llm.getMaxTokens() > 0) {
-            request.put("max_tokens", llm.getMaxTokens());
-        }
-        // The 9router combo models stream (text/event-stream) unless told otherwise; unwatched calls read one body.
-        request.put("stream", streamed);
-        if (streamed) {
-            // Without this a stream carries no token counts, and the AI overview could not show what was spent.
-            request.put("stream_options", Map.of("include_usage", true));
-        }
-        request.put("response_format", Map.of("type", "json_object"));
-        request.put("messages", List.of(
-                Map.of("role", "system", "content", systemPrompt),
-                Map.of("role", "user", "content", userContent)));
-        return jsonMapper.writeValueAsString(request);
+        return withRetries(role, model, false, () -> post(body, role, model, started));
     }
 
     private String post(String body, LlmRole role, String model, long started) {

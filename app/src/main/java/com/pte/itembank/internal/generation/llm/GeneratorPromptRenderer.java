@@ -22,9 +22,10 @@ public final class GeneratorPromptRenderer {
     }
 
     public static String render(String commonPrompt, GenerationRequest request) {
-        String hint = request.topicHint() == null || request.topicHint().isBlank()
+        String topic = request.writingTopic();
+        String hint = topic == null || topic.isBlank()
                 ? NONE
-                : TOPIC_OPEN + sanitizeTopicHint(request.topicHint()) + TOPIC_CLOSE;
+                : TOPIC_OPEN + sanitizeTopicHint(topic) + TOPIC_CLOSE;
         String avoid = request.avoidTopics() != null && !request.avoidTopics().isBlank()
                 ? request.avoidTopics()
                 : NONE;

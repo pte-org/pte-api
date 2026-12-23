@@ -17,8 +17,6 @@ import java.util.List;
 @Component
 public class DraftParser {
 
-    private static final String TOPIC_HINT_READING = "topicHintReading";
-
     private final JsonMapper mapper;
 
     public DraftParser(JsonMapper mapper) {
@@ -36,21 +34,6 @@ public class DraftParser {
             throw new GenerationRequestInvalidException(
                     QuestionGenerationConstants.GENERATION_SCHEMA_INVALID,
                     QuestionGenerationConstants.DRAFT_JSON_UNREADABLE);
-        }
-    }
-
-    /**
-     * How the writer says it read the topic hint. Optional: a reply without it, or with an unknown value, keeps the
-     * topic as asked; it never fails a draft.
-     */
-    public TopicHintReading parseTopicHintReading(String json) {
-        try {
-            String reading = mapper.readTree(json).path(TOPIC_HINT_READING).asText("").strip();
-            return java.util.Arrays.stream(TopicHintReading.values())
-                    .filter(value -> value.name().equalsIgnoreCase(reading)).findFirst()
-                    .orElse(TopicHintReading.AS_GIVEN);
-        } catch (Exception unreadable) {
-            return TopicHintReading.AS_GIVEN;
         }
     }
 

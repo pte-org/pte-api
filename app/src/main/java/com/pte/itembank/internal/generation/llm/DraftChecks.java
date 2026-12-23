@@ -3,7 +3,6 @@ package com.pte.itembank.internal.generation.llm;
 import com.pte.itembank.internal.generation.constant.GenerationLiveConstants;
 import com.pte.itembank.internal.generation.draft.AnswerHint;
 import com.pte.itembank.internal.generation.draft.ItemDraft;
-import com.pte.itembank.internal.generation.draft.TopicHintReading;
 import com.pte.itembank.internal.generation.live.GenerationLiveContext;
 import com.pte.itembank.internal.generation.live.LiveEvent;
 import com.pte.itembank.internal.generation.pipeline.GenerationRequest;
@@ -40,6 +39,15 @@ final class DraftChecks {
                 text(GenerationLiveConstants.DETAIL_PROMPT_KEY, request.promptKey()),
                 text(GenerationLiveConstants.DETAIL_CEFR, String.valueOf(request.cefrLevel())),
                 text(GenerationLiveConstants.DETAIL_TOPIC, hint)));
+        // How the hint was read before the first round, said here so the person knows before the writer begins.
+        String readKey = request.topicReading() == null ? null : switch (request.topicReading()) {
+            case RELATED -> GenerationLiveConstants.DETAIL_TOPIC_RELATED;
+            case NONE -> GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR;
+            case AS_GIVEN -> null;
+        };
+        if (readKey != null && request.topic() != null && !request.topic().isBlank()) {
+            details.add(DraftMeasures.line(readKey, GenerationLiveConstants.UNIT_TEXT, request.topic(), null));
+        }
         if (!avoided.isEmpty()) {
             details.add(DraftMeasures.line(GenerationLiveConstants.DETAIL_AVOIDED_TOPICS,
                     GenerationLiveConstants.UNIT_TEXT, String.join(TOPIC_SEPARATOR, avoided), avoided.size()));
@@ -68,23 +76,10 @@ final class DraftChecks {
                         output == null ? 0 : output.length())));
     }
 
-    /**
-     * The JSON was read: every field the model filled in is listed, and the topic the writer wrote about when it did
-     * not take the topic hint as given (a subject the hint suggests, or one it chose itself), so the person learns why
-     * the topic differs.
-     */
-    static void jsonRead(ItemDraft draft, AnswerHint hint, TopicHintReading reading) {
-        List<LiveEvent.CheckDetail> details = new ArrayList<>(DraftMeasures.present(draft, hint));
-        String key = reading == null ? null : switch (reading) {
-            case RELATED -> GenerationLiveConstants.DETAIL_TOPIC_RELATED;
-            case NONE -> GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR;
-            case AS_GIVEN -> null;
-        };
-        if (key != null && draft.topic() != null && !draft.topic().isBlank()) {
-            details.add(DraftMeasures.line(key, GenerationLiveConstants.UNIT_TEXT, draft.topic(), null));
-        }
+    /** The JSON was read: every field the model filled in is listed. */
+    static void jsonRead(ItemDraft draft, AnswerHint hint) {
         report(GenerationLiveConstants.CHECK_JSON, GenerationLiveConstants.CHECK_PASSED,
-                Map.of(GenerationLiveConstants.FACT_RETRY, String.valueOf(false)), details);
+                Map.of(GenerationLiveConstants.FACT_RETRY, String.valueOf(false)), DraftMeasures.present(draft, hint));
     }
 
     /** @param retry the JSON was broken and the model is asked once more */

@@ -2,6 +2,7 @@ package com.pte.itembank.internal.generation.pipeline;
 
 import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants;
 import com.pte.itembank.internal.generation.domain.ImageKind;
+import com.pte.itembank.internal.generation.draft.TopicHintReading;
 import com.pte.itembank.domain.enums.CefrLevel;
 import com.pte.itembank.domain.enums.QuestionPool;
 
@@ -9,11 +10,20 @@ import java.util.UUID;
 
 /**
  * What the generator is asked to make for one slot of a job. {@code feedback} is the reviewer's suggestion when this
- * is the rewrite of a draft the reviewer rejected; it is null on the first attempt.
+ * is the rewrite of a draft the reviewer rejected; it is null on the first attempt. {@code topicReading} is how the
+ * topic hint was read before the first round, and {@code topic} the subject that reading gave; both null when the
+ * hint was not read (none was given, or a request made before hints were read).
  */
 public record GenerationRequest(UUID jobPublicId, int itemIndex, String taskTypeKey, CefrLevel cefrLevel,
                                 QuestionPool pool, String topicHint, String avoidTopics, String feedback,
-                                ImageKind imageKind) {
+                                ImageKind imageKind, TopicHintReading topicReading, String topic) {
+
+    public GenerationRequest(UUID jobPublicId, int itemIndex, String taskTypeKey, CefrLevel cefrLevel,
+                             QuestionPool pool, String topicHint, String avoidTopics, String feedback,
+                             ImageKind imageKind) {
+        this(jobPublicId, itemIndex, taskTypeKey, cefrLevel, pool, topicHint, avoidTopics, feedback, imageKind, null,
+                null);
+    }
 
     public GenerationRequest(UUID jobPublicId, int itemIndex, String taskTypeKey, CefrLevel cefrLevel,
                              QuestionPool pool, String topicHint, String avoidTopics, String feedback) {
@@ -33,7 +43,18 @@ public record GenerationRequest(UUID jobPublicId, int itemIndex, String taskType
     /** The same request, now carrying what the reviewer asked to change. */
     public GenerationRequest withFeedback(String reviewerFeedback) {
         return new GenerationRequest(jobPublicId, itemIndex, taskTypeKey, cefrLevel, pool, topicHint, avoidTopics,
-                reviewerFeedback, imageKind);
+                reviewerFeedback, imageKind, topicReading, topic);
+    }
+
+    /** The same request with the topic hint read: the writer is given {@code read.topic()} to write about. */
+    public GenerationRequest withTopic(TopicHintReading reading, String readTopic) {
+        return new GenerationRequest(jobPublicId, itemIndex, taskTypeKey, cefrLevel, pool, topicHint, avoidTopics,
+                feedback, imageKind, reading, readTopic);
+    }
+
+    /** What the writer is told to write about: the subject the topic hint was read as, else the hint itself. */
+    public String writingTopic() {
+        return topic != null && !topic.isBlank() ? topic : topicHint;
     }
 
     private static final String DESCRIBE_IMAGE = "DESCRIBE_IMAGE";
@@ -51,6 +72,6 @@ public record GenerationRequest(UUID jobPublicId, int itemIndex, String taskType
     /** The same slot made as a chart, from scratch: the picture could not be painted. */
     public GenerationRequest asChart() {
         return new GenerationRequest(jobPublicId, itemIndex, taskTypeKey, cefrLevel, pool, topicHint, avoidTopics,
-                null, ImageKind.CHART);
+                null, ImageKind.CHART, topicReading, topic);
     }
 }

@@ -7,6 +7,7 @@ import com.pte.itembank.internal.generation.constant.QuestionGenerationConstants
 import com.pte.itembank.internal.generation.domain.ItemStage;
 import com.pte.itembank.internal.generation.exception.GenerationCallBudgetExceededException;
 import com.pte.itembank.internal.generation.job.AvoidTopicsProvider;
+import com.pte.itembank.internal.generation.job.TopicInterpreter;
 import com.pte.itembank.internal.generation.live.GenerationLiveContext;
 import com.pte.itembank.internal.generation.live.GenerationLiveFeed;
 import com.pte.itembank.internal.generation.llm.LlmProviderException;
@@ -60,12 +61,15 @@ public class GenerationPipeline {
     private final ChartImageReviewer imageReviewer;
     private final GenerationLimits allowance;
     private final StepHolds holds;
+    private final TopicInterpreter topicInterpreter;
 
     public GenerationPipeline(List<ItemGenerator> generators, GeneratedQuestionWriter writer,
                               GenerationItemStateService itemState, QuestionGenerationProperties properties,
                               AvoidTopicsProvider avoidTopicsProvider, LlmItemReviewer itemReviewer,
                               MediaRenderer mediaRenderer, GenerationLiveFeed liveFeed,
-                              ChartImageReviewer imageReviewer, GenerationLimits allowance, StepHolds holds) {
+                              ChartImageReviewer imageReviewer, GenerationLimits allowance, StepHolds holds,
+                              TopicInterpreter topicInterpreter) {
+        this.topicInterpreter = topicInterpreter;
         this.holds = holds;
         this.imageReviewer = imageReviewer;
         this.allowance = allowance;
@@ -112,9 +116,9 @@ public class GenerationPipeline {
             }
 
             String avoidTopics = avoidTopicsProvider.getAvoidTopicsForTaskType(claim.taskTypeKey(), claim.topicHint());
-            GenerationRequest request = resume != null ? resume.request() : new GenerationRequest(claim.jobPublicId(),
-                    index, claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(), avoidTopics, null,
-                    claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled()));
+            GenerationRequest request = resume != null ? resume.request() : readTopic(new GenerationRequest(
+                    claim.jobPublicId(), index, claim.taskTypeKey(), claim.cefrLevel(), claim.pool(), claim.topicHint(),
+                    avoidTopics, null, claim.imageKind().resolve(claim.topicHint(), allowance.pictureEnabled())));
             MediaStep mediaStep = new MediaStep(properties, imageReviewer, liveFeed, mediaRenderer);
             // Write, review and make media until every reviewer passes or the calls (which also cap the rounds) run
             // out: a broken answer, a passing provider failure or a refusal goes back to the writer as feedback. Out of
@@ -271,6 +275,15 @@ public class GenerationPipeline {
             liveFeed.stage(claim.jobPublicId(), index, stage);
         }
         return moved;
+    }
+
+    /** The topic hint read once, before the first round, so every round writes about the same subject. */
+    private GenerationRequest readTopic(GenerationRequest request) {
+        if (request.topicHint() == null || request.topicHint().isBlank()) {
+            return request;
+        }
+        TopicInterpreter.Reading read = topicInterpreter.interpret(request.topicHint(), request.avoidTopics());
+        return read == null ? request : request.withTopic(read.reading(), read.topic());
     }
 
     private ItemOutcome fail(JobClaim claim, int index, String code, String note, ItemOutcome outcome) {

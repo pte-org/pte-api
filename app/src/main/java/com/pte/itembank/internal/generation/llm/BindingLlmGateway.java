@@ -42,6 +42,11 @@ public class BindingLlmGateway implements LlmGateway {
     }
 
     @Override
+    public String completeJsonUnstreamed(LlmRole role, String systemPrompt, String userPrompt) {
+        return call(featureOf(role), gateway -> gateway.completeJsonUnstreamed(role, systemPrompt, userPrompt));
+    }
+
+    @Override
     public String completeJsonWithImage(LlmRole role, String systemPrompt, String userPrompt, String mimeType,
                                         byte[] image) {
         return call(featureOf(role),
