@@ -1,6 +1,5 @@
 package com.pte.overview.internal;
 
-import com.pte.attempt.AttemptOverviewService;
 import com.pte.billing.BillingOverviewService;
 import com.pte.billing.BillingOverviewService.LicenseCounts;
 import com.pte.billing.BillingOverviewService.PendingApplicationView;
@@ -9,7 +8,6 @@ import com.pte.billing.BillingOverviewService.SubscriptionCounts;
 import com.pte.billing.BillingOverviewService.TenantPlanBrief;
 import com.pte.billing.BillingRevenueOverviewService;
 import com.pte.billing.BillingRevenueOverviewService.CurrencyPaidTotal;
-import com.pte.identity.IdentityOverviewService;
 import com.pte.itembank.ItembankOverviewService;
 import com.pte.itembank.ItembankOverviewService.QuestionBankCounts;
 import com.pte.overview.internal.cache.DashboardCache;
@@ -24,10 +22,10 @@ import com.pte.support.SupportOverviewService;
 import com.pte.support.SupportOverviewService.OpenTicketBrief;
 import com.pte.support.SupportOverviewService.TicketCounts;
 import com.pte.tenancy.PlatformTenantCounts;
+import com.pte.tenancy.ProvinceTenantCount;
 import com.pte.tenancy.RecentTenantView;
 import com.pte.tenancy.TenancyOverviewService;
 import com.pte.tenancy.TenancyService;
-import com.pte.tenancy.TenantSeatLimit;
 import com.pte.tenancy.TenantSummary;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -76,15 +74,11 @@ public final class AdminDashboardFixtures {
     public static final UUID T4 = UUID.fromString("a4000000-0000-0000-0000-000000000004");
     public static final UUID T5 = UUID.fromString("a5000000-0000-0000-0000-000000000005");
     public static final UUID T6 = UUID.fromString("a6000000-0000-0000-0000-000000000006");
-    /** Has students in the grouped count but no seat limit row (e.g. a soft-deleted tenant). */
-    public static final UUID GHOST = UUID.fromString("ee000000-0000-0000-0000-00000000000e");
 
     public final TenancyService tenancy = mock(TenancyService.class);
     public final TenancyOverviewService tenancyOverview = mock(TenancyOverviewService.class);
     public final BillingRevenueOverviewService revenueFacade = mock(BillingRevenueOverviewService.class);
     public final ItembankOverviewService itembank = mock(ItembankOverviewService.class);
-    public final IdentityOverviewService identity = mock(IdentityOverviewService.class);
-    public final AttemptOverviewService attempts = mock(AttemptOverviewService.class);
     public final BillingOverviewService billing = mock(BillingOverviewService.class);
     public final SupportOverviewService support = mock(SupportOverviewService.class);
 
@@ -99,18 +93,6 @@ public final class AdminDashboardFixtures {
     }
 
     // ---- named numbers (distinct enough to be asserted one by one) ----
-
-    public static final List<TenantSeatLimit> SEAT_LIMITS = List.of(
-            new TenantSeatLimit(T1, "T1", "Alpha School", 100),
-            new TenantSeatLimit(T2, "T2", "Beta Centre", 50),
-            new TenantSeatLimit(T3, "T3", "Gamma College", 200),
-            new TenantSeatLimit(T4, "T4", "Delta Academy", 10),
-            new TenantSeatLimit(T5, "T5", "Epsilon Institute", 400),
-            new TenantSeatLimit(T6, "T6", "Zeta Unlimited-ish", 0));
-
-    /** Students per tenant: T1 90%, T2 50%, T3 10%, T4 100%, T5 1%, T6 has students but no seats; GHOST is not a tenant. */
-    public static final Map<UUID, Long> STUDENTS = Map.of(T1, 90L, T2, 25L, T3, 20L, T4, 10L, T5, 4L, T6, 7L,
-            GHOST, 1000L);
 
     public static final Instant T1_CREATED = Instant.parse("2026-10-10T01:00:00Z");
     public static final Instant T2_CREATED = Instant.parse("2026-10-05T01:00:00Z");
@@ -131,7 +113,10 @@ public final class AdminDashboardFixtures {
         when(tenancyOverview.countTenantsCreatedBetween(WINDOW_START, NOW)).thenReturn(6L);
         when(tenancyOverview.countTenantsCreatedBetween(PREVIOUS_START, WINDOW_START)).thenReturn(4L);
         when(tenancyOverview.countTenantsCreatedPerRange(anyList())).thenReturn(LongStream.rangeClosed(1, 12).boxed().toList());
-        when(tenancyOverview.seatLimits()).thenReturn(SEAT_LIMITS);
+        when(tenancyOverview.tenantsByProvince()).thenReturn(List.of(
+                new ProvinceTenantCount("79", "Thành phố Hồ Chí Minh", 11),
+                new ProvinceTenantCount("01", "Thành phố Hà Nội", 6),
+                new ProvinceTenantCount(null, null, 3)));
         when(tenancyOverview.recentTenants(5)).thenReturn(List.of(
                 new RecentTenantView(T1, "T1", "Alpha School", "SCHOOL", "ACTIVE", 100, T1_CREATED),
                 new RecentTenantView(T2, "T2", "Beta Centre", "CENTER", "SUSPENDED", 50, T2_CREATED),
@@ -143,10 +128,6 @@ public final class AdminDashboardFixtures {
             }
             return summaries;
         });
-
-        when(identity.studentCountsByTenant()).thenReturn(STUDENTS);
-        when(attempts.countDistinctActiveStudentsPlatformWide(WINDOW_START, NOW)).thenReturn(300L);
-        when(attempts.countDistinctActiveStudentsPlatformWide(PREVIOUS_START, WINDOW_START)).thenReturn(250L);
 
         when(billing.currentPlanByTenant(anyCollection(), eq(NOW))).thenReturn(
                 Map.of(T1, new TenantPlanBrief("Pro Pack", PLAN_EXPIRY)));
@@ -232,12 +213,12 @@ public final class AdminDashboardFixtures {
     }
 
     public AdminDashboardService service(DashboardCache cache, Clock clock) {
-        return new AdminDashboardService(identity, tenantSections(), commercialSections(), revenueSections(),
+        return new AdminDashboardService(tenantSections(), commercialSections(), revenueSections(),
                 questionBankSections(), new DashboardSectionRunner(), cache, clock);
     }
 
     public AdminTenantSections tenantSections() {
-        return new AdminTenantSections(tenancyOverview, attempts, billing);
+        return new AdminTenantSections(tenancyOverview, billing);
     }
 
     public AdminCommercialSections commercialSections() {

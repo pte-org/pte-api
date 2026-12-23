@@ -42,7 +42,7 @@ class ReferenceAnswerScorer {
                 correctGaps++;
             }
         }
-        return policy.share(correctGaps, expected.size());
+        return policy.partial(correctGaps, expected.size());
     }
 
     /**
@@ -82,7 +82,7 @@ class ReferenceAnswerScorer {
         List<String> submitted = tokenizeDictation(answer.payload(), policy.caseSensitive());
         int matchedWords = policy.wordOrder() == ObjectiveRulePolicy.WordOrder.IN_ORDER
                 ? longestCommonSubsequenceLength(expected, submitted) : sharedWordCount(expected, submitted);
-        return policy.share(matchedWords, expected.size());
+        return policy.partial(matchedWords, expected.size());
     }
 
     private List<String> parseListeningFillBlankReference(String reference, boolean caseSensitive) {

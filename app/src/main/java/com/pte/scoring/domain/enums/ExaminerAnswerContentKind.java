@@ -7,5 +7,7 @@ public enum ExaminerAnswerContentKind {
     SELECTION,
     POSITIONAL_SELECTION,
     WORD_INDICES,
+    /** No answer was given: the question was skipped or ran out of time. */
+    EMPTY,
     UNRECOGNIZED
 }

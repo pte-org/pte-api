@@ -4,7 +4,7 @@ import com.pte.overview.internal.constant.OverviewConstants;
 import com.pte.shared.exception.DomainException;
 import org.springframework.http.HttpStatus;
 
-/** Rejects a {@code windowDays} value outside the supported 7/30/90 set. */
+/** Rejects a {@code windowDays} outside 7/30/90 or a malformed, reversed, future or over-long {@code from..to}. */
 public class InvalidDashboardWindowException extends DomainException {
 
     public InvalidDashboardWindowException() {

@@ -42,13 +42,22 @@ public class GenerationLimits {
                 properties.getLimits().getMaxConcurrentJobsPerBatch());
     }
 
+    /** AI calls one question may use: its rounds times the calls one round may need. */
     public int maxCallsPerItem() {
-        return value(QuestionGenerationLimit.CALLS_PER_ITEM, properties.getLimits().getMaxCallsPerItem());
+        return maxRoundsPerItem() * callsPerRound();
     }
 
-    /** Rounds a question may be written in: its calls over the calls one round may need (the pipeline's rule). */
+    /**
+     * Rounds a question may be written in: the admin setting, else the deployment's call allowance over the calls one
+     * round may need (the pipeline's rule).
+     */
     public int maxRoundsPerItem() {
-        return Math.max(1, maxCallsPerItem() / Math.max(1, properties.getLimits().getMaxCallsPerRound()));
+        int deployed = Math.max(1, properties.getLimits().getMaxCallsPerItem() / callsPerRound());
+        return Math.max(1, value(QuestionGenerationLimit.ROUNDS_PER_ITEM, deployed));
+    }
+
+    private int callsPerRound() {
+        return Math.max(1, properties.getLimits().getMaxCallsPerRound());
     }
 
     /** Times an AI picture is painted (provider failures or image-review refusals) before giving up on it. */

@@ -1,7 +1,6 @@
 package com.pte.scoring.internal.service.objective;
 
 import com.pte.attempt.dto.response.SubmittedAnswerView;
-import com.pte.scoring.internal.constant.ObjectiveRuleConstants;
 import com.pte.scoring.rubric.ObjectiveRulePolicy;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -13,8 +12,6 @@ import java.util.TreeMap;
 
 /** Scores option-based objective answers against the frozen option set (choice, re-order, fill-blanks). */
 class OptionAnswerScorer {
-
-    private static final int FULL = ObjectiveRuleConstants.FULL_SCORE;
 
     private final JsonMapper jsonMapper;
 
@@ -64,9 +61,10 @@ class OptionAnswerScorer {
     }
 
     /**
-     * Paragraph order by the policy's unit. {@code orderIndex} is each paragraph's correct position, so a pair at
-     * submitted positions (i, i+1) is right exactly when {@code submitted[i+1] == submitted[i] + 1} (ADJACENT_PAIRS,
-     * the default), and a paragraph is in its place when {@code submitted[i] == i} (POSITIONS).
+     * Paragraph order by adjacent pairs (Pearson). {@code orderIndex} is each paragraph's correct position, so a pair
+     * at submitted positions (i, i+1) is right exactly when {@code submitted[i+1] == submitted[i] + 1}; the policy
+     * gives each right pair its points out of {@code paragraphs − 1} pairs. A single paragraph has no pair: placing
+     * it is the whole answer.
      */
     int scoreReorderParagraphs(SubmittedAnswerView answer, ObjectiveRulePolicy policy) {
         int totalParagraphs = parseOptions(answer.optionsJson()).size();
@@ -75,14 +73,9 @@ class OptionAnswerScorer {
         }
         if (totalParagraphs == 1) {
             List<Integer> submitted = OrderIndexPayload.parsePayloadAsOrderIndexList(answer.payload());
-            return submitted.size() == 1 && submitted.get(0) != null ? FULL : 0;
+            return policy.partial(submitted.size() == 1 && submitted.get(0) != null ? 1 : 0, 1);
         }
         List<Integer> submitted = OrderIndexPayload.parsePayloadAsOrderIndexList(answer.payload());
-        if (policy.orderUnit() != ObjectiveRulePolicy.OrderUnit.ADJACENT_PAIRS) {
-            int inPlace = paragraphsInPlace(submitted);
-            return policy.orderUnit() == ObjectiveRulePolicy.OrderUnit.POSITIONS
-                    ? Math.round((float) FULL * inPlace / totalParagraphs) : (inPlace == totalParagraphs ? FULL : 0);
-        }
         int totalPairs = totalParagraphs - 1;
         int correctPairs = 0;
         for (int i = 0; i < submitted.size() - 1; i++) {
@@ -92,18 +85,7 @@ class OptionAnswerScorer {
                 correctPairs++;
             }
         }
-        return Math.round((float) FULL * correctPairs / totalPairs);
-    }
-
-    private static int paragraphsInPlace(List<Integer> submitted) {
-        int inPlace = 0;
-        for (int position = 0; position < submitted.size(); position++) {
-            Integer paragraph = submitted.get(position);
-            if (paragraph != null && paragraph == position) {
-                inPlace++;
-            }
-        }
-        return inPlace;
+        return policy.partial(correctPairs, totalPairs);
     }
 
     /**
@@ -129,7 +111,7 @@ class OptionAnswerScorer {
                 correctGaps++;
             }
         }
-        return policy.share(correctGaps, correctOrderIndexByGap.size());
+        return policy.partial(correctGaps, correctOrderIndexByGap.size());
     }
 
     /** gapIndex -> the correct option's orderIndex for that gap, ascending by gap. */

@@ -1,9 +1,9 @@
 package com.pte.tenancy.internal.repository;
 
 import com.pte.tenancy.PlatformTenantCounts;
+import com.pte.tenancy.ProvinceTenantCount;
 import com.pte.tenancy.RecentTenantView;
 import com.pte.tenancy.TenancyOverviewService;
-import com.pte.tenancy.TenantSeatLimit;
 import com.pte.tenancy.domain.Organization;
 import com.pte.tenancy.domain.enums.OrganizationStatus;
 import jakarta.persistence.EntityManager;
@@ -71,6 +71,31 @@ class TenancyPlatformOverviewQueriesTest {
 
     private Organization active(String type, Instant createdAt) {
         return tenant("t", type, OrganizationStatus.ACTIVE, false, 100, createdAt);
+    }
+
+    private void locate(Organization tenant, String code, String name) {
+        em.createQuery("update Organization t set t.provinceCode = :code, t.provinceName = :name where t.id = :id")
+                .setParameter("code", code).setParameter("name", name).setParameter("id", tenant.getId())
+                .executeUpdate();
+        em.clear();
+    }
+
+    // ---- tenantsByProvince ----
+
+    @Test
+    void tenantsByProvinceCountsLiveTenantsMostFirstWithTheUnlocatedRowLast() {
+        locate(active("SCHOOL", null), "79", "Thành phố Hồ Chí Minh");
+        locate(active("SCHOOL", null), "79", "Thành phố Hồ Chí Minh");
+        locate(active("CENTER", null), "01", "Thành phố Hà Nội");
+        active("CENTER", null);
+        locate(tenant("gone", "SCHOOL", OrganizationStatus.ACTIVE, true, 10, null), "01", "Thành phố Hà Nội");
+
+        List<ProvinceTenantCount> rows = service.tenantsByProvince();
+
+        assertThat(rows).containsExactly(
+                new ProvinceTenantCount("79", "Thành phố Hồ Chí Minh", 2),
+                new ProvinceTenantCount("01", "Thành phố Hà Nội", 1),
+                new ProvinceTenantCount(null, null, 1));
     }
 
     // ---- platformTenantCounts ----
@@ -266,39 +291,4 @@ class TenancyPlatformOverviewQueriesTest {
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
-    // ---- seatLimits ----
-
-    @Test
-    void seatLimitsListEveryLiveTenantOnceWithItsConfiguredLimit() {
-        Organization a = tenant("a", "SCHOOL", OrganizationStatus.ACTIVE, false, 100, null);
-        Organization b = tenant("b", "CENTER", OrganizationStatus.SUSPENDED, false, 0, null);
-        tenant("gone", "SCHOOL", OrganizationStatus.ACTIVE, true, 900, null);
-
-        List<TenantSeatLimit> limits = service.seatLimits();
-
-        assertThat(limits).hasSize(2);
-        assertThat(limits).extracting(TenantSeatLimit::publicId).containsExactlyInAnyOrder(a.getPublicId(), b.getPublicId());
-        assertThat(limits).filteredOn(l -> l.publicId().equals(a.getPublicId())).singleElement().satisfies(l -> {
-            assertThat(l.code()).isEqualTo(a.getCode());
-            assertThat(l.name()).isEqualTo(a.getName());
-            assertThat(l.studentLimit()).isEqualTo(100);
-        });
-        assertThat(limits).filteredOn(l -> l.publicId().equals(b.getPublicId())).singleElement()
-                .extracting(TenantSeatLimit::studentLimit).isEqualTo(0);
-    }
-
-    @Test
-    void seatLimitsAreOneProjectionStatementWithoutLoadingEntities() {
-        for (int i = 0; i < 10; i++) {
-            active("SCHOOL", null);
-        }
-        Statistics statistics = emf.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-
-        List<TenantSeatLimit> limits = service.seatLimits();
-
-        assertThat(limits).hasSize(10);
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-        assertThat(statistics.getEntityLoadCount()).isZero();
-    }
 }

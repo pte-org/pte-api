@@ -246,21 +246,6 @@ class UserRepositoryOrganizationScopeTest {
                 .isEmpty();
     }
 
-    @Test
-    void countByRoleGroupedByOrganization_leavesOutFreeStudentsAndArchivedAccounts() {
-        account(orgA, "a1@a.vn", Role.STUDENT);
-        account(orgA, "a2@a.vn", Role.STUDENT);
-        account(orgB, "b1@b.vn", Role.STUDENT);
-        account(orgB, "gone@b.vn", UserStatus.ACTIVE, true, Role.STUDENT);
-        account(null, "free1@x.vn", Role.STUDENT);
-        account(null, "free2@x.vn", Role.STUDENT);
-
-        Map<UUID, Long> perOrganization = userRepository.countByRoleGroupedByOrganization(Role.STUDENT).stream()
-                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
-
-        assertThat(perOrganization).containsEntry(orgA, 2L).containsEntry(orgB, 1L).doesNotContainKey(null);
-    }
-
     // ---- role fan-out ----
 
     @Test

@@ -18,6 +18,11 @@ public enum AnswerPayloadKind {
     /** Transcript token positions selected by the student — {@code wordIndices} is set. */
     WORD_INDICES,
     /**
+     * The candidate gave no answer (a skipped or timed-out question): the payload is null or blank. Not an error, so
+     * the host reads it as "no answer"; for a question with options, {@code options} still lists them, none picked.
+     */
+    EMPTY,
+    /**
      * Payload did not match a known shape or was malformed. {@code text} carries
      * the raw, undecoded payload so the host still sees something rather than
      * nothing.

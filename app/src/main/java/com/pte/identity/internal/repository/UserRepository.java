@@ -142,12 +142,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<Object[]> countActiveByOrganizationAndRoles(@Param("organizationId") UUID organizationId,
             @Param("roles") Set<Role> roles, @Param("status") UserStatus status);
 
-    /** Overview: students per organization across the whole platform in one grouped query. */
-    @QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = OVERVIEW_QUERY_TIMEOUT_MS))
-    @Query("select u.organizationId, count(u.id) from User u join u.roles r "
-            + "where r = :role and u.deleted = false and u.organizationId is not null group by u.organizationId")
-    List<Object[]> countByRoleGroupedByOrganization(@Param("role") Role role);
-
     /** Accounts of one organization carrying a role (notification fan-out). */
     @Query("select distinct u from User u join u.roles r "
             + "where u.organizationId = :organizationId and r = :role and u.deleted = false")

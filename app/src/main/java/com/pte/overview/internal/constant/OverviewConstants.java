@@ -10,19 +10,24 @@ public final class OverviewConstants {
     public static final String API_BASE = "/api/v1/dashboard";
     public static final String HOST_PATH = "/host";
     public static final String PARAM_WINDOW_DAYS = "windowDays";
+    public static final String PARAM_FROM = "from";
+    public static final String PARAM_TO = "to";
+    public static final String PARAM_COMPARE = "compare";
 
     public static final String INVALID_DASHBOARD_WINDOW = "INVALID_DASHBOARD_WINDOW";
 
     public static final int DEFAULT_WINDOW_DAYS = 30;
     public static final Set<Integer> ALLOWED_WINDOW_DAYS = Set.of(7, 30, 90);
+    /** Longest custom {@code from..to} range (inclusive days), one leap year. */
+    public static final int MAX_CUSTOM_WINDOW_DAYS = 366;
 
-    /** Month buckets and window echo use the product's home time zone, never UTC. */
+    /** Month buckets, custom-range days and window echo use the product's home time zone, never UTC. */
     public static final String BUCKET_ZONE = "Asia/Ho_Chi_Minh";
     public static final int SERIES_MONTHS = 12;
     public static final int UPCOMING_SESSIONS_LIMIT = 5;
 
     /** Bump when a cached payload shape changes so stale entries are never deserialised. */
-    public static final String CACHE_SCHEMA_VERSION = "v1";
+    public static final String CACHE_SCHEMA_VERSION = "v4";
     public static final String CACHE_KEY_PREFIX = "dash";
     public static final String CACHE_SCOPE_HOST = "host";
     public static final Duration HOST_SERIES_TTL = Duration.ofSeconds(30);
@@ -58,7 +63,6 @@ public final class OverviewConstants {
     public static final String CACHE_BUCKET_SEPARATOR = "+";
 
     public static final int RECENT_TENANTS_LIMIT = 5;
-    public static final int TOP_UTILISATION_LIMIT = 5;
     public static final int OLDEST_APPLICATIONS_LIMIT = 5;
     public static final int OLDEST_TICKETS_LIMIT = 5;
 

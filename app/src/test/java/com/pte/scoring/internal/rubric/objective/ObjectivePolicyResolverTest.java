@@ -34,7 +34,8 @@ class ObjectivePolicyResolverTest {
     private final ObjectivePolicyResolver resolver = new ObjectivePolicyResolver(rubrics, catalog);
 
     private static final ObjectiveRulePolicy ALL_OR_NOTHING = new ObjectiveRulePolicy(
-            ObjectiveRulePolicy.Credit.ALL_OR_NOTHING, 1, ObjectiveRulePolicy.OrderUnit.ADJACENT_PAIRS, false,
+            ObjectiveRulePolicy.Credit.ALL_OR_NOTHING, ObjectiveRulePolicy.DEFAULT.rightPoints(),
+            ObjectiveRulePolicy.DEFAULT.wrongPoints(), false,
             ObjectiveRulePolicy.WordOrder.IN_ORDER);
 
     private EffectiveRubric rubricWith(ObjectiveRulePolicy policy) {

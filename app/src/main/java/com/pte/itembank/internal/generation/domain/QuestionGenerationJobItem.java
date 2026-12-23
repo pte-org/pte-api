@@ -45,7 +45,7 @@ public class QuestionGenerationJobItem {
     @Column(name = "failure_code", length = 64)
     private String failureCode;
 
-    @Column(name = "failure_note", length = 300)
+    @Column(name = "failure_note", length = 2000)
     private String failureNote;
 
     @Column(name = "updated_at", nullable = false)

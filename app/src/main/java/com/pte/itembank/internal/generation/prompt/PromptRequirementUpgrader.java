@@ -4,6 +4,7 @@ import com.pte.itembank.internal.generation.domain.AiPromptKind;
 import com.pte.itembank.internal.generation.domain.AiPromptStatus;
 import com.pte.itembank.internal.generation.domain.AiPromptVersion;
 import com.pte.itembank.internal.generation.prompt.version.PromptRequirements;
+import com.pte.itembank.internal.generation.prompt.version.PromptSections;
 import com.pte.itembank.internal.generation.repository.AiPromptVersionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,31 @@ public class PromptRequirementUpgrader {
             return 0;
         }
         replaceLive(kind, promptKey, upgraded);
+        return 1;
+    }
+
+    /**
+     * Brings the system sections of a live prompt to their shipped text. An editor can neither see nor change them,
+     * so the code is their only author: a wording the code changed would otherwise stay in every stored version.
+     * Returns 1 when a version was added.
+     */
+    @Transactional
+    public int syncSystemSections(AiPromptKind kind, String promptKey, PromptContent shipped) {
+        AiPromptVersion live = versions.findByKindAndPromptKeyAndStatus(kind, promptKey, AiPromptStatus.ACTIVE)
+                .orElse(null);
+        if (live == null) {
+            return 0;
+        }
+        PromptContent current = codec.read(live.getContent());
+        Set<String> system = PromptSections.shippedSystem(kind, promptKey);
+        List<PromptContent.Section> sections = current.sections().stream()
+                .map(section -> !system.contains(section.id()) ? section : shipped.sections().stream()
+                        .filter(candidate -> candidate.id().equals(section.id())).findFirst().orElse(section))
+                .toList();
+        if (sections.equals(current.sections())) {
+            return 0;
+        }
+        replaceLive(kind, promptKey, new PromptContent(current.title(), current.intro(), sections));
         return 1;
     }
 
