@@ -4,7 +4,6 @@ import com.pte.assessment.domain.BlueprintItem;
 import com.pte.assessment.domain.ExamBlueprint;
 import com.pte.assessment.internal.constant.AssessmentConstants;
 import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
-import com.pte.assessment.dto.response.CefrTargetResponse;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.ExamDefinitionSlotFeasibilityResponse;
@@ -89,13 +88,12 @@ class ExamBlueprintAssembler {
     /** Deterministic generation that also reports how the counts were decided. */
     AssembledBlueprint assembleWithReport(String name, long seed, CurrentUser caller,
             ExamDefinitionResponse template, Set<String> selectedSkills) {
-        return assembleWithReport(name, seed, caller, template, selectedSkills, null, FreshQuestions.none());
+        return assembleWithReport(name, seed, caller, template, selectedSkills, FreshQuestions.none());
     }
 
-    /** A non-empty {@code cefrOverride} replaces the template's CEFR mix; an active {@code fresh} prefers unused ones. */
+    /** Draws by the template's CEFR mix; an active {@code fresh} prefers questions not used before. */
     AssembledBlueprint assembleWithReport(String name, long seed, CurrentUser caller,
-            ExamDefinitionResponse template, Set<String> selectedSkills, List<CefrTargetResponse> cefrOverride,
-            FreshQuestions fresh) {
+            ExamDefinitionResponse template, Set<String> selectedSkills, FreshQuestions fresh) {
         Set<PteSection> selectedSections = SkillSelection.resolve(template, selectedSkills);
         List<Requirement> requirements = buildRequirements(template, selectedSections,
                 !"CUSTOM".equalsIgnoreCase(template.templatePolicy()));
@@ -108,7 +106,7 @@ class ExamBlueprintAssembler {
                         : roll(requirement, new java.util.Random(seed ^ requirement.taskTypeKey().hashCode())))
                 .toList();
         checkStockOrThrow(rolled);
-        Map<CefrLevel, Integer> mix = CefrMix.of(cefrOverride == null || cefrOverride.isEmpty() ? template.cefrTargets() : cefrOverride);
+        Map<CefrLevel, Integer> mix = CefrMix.of(template.cefrTargets());
         List<Need> needs = rolled.stream().map(r -> new Need(r.taskTypeKey(), r.section().name(), r.n())).toList();
         Picked stratified = mix.isEmpty() || !stratifiedDraw.isAvailable() ? null
                 : stratifiedDraw.draw(needs, mix, seed, fresh);

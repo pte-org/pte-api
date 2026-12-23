@@ -15,7 +15,10 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A problem the examiner reports on a grading assignment; the host resolves it, and an open one blocks finalizing. */
+/**
+ * A problem the examiner reports on one answer of a grading assignment. While open it locks that answer and blocks
+ * finalizing; the host resolves it with guidance, or the examiner withdraws it.
+ */
 @Entity
 @Table(name = "grading_issues",
         indexes = {
@@ -69,10 +72,29 @@ public class GradingIssue extends BaseEntity {
         this.reportedAt = reportedAt;
     }
 
+    public boolean isOpen() {
+        return status == ExaminerGradingIssueStatus.OPEN;
+    }
+
     public void resolve(UUID resolvedBy, String resolution, Instant resolvedAt) {
+        requireOpen();
         this.status = ExaminerGradingIssueStatus.RESOLVED;
         this.resolvedBy = resolvedBy;
         this.resolution = resolution;
         this.resolvedAt = resolvedAt;
+    }
+
+    /** The examiner takes back their own open issue; the answer unlocks as if it had never been reported. */
+    public void withdraw(UUID withdrawnBy, Instant withdrawnAt) {
+        requireOpen();
+        this.status = ExaminerGradingIssueStatus.WITHDRAWN;
+        this.resolvedBy = withdrawnBy;
+        this.resolvedAt = withdrawnAt;
+    }
+
+    private void requireOpen() {
+        if (!isOpen()) {
+            throw new IllegalStateException("Grading issue " + getPublicId() + " is not open");
+        }
     }
 }

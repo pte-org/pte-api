@@ -10,6 +10,7 @@ import com.pte.scoring.domain.GradingAssignment;
 import com.pte.scoring.domain.AiEvaluation;
 import com.pte.scoring.domain.enums.ExaminerAiAvailability;
 import com.pte.scoring.domain.enums.ExaminerDecisionKind;
+import com.pte.scoring.domain.enums.ExaminerGradingIssueStatus;
 import com.pte.scoring.domain.enums.ExaminerGradingOperation;
 import com.pte.scoring.domain.enums.ExaminerWorkflowStatus;
 import com.pte.scoring.dto.request.FinalizeExaminerWorkRequest;
@@ -20,6 +21,7 @@ import com.pte.scoring.dto.response.ExaminerCommandResponse;
 import com.pte.scoring.dto.response.ExaminerWorkflowView;
 import com.pte.scoring.internal.repository.ExaminerEvaluationRepository;
 import com.pte.scoring.internal.repository.GradingAssignmentRepository;
+import com.pte.scoring.internal.repository.GradingIssueRepository;
 import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.dto.response.ExaminerGradingAuditMetadata;
 import com.pte.scoring.internal.constant.ExaminerScoringConstants;
@@ -49,6 +51,7 @@ public class ExaminerDraftCommandService {
     private final GradingAssignmentRepository assignmentRepository;
     private final ExaminerEvaluationRepository evaluationRepository;
     private final AiEvaluationRepository answerRepository;
+    private final GradingIssueRepository issueRepository;
     private final ExaminerWorkflowQueryService workflowQueryService;
     private final ExaminerReviewVersionService examinerReviewVersionService;
     private final ExaminerWorkRecorder recorder;
@@ -64,6 +67,7 @@ public class ExaminerDraftCommandService {
             GradingAssignmentRepository assignmentRepository,
             ExaminerEvaluationRepository evaluationRepository,
             AiEvaluationRepository answerRepository,
+            GradingIssueRepository issueRepository,
             SessionGradingGateway gateway,
             AttemptService attemptService,
             ScoringEligibilityQueryService eligibilityQueryService,
@@ -78,6 +82,7 @@ public class ExaminerDraftCommandService {
         this.assignmentRepository = assignmentRepository;
         this.evaluationRepository = evaluationRepository;
         this.answerRepository = answerRepository;
+        this.issueRepository = issueRepository;
         this.workflowQueryService = workflowQueryService;
         this.examinerReviewVersionService = examinerReviewVersionService;
         this.recorder = recorder;
@@ -116,6 +121,10 @@ public class ExaminerDraftCommandService {
                 user.tenantId(), sessionPublicId, attemptPublicId, answerPublicId);
         if (!answerBelongs) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ExaminerScoringConstants.ANSWER_NOT_IN_ATTEMPT);
+        }
+        if (issueRepository.existsByTenantIdAndAssignmentIdAndAnswerPublicIdAndStatusAndDeletedFalse(
+                user.tenantId(), work.getId(), answerPublicId, ExaminerGradingIssueStatus.OPEN)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.ANSWER_HAS_OPEN_ISSUE);
         }
 
         AiEvaluation scoringAnswer = answerRepository.findByAnswerPublicId(answerPublicId)
@@ -230,6 +239,10 @@ public class ExaminerDraftCommandService {
                 attemptPublicId, assignment, request, user);
         GradingAssignment work = finalizable.work();
         List<AiEvaluation> eligibleAnswers = finalizable.eligibleAnswers();
+        if (issueRepository.existsByTenantIdAndAssignmentIdAndStatusAndDeletedFalse(
+                user.tenantId(), work.getId(), ExaminerGradingIssueStatus.OPEN)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.OPEN_GRADING_ISSUES);
+        }
 
         List<ExaminerCommandReceiptResponse.ChildRequestReceipt> childReceipts = finalizeSubmitter.submitAll(user,
                 sessionPublicId, attemptPublicId, work, request, eligibleAnswers, now);

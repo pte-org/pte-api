@@ -131,7 +131,7 @@ class ExamBlueprintAssemblerCefrTest {
 
     private AssembledBlueprint assembleAvoiding(Set<UUID> used) {
         return new ExamBlueprintAssembler(bank, null, candidates).assembleWithReport("Exam", 11L, HOST,
-                template(evenMix()), null, null, FreshQuestions.avoiding(used));
+                template(evenMix()), null, FreshQuestions.avoiding(used));
     }
 
     @Test

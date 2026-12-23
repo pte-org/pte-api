@@ -9,7 +9,7 @@ import java.util.UUID;
 public record ReportGradingIssueRequest(
         @NotNull UUID requestPublicId,
         long expectedWorkVersion,
-        UUID answerPublicId,
+        @NotNull UUID answerPublicId,
         @NotNull ExaminerGradingIssueType type,
         @NotBlank @Size(max = 2000) String description
 ) {}

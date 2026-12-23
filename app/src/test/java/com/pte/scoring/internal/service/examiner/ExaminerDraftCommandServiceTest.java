@@ -10,6 +10,7 @@ import com.pte.scoring.domain.enums.ExaminerAnswerScoreStatus;
 import com.pte.scoring.domain.enums.ExaminerDecisionKind;
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptGradingCandidateView;
+import com.pte.scoring.domain.enums.ExaminerGradingIssueStatus;
 import com.pte.scoring.domain.enums.ExaminerGradingOperation;
 import com.pte.scoring.domain.enums.GradingCohortStatus;
 import com.pte.scoring.domain.enums.GradingMarkingMode;
@@ -22,6 +23,7 @@ import com.pte.scoring.internal.constant.ExaminerScoringConstants;
 import com.pte.scoring.internal.exception.examiner.ExaminerReceiptConflictException;
 import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.internal.repository.GradingAssignmentRepository;
+import com.pte.scoring.internal.repository.GradingIssueRepository;
 import com.pte.scoring.internal.repository.ExaminerEvaluationRepository;
 import com.pte.scoring.support.EvaluationFixtures;
 import com.pte.session.SessionService;
@@ -84,6 +86,8 @@ class ExaminerDraftCommandServiceTest {
     @Mock
     private AiEvaluationRepository answerRepository;
     @Mock
+    private GradingIssueRepository issueRepository;
+    @Mock
     private SessionGradingGateway gateway;
     @Mock
     private AttemptService attemptService;
@@ -108,7 +112,7 @@ class ExaminerDraftCommandServiceTest {
         ExaminerWorkRecorder recorder = new ExaminerWorkRecorder(idempotencyKeyService, auditWriter, auditReader,
                 jsonMapper);
         service = new ExaminerDraftCommandService(sessionService, assignmentRepository,
-                evaluationRepository, answerRepository, gateway, attemptService,
+                evaluationRepository, answerRepository, issueRepository, gateway, attemptService,
                 eligibilityQueryService, workflowQueryService, new ExaminerReviewVersionService(),
                 recorder, new ExaminerFinalizeSubmitter(evaluationRepository, new ExaminerReviewVersionService(),
                         attemptService, com.pte.scoring.support.ExaminerTraitWorkflowStub.create(),
@@ -304,6 +308,38 @@ class ExaminerDraftCommandServiceTest {
         assertThat(carried.isCarriedOver()).isFalse();
         assertThat(response.draft().carriedOver()).isFalse();
         assertThat(response.draft().score()).isEqualTo(70);
+    }
+
+    @Test
+    void aDraftCannotBeSavedOnAnAnswerWithAnOpenIssue() {
+        when(issueRepository.existsByTenantIdAndAssignmentIdAndAnswerPublicIdAndStatusAndDeletedFalse(
+                tenantId, 7L, answerId, ExaminerGradingIssueStatus.OPEN)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.saveDraft(sessionId, attemptId, answerId, draftRequest(0), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.ANSWER_HAS_OPEN_ISSUE);
+                });
+        verify(evaluationRepository, never()).save(any());
+    }
+
+    @Test
+    void finalizeIsRefusedWhileAnIssueIsOpen() {
+        stubFinalize();
+        ExaminerEvaluation draft = draft(70);
+        lenient().when(evaluationRepository.findByTenantIdAndAssignmentIdAndDeletedFalse(tenantId, 7L))
+                .thenReturn(List.of(draft));
+        when(issueRepository.existsByTenantIdAndAssignmentIdAndStatusAndDeletedFalse(
+                tenantId, 7L, ExaminerGradingIssueStatus.OPEN)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.finalizeWork(sessionId, attemptId, finalizeRequest(1L), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.OPEN_GRADING_ISSUES);
+                });
+        assertThat(draft.getStatus()).isEqualTo(ExaminerAnswerScoreStatus.DRAFT);
+        assertThat(assignment.getStatus()).isEqualTo(com.pte.scoring.domain.enums.ExaminerWorkflowStatus.IN_PROGRESS);
+        verify(evaluationRepository, never()).save(any());
     }
 
     private ExaminerEvaluation carriedOverDraft(int score) {

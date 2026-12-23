@@ -30,7 +30,6 @@ public record CreateExamDraftRequest(
         @Min(value = 0, message = SessionConstants.RETRY_COUNT_INVALID)
         @Max(value = 9, message = SessionConstants.RETRY_COUNT_INVALID) Integer maxRetriesPerStudent,
         LockdownMode lockdownMode,
-        @jakarta.validation.Valid List<CefrTargetRequest> cefrTargets,
         /** Prefer questions the centre has not used in its earlier exams; null means no preference. */
         Boolean avoidRepeatedQuestions,
         /** Proctors to assign with the draft, all or none; null or empty means assign them later. */
@@ -41,27 +40,13 @@ public record CreateExamDraftRequest(
     public CreateExamDraftRequest(String name, UUID examDefinitionPublicId, UUID subscriptionPublicId,
             Instant opensAt, Instant closesAt, ExamMode examMode, ReusePolicy reusePolicy, String seriesKey,
             Integer capacity, List<String> selectedSkills, Integer maxRetriesPerStudent,
-            LockdownMode lockdownMode, List<CefrTargetRequest> cefrTargets, Boolean avoidRepeatedQuestions) {
+            LockdownMode lockdownMode, Boolean avoidRepeatedQuestions) {
         this(name, examDefinitionPublicId, subscriptionPublicId, opensAt, closesAt, examMode, reusePolicy,
-                seriesKey, capacity, selectedSkills, maxRetriesPerStudent, lockdownMode, cefrTargets,
-                avoidRepeatedQuestions, null);
+                seriesKey, capacity, selectedSkills, maxRetriesPerStudent, lockdownMode, avoidRepeatedQuestions,
+                null);
     }
 
     /** Constructor for callers that predate the repeat preference. */
-    public CreateExamDraftRequest(String name, UUID examDefinitionPublicId, UUID subscriptionPublicId,
-            Instant opensAt, Instant closesAt, ExamMode examMode, ReusePolicy reusePolicy, String seriesKey,
-            Integer capacity, List<String> selectedSkills, Integer maxRetriesPerStudent,
-            LockdownMode lockdownMode, List<CefrTargetRequest> cefrTargets) {
-        this(name, examDefinitionPublicId, subscriptionPublicId, opensAt, closesAt, examMode, reusePolicy,
-                seriesKey, capacity, selectedSkills, maxRetriesPerStudent, lockdownMode, cefrTargets, null);
-    }
-
-    /** One level of the CEFR mix a centre picks for an exam; shared with {@link PatchExamDraftRequest}. */
-    public record CefrTargetRequest(@jakarta.validation.constraints.NotNull String level,
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Positive Integer percent) {
-    }
-
-    /** Constructor for callers that predate the CEFR mix; the exam then follows its template. */
     public CreateExamDraftRequest(String name, UUID examDefinitionPublicId, UUID subscriptionPublicId,
             Instant opensAt, Instant closesAt, ExamMode examMode, ReusePolicy reusePolicy, String seriesKey,
             Integer capacity, List<String> selectedSkills, Integer maxRetriesPerStudent,
