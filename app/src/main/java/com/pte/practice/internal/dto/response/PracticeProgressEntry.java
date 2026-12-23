@@ -42,5 +42,7 @@ public record PracticeProgressEntry(
         /** The range {@code estimatedOverall} is on; null when there is no estimate. */
         ScoreRange estimatedScale,
         /** The failed items the student can still send to the AI again. */
-        int retryableFailedCount) {
+        int retryableFailedCount,
+        /** TIMED or UNTIMED; sessions before V3 read as UNTIMED. */
+        String timingMode) {
 }

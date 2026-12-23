@@ -67,11 +67,16 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
             """)
     List<Object[]> findLivePayloadsByPublicIds(@Param("itemPublicIds") Collection<UUID> itemPublicIds);
 
-    /** Distinct questions the student has answered, per task code: {@code [taskCode, count]} rows. */
+    /**
+     * Distinct questions the student has answered in practice, per task code: {@code [taskCode, count]} rows. Mock test
+     * answers are left out: the catalog shows how far each task type has been practised, and a mock test keeps its own
+     * results. A session from before kinds (null) counts as practice.
+     */
     @Query("""
             select item.taskCode, count(distinct item.sourceQuestionPublicId) from PracticeResponse item, PracticeSession owner
              where item.practiceSessionId = owner.id
                and owner.studentPublicId = :studentPublicId
+               and (owner.kind is null or owner.kind <> com.pte.practice.internal.domain.enums.PracticeSessionKind.MOCK_TEST)
                and item.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED
                and item.sourceQuestionPublicId is not null
                and item.deleted = false
@@ -83,7 +88,8 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
      * Mean score (0-100) per task code over the latest scored answer of each question, and the distinct questions
      * behind it: {@code [taskCode, average, scoredQuestionCount]} rows. Answering a question again replaces its
      * earlier score, so the mean follows the student's current level and can reach 100; an answer with no source
-     * question has no later attempt to replace it and always counts.
+     * question has no later attempt to replace it and always counts. Mock test answers are left out on both sides, as
+     * in {@link #countAnsweredSourceQuestionsByTaskCode}: a later mock answer must not hide a practice one either.
      */
     @Query("""
             select item.taskCode, avg(coalesce(item.aiScore, item.objectiveScore)),
@@ -91,6 +97,7 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
               from PracticeResponse item, PracticeSession owner
              where item.practiceSessionId = owner.id
                and owner.studentPublicId = :studentPublicId
+               and (owner.kind is null or owner.kind <> com.pte.practice.internal.domain.enums.PracticeSessionKind.MOCK_TEST)
                and item.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED
                and coalesce(item.aiScore, item.objectiveScore) is not null
                and item.deleted = false
@@ -98,6 +105,7 @@ public interface PracticeResponseRepository extends JpaRepository<PracticeRespon
                    select 1 from PracticeResponse newer, PracticeSession newerOwner
                     where newer.practiceSessionId = newerOwner.id
                       and newerOwner.studentPublicId = :studentPublicId
+                      and (newerOwner.kind is null or newerOwner.kind <> com.pte.practice.internal.domain.enums.PracticeSessionKind.MOCK_TEST)
                       and newer.taskCode = item.taskCode
                       and newer.sourceQuestionPublicId = item.sourceQuestionPublicId
                       and newer.status = com.pte.practice.internal.domain.enums.PracticeResponseStatus.ANSWERED
