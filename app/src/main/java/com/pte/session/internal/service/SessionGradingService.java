@@ -44,6 +44,11 @@ public class SessionGradingService {
         return sessionRepository.countByTenantAndGradingStatus(tenantId, SessionGradingStatus.FROZEN);
     }
 
+    @Transactional(readOnly = true)
+    public List<UUID> frozenSessionIds(UUID tenantId) {
+        return sessionRepository.findPublicIdsByTenantAndGradingStatus(tenantId, SessionGradingStatus.FROZEN);
+    }
+
     @Transactional
     public SessionGradingView freezeGrading(UUID sessionPublicId, UUID tenantId, String markingMode,
             String previewVersion, UUID frozenByPublicId, Instant frozenAt) {

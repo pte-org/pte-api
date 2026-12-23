@@ -97,6 +97,7 @@ class HostDashboardOperationsSectionsTest {
         assertThat(grading.failedAnswers()).isEqualTo(1);
         assertThat(grading.closedSessionsAwaitingFinalisation()).isEqualTo(3);
         assertThat(grading.reportsAwaitingPublication()).isEqualTo(4);
+        assertThat(grading.sessionsAwaitingPublication()).isEqualTo(2);
 
         var subscription = response.subscription().data();
         assertThat(subscription.current()).hasSize(1);
@@ -333,7 +334,7 @@ class HostDashboardOperationsSectionsTest {
         assertThat(calls).extracting(c -> c.type.getSimpleName())
                 .containsExactlyInAnyOrder(MonthlySeries.class.getSimpleName(), ScoringBacklog.class.getSimpleName());
         CacheCall grading = calls.stream().filter(c -> c.type == ScoringBacklog.class).findFirst().orElseThrow();
-        assertThat(grading.key).isEqualTo("dash:host:v4:" + TENANT + ":30:grading");
+        assertThat(grading.key).isEqualTo("dash:host:v5:" + TENANT + ":30:grading");
         assertThat(grading.ttl).isEqualTo(Duration.ofSeconds(30)).isEqualTo(OverviewConstants.HOST_GRADING_TTL);
     }
 
@@ -393,7 +394,7 @@ class HostDashboardOperationsSectionsTest {
         // reports awaiting publication is NOT cached
         assertThat(second.reportsAwaitingPublication()).isEqualTo(40);
         verify(fx.scoring, times(1)).backlog(TENANT);
-        assertThat(redisStore.keySet()).contains("dash:host:v4:" + TENANT + ":30:grading");
+        assertThat(redisStore.keySet()).contains("dash:host:v5:" + TENANT + ":30:grading");
     }
 
     @Test

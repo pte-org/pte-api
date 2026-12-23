@@ -9,6 +9,7 @@ public final class OverviewConstants {
 
     public static final String API_BASE = "/api/v1/dashboard";
     public static final String HOST_PATH = "/host";
+    public static final String HOST_EXAM_GRADING_PATH = "/host/exam-grading";
     public static final String PARAM_WINDOW_DAYS = "windowDays";
     public static final String PARAM_FROM = "from";
     public static final String PARAM_TO = "to";
@@ -27,7 +28,7 @@ public final class OverviewConstants {
     public static final int UPCOMING_SESSIONS_LIMIT = 5;
 
     /** Bump when a cached payload shape changes so stale entries are never deserialised. */
-    public static final String CACHE_SCHEMA_VERSION = "v4";
+    public static final String CACHE_SCHEMA_VERSION = "v5";
     public static final String CACHE_KEY_PREFIX = "dash";
     public static final String CACHE_SCOPE_HOST = "host";
     public static final Duration HOST_SERIES_TTL = Duration.ofSeconds(30);

@@ -53,7 +53,8 @@ public class HostOperationsSections {
         ScoringBacklog backlog = cache.getOrCompute(key, OverviewConstants.HOST_GRADING_TTL, ScoringBacklog.class,
                 () -> scoring.backlog(tenantId));
         return new Grading(backlog.pendingAnswers(), backlog.aiScoringAnswers(), backlog.failedAnswers(),
-                backlog.closedSessionsAwaitingFinalisation(), reporting.countAwaitingPublication(tenantId));
+                backlog.closedSessionsAwaitingFinalisation(), reporting.countAwaitingPublication(tenantId),
+                reporting.countSessionsAwaitingPublication(tenantId));
     }
 
     public Subscription subscription(UUID tenantId) {

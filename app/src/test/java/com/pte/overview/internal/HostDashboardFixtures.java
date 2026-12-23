@@ -114,6 +114,7 @@ public final class HostDashboardFixtures {
     public HostDashboardFixtures stubOperations(UUID tenant) {
         when(scoring.backlog(tenant)).thenReturn(new ScoringOverviewService.ScoringBacklog(5, 2, 1, 3));
         when(reporting.countAwaitingPublication(tenant)).thenReturn(4L);
+        when(reporting.countSessionsAwaitingPublication(tenant)).thenReturn(2L);
         CurrentSubscriptionView view = new CurrentSubscriptionView(SUBSCRIPTION_ID, "Tenant A Exam Pack",
                 "EXAM_PACKAGE", NOW.minus(Duration.ofDays(100)), NEAREST_EXPIRY, "ACTIVE");
         when(billing.subscriptionSummary(tenant)).thenReturn(
@@ -131,6 +132,7 @@ public final class HostDashboardFixtures {
     public HostDashboardFixtures stubOperationsOfTenantB(UUID tenant) {
         when(scoring.backlog(tenant)).thenReturn(new ScoringOverviewService.ScoringBacklog(70707, 80808, 90909, 60606));
         when(reporting.countAwaitingPublication(tenant)).thenReturn(50505L);
+        when(reporting.countSessionsAwaitingPublication(tenant)).thenReturn(40404L);
         CurrentSubscriptionView view = new CurrentSubscriptionView(UUID.randomUUID(), "TENANT-B-SECRET-PLAN",
                 "EXAM_PACKAGE", NOW.minus(Duration.ofDays(10)), NOW.plus(Duration.ofDays(300)), "ACTIVE");
         when(billing.subscriptionSummary(tenant)).thenReturn(new BillingOverviewService.SubscriptionSummary(
