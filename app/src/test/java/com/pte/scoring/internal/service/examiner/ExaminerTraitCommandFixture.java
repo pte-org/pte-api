@@ -80,7 +80,8 @@ class ExaminerTraitCommandFixture {
         when(idempotency.begin(any(), any(), any(), any(), any())).thenReturn(new IdempotencyDecision(IdempotencyOutcome.NEW, null));
         var recorder = new ExaminerWorkRecorder(idempotency, mock(AuditLogChangeWriter.class), mock(AuditHistoryReader.class), json);
         finalize = new ExaminerFinalizeSubmitter(scores, versions, attempts, traits, freshness);
-        drafts = new ExaminerDraftCommandService(sessions, assignments, scores, answers, gateway, attempts, eligibility,
+        drafts = new ExaminerDraftCommandService(sessions, assignments, scores, answers,
+                mock(com.pte.scoring.internal.repository.GradingIssueRepository.class), gateway, attempts, eligibility,
                 workflow, versions, recorder, finalize, mock(org.springframework.context.ApplicationEventPublisher.class), traits,
                 new ExaminerTraitResponses(json), freshness, com.pte.TestClocks.fixed());
         direct = new ExaminerDirectScoreSubmitter(assignments, answers, scores, gateway, eligibility, content, attempts,
