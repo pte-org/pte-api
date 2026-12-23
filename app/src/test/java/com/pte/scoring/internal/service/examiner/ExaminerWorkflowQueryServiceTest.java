@@ -131,4 +131,33 @@ class ExaminerWorkflowQueryServiceTest {
         assertThat(item.rubricVersion()).isEqualTo(1);
         assertThat(item.reason()).isEqualTo("Revised grammar assessment");
     }
+
+    @Test
+    void anOpenIssueBlocksFinalizingStartedWork() {
+        UUID tenantId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        UUID attemptId = UUID.randomUUID();
+        com.pte.scoring.domain.GradingAssignment work = new com.pte.scoring.domain.GradingAssignment(tenantId,
+                sessionId, attemptId, UUID.randomUUID(), 2, UUID.randomUUID(), Instant.parse("2026-12-23T08:00:00Z"));
+        work.setPublicId(UUID.randomUUID());
+        work.setId(7L);
+        work.start(Instant.parse("2026-12-23T08:05:00Z"));
+        when(gateway.isPublished(tenantId, sessionId)).thenReturn(false);
+        when(gateway.grading(tenantId, sessionId)).thenReturn(Optional.of(new SessionGradingGateway.Grading(
+                sessionId, tenantId, com.pte.scoring.domain.enums.GradingMarkingMode.MANUAL_EXAMINER,
+                com.pte.scoring.domain.enums.GradingCohortStatus.FROZEN, "preview-v1", UUID.randomUUID(),
+                Instant.parse("2026-12-23T07:00:00Z"), null)));
+        when(attemptService.getGradingCandidate(attemptId, tenantId)).thenReturn(Optional.of(
+                new com.pte.attempt.dto.response.AttemptGradingCandidateView(attemptId, UUID.randomUUID(),
+                        "SUBMITTED", "v1", false, null)));
+        when(scoreRepository.findByTenantIdAndAssignmentIdAndDeletedFalse(tenantId, 7L)).thenReturn(List.of());
+        when(issueRepository.existsByTenantIdAndAssignmentIdAndStatusAndDeletedFalse(tenantId, 7L,
+                com.pte.scoring.domain.enums.ExaminerGradingIssueStatus.OPEN)).thenReturn(true);
+
+        var view = queryService.buildWorkflowView(work, tenantId);
+
+        assertThat(view.canFinalize()).isFalse();
+        assertThat(view.canSaveDraft()).isTrue();
+        assertThat(view.blockingReason()).isEqualTo("OPEN_GRADING_ISSUES");
+    }
 }

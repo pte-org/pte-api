@@ -1,7 +1,6 @@
 package com.pte.assessment.internal.service;
 
 import com.pte.assessment.domain.ExamBlueprint;
-import com.pte.assessment.dto.response.CefrTargetResponse;
 import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
 import com.pte.assessment.dto.response.SnapshotResponse;
 import com.pte.assessment.internal.exception.TemplateNotActiveException;
@@ -89,28 +88,20 @@ public class ExamGenerationService {
     @Transactional
     public SnapshotResponse generateDeterministic(String name, UUID templatePublicId, long seed,
             CurrentUser caller, Set<String> selectedSkills) {
-        return generateDeterministic(name, templatePublicId, seed, caller, selectedSkills, null);
-    }
-
-    /** As above, with a CEFR mix chosen for this exam that overrides the template's. */
-    @Transactional
-    public SnapshotResponse generateDeterministic(String name, UUID templatePublicId, long seed,
-            CurrentUser caller, Set<String> selectedSkills, List<CefrTargetResponse> cefrOverride) {
-        return generateDeterministic(name, templatePublicId, seed, caller, selectedSkills, cefrOverride, false);
+        return generateDeterministic(name, templatePublicId, seed, caller, selectedSkills, false);
     }
 
     /** As above; {@code avoidRepeats} prefers questions the caller's centre has not used in earlier exams. */
     @Transactional
     public SnapshotResponse generateDeterministic(String name, UUID templatePublicId, long seed,
-            CurrentUser caller, Set<String> selectedSkills, List<CefrTargetResponse> cefrOverride,
-            boolean avoidRepeats) {
+            CurrentUser caller, Set<String> selectedSkills, boolean avoidRepeats) {
         FreshQuestions fresh = avoidRepeats
                 ? FreshQuestions.avoiding(snapshotPublishService.usedQuestionIds(caller.tenantId()))
                 : FreshQuestions.none();
         ExamDefinitionResponse template = examDefinitionService.findActiveByPublicId(templatePublicId)
                 .orElseThrow(TemplateNotActiveException::new);
         ExamBlueprintAssembler.AssembledBlueprint assembled =
-                assembler.assembleWithReport(name, seed, caller, template, selectedSkills, cefrOverride, fresh);
+                assembler.assembleWithReport(name, seed, caller, template, selectedSkills, fresh);
         ExamBlueprint saved = blueprintRepository.save(assembled.blueprint());
         return snapshotPublishService.publish(saved.getPublicId(), caller, template, seed,
                 assembled.report().algorithmVersion(), template.publicId() + ":" + template.version(),

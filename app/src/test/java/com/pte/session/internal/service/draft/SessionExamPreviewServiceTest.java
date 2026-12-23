@@ -2,9 +2,12 @@ package com.pte.session.internal.service.draft;
 
 import com.pte.session.internal.service.SessionLifecycleService;
 import com.pte.assessment.AssessmentService;
+import com.pte.assessment.ExamCompositionService;
 import com.pte.assessment.dto.response.ResolvedExamItemResponse;
 import com.pte.assessment.dto.response.SnapshotContentResponse;
+import com.pte.itembank.ItembankService;
 import com.pte.session.domain.ExamSession;
+import com.pte.session.internal.dto.response.ExamItemIssue;
 import com.pte.session.internal.dto.response.ExamPreviewResponse;
 import com.pte.session.internal.exception.draft.GenerationNotReadyException;
 import com.pte.shared.security.CurrentUser;
@@ -16,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,13 +42,20 @@ class SessionExamPreviewServiceTest {
     private SessionLifecycleService sessionLifecycleService;
     @Mock
     private AssessmentService assessmentService;
+    @Mock
+    private ExamCompositionService compositionService;
+    @Mock
+    private ItembankService itembankService;
     private SessionExamPreviewService service;
     private CurrentUser caller;
 
     @BeforeEach
     void setUp() {
+        JsonMapper jsonMapper = JsonMapper.builder().build();
+        ExamItemAnswerReader answerReader = new ExamItemAnswerReader(jsonMapper);
         service = new SessionExamPreviewService(
-                sessionLifecycleService, assessmentService, JsonMapper.builder().build());
+                sessionLifecycleService, assessmentService, compositionService, itembankService, answerReader,
+                new ExamItemIssueCheck(answerReader), jsonMapper);
         caller = new CurrentUser(UUID.randomUUID(), TENANT_ID, List.of("HOST_ADMIN"));
     }
 
@@ -152,6 +163,23 @@ class SessionExamPreviewServiceTest {
     }
 
     @Test
+    void preview_carriesTheCurrentCefrLevelAndTheFaultsFound() {
+        UUID sessionId = UUID.randomUUID();
+        UUID snapshotId = UUID.randomUUID();
+        UUID questionId = UUID.randomUUID();
+        when(sessionLifecycleService.findOwned(sessionId, caller)).thenReturn(sessionWithSnapshot(snapshotId));
+        SnapshotContentResponse snapshot = snapshotWithItem(snapshotId, questionId);
+        when(assessmentService.getFullContent(snapshotId)).thenReturn(snapshot);
+        stubResolvedItems(snapshot);
+        when(itembankService.cefrLevels(List.of(questionId))).thenReturn(Map.of(questionId, "B2"));
+
+        ExamPreviewResponse.Item item = service.preview(sessionId, caller).items().get(0);
+
+        assertThat(item.cefrLevel()).isEqualTo("B2");
+        assertThat(item.issues()).containsExactly(ExamItemIssue.NO_ANSWER);
+    }
+
+    @Test
     void preview_noSnapshot_throwsGenerationNotReadyException() {
         UUID sessionId = UUID.randomUUID();
         ExamSession session = new ExamSession();
@@ -204,7 +232,7 @@ class SessionExamPreviewServiceTest {
     }
 
     private void stubResolvedItems(SnapshotContentResponse snapshot) {
-        when(assessmentService.resolveExamItems(snapshot, 300L, TENANT_ID))
+        when(assessmentService.resolveExamItems(snapshot, 3600L, TENANT_ID))
                 .thenReturn(snapshot.items().stream().map(item -> new ResolvedExamItemResponse(
                         item.itemPublicId(),
                         item.sourceQuestionPublicId(),

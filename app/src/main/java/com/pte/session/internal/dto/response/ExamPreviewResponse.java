@@ -1,5 +1,6 @@
 package com.pte.session.internal.dto.response;
 
+import com.pte.assessment.dto.response.ExamCompositionResponse;
 import com.pte.itembank.TaskRuntimeProfileDescriptor;
 
 import java.time.Instant;
@@ -11,7 +12,9 @@ public record ExamPreviewResponse(
         UUID snapshotPublicId,
         String name,
         int version,
-        List<Item> items) {
+        List<Item> items,
+        /** What the exam was built to contain; null for exams built before that was recorded. */
+        ExamCompositionResponse composition) {
 
     public record Item(
             int orderIndex,
@@ -39,7 +42,11 @@ public record ExamPreviewResponse(
             Integer audioDurationSeconds,
             Instant audioUrlExpiresAt,
             Instant imageUrlExpiresAt,
-            String taskTypeInstruction) {
+            String taskTypeInstruction,
+            /** The question's current CEFR level; null when it has none. */
+            String cefrLevel,
+            /** Faults found automatically; empty for a sound question. */
+            List<ExamItemIssue> issues) {
 
         /** Source-compatible constructor for callers using the original answer-free shape. */
         public Item(int orderIndex, String section, String taskType, String taskTypeCode,
@@ -48,7 +55,7 @@ public record ExamPreviewResponse(
                 UUID sourceQuestionPublicId) {
             this(orderIndex, null, section, taskType, taskTypeCode, taskTypeDisplayName, title, promptText,
                     audioUrl, imageUrl, minWordCount, maxWordCount, options, sourceQuestionPublicId,
-                    null, null, null, null, 0, 0, null, null, null, null, null, null);
+                    null, null, null, null, 0, 0, null, null, null, null, null, null, null, List.of());
         }
     }
 

@@ -47,6 +47,7 @@ public final class ExaminerScoringConstants {
     public static final String WORK_NOT_STARTED_FOR_FINALIZE = "Work must be started before finalization";
     public static final String WORK_ALREADY_FINALIZED = "Work is already finalized";
     public static final String CARRIED_OVER_DRAFTS_BLOCKING_REASON = "CARRIED_OVER_DRAFTS_UNCONFIRMED";
+    public static final String OPEN_GRADING_ISSUES_BLOCKING_REASON = "OPEN_GRADING_ISSUES";
     public static final String CARRIED_OVER_DRAFTS_UNCONFIRMED =
             "Drafts handed over from the previous examiner must be saved again before finalizing";
     public static final String ELIGIBLE_POOL_EMPTY = "Eligible answer pool is empty";
@@ -68,6 +69,10 @@ public final class ExaminerScoringConstants {
     public static final String ASSIGNMENT_OF_ISSUE_NOT_FOUND = "Assignment of the grading issue not found";
     public static final String COMMAND_RECEIPT_NOT_FOUND = "Command receipt not found";
     public static final String GRADING_ISSUE_NOT_FOUND = "Grading issue not found";
+    public static final String GRADING_ISSUE_NOT_OPEN = "Grading issue is no longer open";
+    public static final String ANSWER_HAS_OPEN_ISSUE = "This answer has an open grading issue";
+    public static final String OPEN_GRADING_ISSUES = "Open grading issues must be resolved before finalizing";
+    public static final String WORK_FINALIZED_NO_ISSUE_CHANGES = "Cannot change issues on finalized work";
     public static final String AUDIT_START = "Grading started";
     public static final String AUDIT_REGRADE = "Grading reopened for regrade";
     public static final String AUDIT_START_PREFIX = "Grading started on attempt ";
@@ -88,6 +93,9 @@ public final class ExaminerScoringConstants {
     public static final String AUDIT_FINALIZED_SUMMARY_FORMAT = "Finalized grading for attempt %s (%d answers)";
     public static final String AUDIT_FINALIZED_REASON_FORMAT = "Finalized grading with %d answers";
     public static final String AUDIT_RESOLVED_ISSUE_FORMAT = "Resolved issue %s on attempt %s";
+    public static final String AUDIT_WITHDRAWN_ISSUE_FORMAT = "Withdrew issue %s on attempt %s";
+    public static final String AUDIT_ISSUE_WITHDRAWN = "Issue withdrawn by examiner";
+    public static final String FINGERPRINT_WITHDRAW_ISSUE = "WITHDRAW_ISSUE:";
     public static final String AUDIT_ISSUE_REASON_FORMAT = "%s: %s";
     public static final String AUDIT_RESOLUTION_PREFIX = "Resolved issue: ";
     public static final long MEDIA_URL_TTL_SECONDS = 900;

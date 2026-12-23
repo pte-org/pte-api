@@ -261,6 +261,11 @@ public class SessionService {
         return grading.countFrozen(tenantId);
     }
 
+    /** The same sessions by id: graded and frozen, waiting for the host to finalise their results. */
+    public List<UUID> frozenGradingSessionIds(UUID tenantId) {
+        return grading.frozenSessionIds(tenantId);
+    }
+
     public SessionGradingView freezeGrading(UUID sessionPublicId, UUID tenantId,
             String markingMode, String previewVersion, UUID frozenByPublicId, Instant frozenAt) {
         return grading.freezeGrading(sessionPublicId, tenantId, markingMode, previewVersion, frozenByPublicId, frozenAt);

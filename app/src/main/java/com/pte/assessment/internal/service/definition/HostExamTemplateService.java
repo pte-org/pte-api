@@ -8,10 +8,12 @@ import com.pte.assessment.domain.enums.TemplatePolicy;
 import com.pte.assessment.dto.request.CreateHostExamTemplateRequest;
 import com.pte.assessment.dto.request.NormalizeSkillWeightsRequest;
 import com.pte.assessment.dto.request.ReplaceExamDefinitionItemsRequest;
+import com.pte.assessment.dto.request.UpdateCefrTargetsRequest;
 import com.pte.assessment.dto.response.ExamDefinitionFeasibilityResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.SkillWeightSuggestionResponse;
 import com.pte.assessment.internal.constant.ExamDefinitionConstants;
+import com.pte.assessment.internal.service.assembly.CefrTargetRules;
 import com.pte.assessment.internal.service.timing.PartTimeRules;
 import com.pte.assessment.internal.exception.ExamDefinitionConcurrentModificationException;
 import com.pte.assessment.internal.exception.ExamDefinitionNotDraftException;
@@ -139,7 +141,10 @@ public class HostExamTemplateService {
         return ExamDefinitionMapper.toResponse(saved);
     }
 
-    /** Replaces a DRAFT's name and items; every task type must exist in the template's base default. */
+    /**
+     * Replaces a DRAFT's name and items, and its CEFR mix when one is sent; every task type must exist in the
+     * template's base default.
+     */
     @Transactional
     public ExamDefinitionResponse replaceItems(UUID publicId, ReplaceExamDefinitionItemsRequest request,
             CurrentUser caller) {
@@ -150,6 +155,10 @@ public class HostExamTemplateService {
             template.getItems().clear();
             request.items().forEach(item -> template.addItem(itemMapper.toEntity(item)));
             PartTimeRules.apply(template, request.readingSeconds(), request.listeningSeconds());
+            if (request.cefrTargets() != null) {
+                template.setCefrTargets(new java.util.ArrayList<>(
+                        CefrTargetRules.fromRequest(new UpdateCefrTargetsRequest(request.cefrTargets()))));
+            }
             validator.validateCatalog(template, false);
             validator.validateWithinBase(template, requireBase(template));
         } catch (ExamDefinitionValidationException ex) {

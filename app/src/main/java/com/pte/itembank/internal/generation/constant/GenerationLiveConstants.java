@@ -65,6 +65,10 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_OUTPUT = "output";
     public static final String DETAIL_HINT_VI = "answerHintVi";
     public static final String DETAIL_HINT_EN = "answerHintEn";
+    /** On the prompt check: the topic chosen because the topic hint named no subject at all. */
+    public static final String DETAIL_TOPIC_UNCLEAR = "topicUnclear";
+    /** On the prompt check: the subject a topic hint that was no clear subject was taken to mean. */
+    public static final String DETAIL_TOPIC_RELATED = "topicRelated";
     public static final String DETAIL_CONTENT_HASH = "contentHash";
     public static final String DETAIL_TASK_TYPE = "taskType";
     public static final String DETAIL_WITH_HINTS = "withHints";

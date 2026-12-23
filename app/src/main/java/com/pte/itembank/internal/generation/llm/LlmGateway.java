@@ -10,6 +10,14 @@ public interface LlmGateway {
     String completeJson(LlmRole role, String systemPrompt, String userPrompt);
 
     /**
+     * The same call, never streamed to the live view: for a call that is no agent's writing (reading a topic hint),
+     * so the screen does not show it as a draft or a review.
+     */
+    default String completeJsonUnstreamed(LlmRole role, String systemPrompt, String userPrompt) {
+        return completeJson(role, systemPrompt, userPrompt);
+    }
+
+    /**
      * The same call with one image in front of the user text, for reviewing a drawn chart. A gateway that cannot send
      * images refuses the call.
      */

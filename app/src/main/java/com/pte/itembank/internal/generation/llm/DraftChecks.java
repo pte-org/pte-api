@@ -39,6 +39,15 @@ final class DraftChecks {
                 text(GenerationLiveConstants.DETAIL_PROMPT_KEY, request.promptKey()),
                 text(GenerationLiveConstants.DETAIL_CEFR, String.valueOf(request.cefrLevel())),
                 text(GenerationLiveConstants.DETAIL_TOPIC, hint)));
+        // How the hint was read before the first round, said here so the person knows before the writer begins.
+        String readKey = request.topicReading() == null ? null : switch (request.topicReading()) {
+            case RELATED -> GenerationLiveConstants.DETAIL_TOPIC_RELATED;
+            case NONE -> GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR;
+            case AS_GIVEN -> null;
+        };
+        if (readKey != null && request.topic() != null && !request.topic().isBlank()) {
+            details.add(DraftMeasures.line(readKey, GenerationLiveConstants.UNIT_TEXT, request.topic(), null));
+        }
         if (!avoided.isEmpty()) {
             details.add(DraftMeasures.line(GenerationLiveConstants.DETAIL_AVOIDED_TOPICS,
                     GenerationLiveConstants.UNIT_TEXT, String.join(TOPIC_SEPARATOR, avoided), avoided.size()));

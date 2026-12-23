@@ -54,6 +54,22 @@
       ]
     },
     {
+      "id": "topic-hint",
+      "title": "Topic Hint",
+      "blocks": [
+        {
+          "type": "LIST",
+          "label": "",
+          "text": "",
+          "items": [
+            "The topic hint has already been read as a clear subject: write about it as given"
+          ],
+          "levels": [],
+          "sentToAi": true
+        }
+      ]
+    },
+    {
       "id": "json-format",
       "title": "JSON Format",
       "blocks": [

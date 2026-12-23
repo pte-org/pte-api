@@ -278,7 +278,7 @@ class AdminDashboardServiceTest {
         verifyNoOperationsFacadeTouched();
         verify(fx.itembank).counts();
         // Only the question bank was looked up and cached, and under the academic bucket (never under 'none').
-        String key = "dash:admin:v4:" + ACADEMIC_BUCKET + ":30:questionBank";
+        String key = "dash:admin:v5:" + ACADEMIC_BUCKET + ":30:questionBank";
         assertThat(redis.reads).containsExactly(key);
         assertThat(redis.store.keySet()).containsExactly(key);
     }
@@ -289,7 +289,7 @@ class AdminDashboardServiceTest {
 
         fx.service(cache).build(platform("ACADEMIC_STAFF"), "30");
 
-        verify(cache).getOrCompute(eq("dash:admin:v4:" + ACADEMIC_BUCKET + ":30:questionBank"), any(Duration.class),
+        verify(cache).getOrCompute(eq("dash:admin:v5:" + ACADEMIC_BUCKET + ":30:questionBank"), any(Duration.class),
                 any(), any());
         org.mockito.Mockito.verifyNoMoreInteractions(cache);
         verifyNoOperationsFacadeTouched();
@@ -341,7 +341,7 @@ class AdminDashboardServiceTest {
 
         fx.service(redis.cache()).build(platform("PLATFORM_ADMIN"), "30");
 
-        Set<String> expected = SECTION_KEYS.stream().map(key -> "dash:admin:v4:" + ADMIN_BUCKET + ":30:" + key)
+        Set<String> expected = SECTION_KEYS.stream().map(key -> "dash:admin:v5:" + ADMIN_BUCKET + ":30:" + key)
                 .collect(Collectors.toSet());
         assertThat(redis.store.keySet()).isEqualTo(expected);
         assertThat(redis.ttls.values()).hasSize(9).allMatch(ttl -> ttl.equals(Duration.ofSeconds(60)));
@@ -436,13 +436,13 @@ class AdminDashboardServiceTest {
         // The academic bucket is not the operations bucket: the admin's cached question bank is NOT reused (and
         // no admin payload leaks), the academic caller gets its own entry computed once.
         assertThat(redis.reads).as("a forbidden section does not even look into the cache")
-                .containsExactly("dash:admin:v4:" + ACADEMIC_BUCKET + ":30:questionBank");
+                .containsExactly("dash:admin:v5:" + ACADEMIC_BUCKET + ":30:questionBank");
         verifyNoOperationsFacadeTouched();
         verify(fx.itembank, times(1)).counts();
         assertThat(redis.store).hasSize(10);
         assertThat(redis.store.keySet()).noneMatch(key -> key.contains(":none:"));
-        assertThat(redis.store.keySet().stream().filter(key -> key.startsWith("dash:admin:v4:" + ACADEMIC_BUCKET + ":")))
-                .containsExactly("dash:admin:v4:" + ACADEMIC_BUCKET + ":30:questionBank");
+        assertThat(redis.store.keySet().stream().filter(key -> key.startsWith("dash:admin:v5:" + ACADEMIC_BUCKET + ":")))
+                .containsExactly("dash:admin:v5:" + ACADEMIC_BUCKET + ":30:questionBank");
         // The data both callers see for the question bank is identical (same computation, separate cache entries).
         assertThat(academic.questionBank().data()).isEqualTo(admin.questionBank().data());
     }
@@ -453,9 +453,9 @@ class AdminDashboardServiceTest {
         AdminDashboardService service = fx.service(redis.cache());
         service.build(platform("PLATFORM_ADMIN"), "30");
         for (String section : List.of("tenants", "revenue", "subscriptions")) {
-            String operationsPayload = redis.store.get("dash:admin:v4:" + ADMIN_BUCKET + ":30:" + section);
-            redis.store.put("dash:admin:v4:none:30:" + section, operationsPayload);
-            redis.store.put("dash:admin:v4:" + ACADEMIC_BUCKET + ":30:" + section, operationsPayload);
+            String operationsPayload = redis.store.get("dash:admin:v5:" + ADMIN_BUCKET + ":30:" + section);
+            redis.store.put("dash:admin:v5:none:30:" + section, operationsPayload);
+            redis.store.put("dash:admin:v5:" + ACADEMIC_BUCKET + ":30:" + section, operationsPayload);
         }
         redis.reads.clear();
 
@@ -466,7 +466,7 @@ class AdminDashboardServiceTest {
         assertThat(academic.revenue().status()).isEqualTo(SectionStatus.FORBIDDEN);
         assertThat(academic.revenue().data()).isNull();
         assertThat(academic.subscriptions().status()).isEqualTo(SectionStatus.FORBIDDEN);
-        assertThat(redis.reads).containsExactly("dash:admin:v4:" + ACADEMIC_BUCKET + ":30:questionBank");
+        assertThat(redis.reads).containsExactly("dash:admin:v5:" + ACADEMIC_BUCKET + ":30:questionBank");
     }
 
     @Test
@@ -479,8 +479,8 @@ class AdminDashboardServiceTest {
 
         assertThat(sections(admin)).allSatisfy(section -> assertThat(section.status()).isEqualTo(SectionStatus.OK));
         assertThat(admin.revenue().data().currencies()).isNotEmpty();
-        String operationsPrefix = "dash:admin:v4:" + ADMIN_BUCKET + ":30:";
-        String academicPrefix = "dash:admin:v4:" + ACADEMIC_BUCKET + ":30:";
+        String operationsPrefix = "dash:admin:v5:" + ADMIN_BUCKET + ":30:";
+        String academicPrefix = "dash:admin:v5:" + ACADEMIC_BUCKET + ":30:";
         assertThat(redis.store.keySet()).allMatch(key -> key.startsWith(operationsPrefix) || key.startsWith(academicPrefix));
         // 9 operations-bucket entries + the single academic question bank entry; no academic entry for any other section.
         assertThat(redis.store.keySet().stream().filter(key -> key.startsWith(operationsPrefix))).hasSize(9);
@@ -532,7 +532,7 @@ class AdminDashboardServiceTest {
     @Test
     void aCorruptCachedPayloadIsIgnoredRecomputedAndOverwritten() {
         FakeRedis redis = new FakeRedis();
-        String key = "dash:admin:v4:" + ADMIN_BUCKET + ":30:plans";
+        String key = "dash:admin:v5:" + ADMIN_BUCKET + ":30:plans";
         redis.store.put(key, "{not valid json");
 
         AdminDashboardResponse response = fx.service(redis.cache()).build(platform("PLATFORM_ADMIN"), "30");
