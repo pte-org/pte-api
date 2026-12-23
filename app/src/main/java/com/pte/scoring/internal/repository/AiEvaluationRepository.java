@@ -22,6 +22,13 @@ public interface AiEvaluationRepository extends JpaRepository<AiEvaluation, Long
             + "WHERE s.tenantId = :tenantId AND s.deleted = false GROUP BY s.status")
     List<Object[]> countByTenantGroupedByStatus(@Param("tenantId") UUID tenantId);
 
+    /** Overview: the tenant's unfinished answers (not yet scored) grouped by exam and status (counts only). */
+    @Query("SELECT s.sessionPublicId, s.status, COUNT(s) FROM AiEvaluation s "
+            + "WHERE s.tenantId = :tenantId AND s.deleted = false "
+            + "AND s.status <> com.pte.scoring.domain.enums.ScoringAnswerStatus.SCORED "
+            + "GROUP BY s.sessionPublicId, s.status")
+    List<Object[]> countUnfinishedByTenantGroupedBySession(@Param("tenantId") UUID tenantId);
+
     org.springframework.data.domain.Slice<StaffAnswerRow>
             findByTenantIdAndAttemptPublicIdInAndDeletedFalse(UUID tenantId, List<UUID> attemptIds, Pageable pageable);
 

@@ -144,6 +144,11 @@ public interface ExamSessionRepository extends JpaRepository<ExamSession, Long>,
     long countByTenantAndGradingStatus(@Param("tenantId") UUID tenantId,
             @Param("status") com.pte.session.domain.enums.SessionGradingStatus status);
 
+    @Query("SELECT s.publicId FROM ExamSession s WHERE s.tenantId = :tenantId AND s.deleted = false "
+            + "AND s.gradingStatus = :status")
+    List<UUID> findPublicIdsByTenantAndGradingStatus(@Param("tenantId") UUID tenantId,
+            @Param("status") com.pte.session.domain.enums.SessionGradingStatus status);
+
     @Query("SELECT s FROM ExamSession s WHERE s.tenantId = :tenantId AND s.deleted = false "
             + "AND s.publicId IN :publicIds")
     List<ExamSession> findByTenantAndPublicIds(@Param("tenantId") UUID tenantId,
