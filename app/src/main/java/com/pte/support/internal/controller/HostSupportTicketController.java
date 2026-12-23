@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -49,6 +50,11 @@ public class HostSupportTicketController {
         return ApiResponse.success(search == null || search.isBlank()
                 ? supportTicketService.listForHost(status, category, page, size, caller)
                 : supportTicketService.listForHost(status, category, search, page, size, caller));
+    }
+
+    @GetMapping("/reported-questions")
+    public ApiResponse<List<String>> reportedQuestions() {
+        return ApiResponse.success(supportTicketService.reportedQuestionIds(CurrentUserContext.required()));
     }
 
     @GetMapping("/{id}")

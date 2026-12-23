@@ -78,7 +78,7 @@ class HostExamPreviewReadOnlyTest {
                         "Multiple choice", "Question", "Prompt", null, null, null, null,
                         List.of(new ExamPreviewResponse.Option(0, null, "Option A")), null,
                         "MC_READING_SINGLE", null, "LEGACY", "RESOLVED_LEGACY", 7, 42,
-                        null, null, null, null, null, "Select the correct response.")));
+                        null, null, null, null, null, "Select the correct response.", "B2", List.of())), null);
         when(previewService.preview(sessionId, host)).thenReturn(response);
 
         mvc.perform(get("/api/v1/sessions/{publicId}/exam-preview", sessionId))

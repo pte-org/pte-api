@@ -102,6 +102,22 @@ public class QuestionApprovalService {
         return toResponse(question);
     }
 
+    /**
+     * The author takes their own pending question back to Draft to keep editing it. It is not a review, so the author
+     * needs no reviewer and gives no reason; a reviewer sends someone else's work back with {@link #reject}.
+     */
+    @Transactional
+    public QuestionResponse withdraw(UUID publicId, CurrentUser caller) {
+        Question question = loadForPlatformWrite(publicId, caller);
+        if (question.getStatus() != QuestionStatus.PENDING_APPROVAL) {
+            throw new InvalidQuestionStatusTransitionException();
+        }
+        question.setStatus(QuestionStatus.DRAFT);
+        question.setRejectionReason(null);
+        audit(caller, ItembankConstants.AUDIT_WITHDRAWN, question, ItembankConstants.AUDIT_SUMMARY_WITHDRAWN);
+        return toResponse(question);
+    }
+
     @Transactional
     public QuestionResponse publish(UUID publicId, CurrentUser caller) {
         if (!accessPolicy.canApprove(caller)) {

@@ -122,6 +122,11 @@ public class QuestionLifecycleService {
     }
 
     @Transactional
+    public QuestionResponse withdraw(UUID publicId, CurrentUser caller) {
+        return approvalService.withdraw(publicId, caller);
+    }
+
+    @Transactional
     public QuestionResponse publish(UUID publicId, CurrentUser caller) {
         return approvalService.publish(publicId, caller);
     }

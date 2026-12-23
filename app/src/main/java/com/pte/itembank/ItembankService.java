@@ -131,6 +131,11 @@ public class ItembankService {
     }
 
     @Transactional
+    public QuestionResponse withdraw(UUID publicId, CurrentUser caller) {
+        return lifecycleService.withdraw(publicId, caller);
+    }
+
+    @Transactional
     public QuestionResponse publish(UUID publicId, CurrentUser caller) {
         return lifecycleService.publish(publicId, caller);
     }

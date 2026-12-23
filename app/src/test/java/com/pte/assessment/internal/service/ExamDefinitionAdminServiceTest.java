@@ -413,6 +413,23 @@ class ExamDefinitionAdminServiceTest {
     }
 
     @Test
+    void activation_announcesTheNewDefaultVersion() {
+        UUID publicId = UUID.randomUUID();
+        ExamDefinition target = fullyValidTemplate(publicId, "PTE_Score_Template", 8, ExamDefinitionStatus.DRAFT);
+        target.setApprovedAt(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+        when(repository.findWithItemsByPublicIdAndTenantIdIsNull(publicId)).thenReturn(Optional.of(target));
+        when(repository.save(target)).thenReturn(target);
+        var publisher = org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class);
+        service = new ExamDefinitionAdminService(repository, null, null, null, null, null, null,
+                com.pte.TestClocks.fixed(), null, null, publisher);
+
+        service.activate(publicId);
+
+        verify(publisher).publishEvent(new com.pte.assessment.dto.event.ExamTemplateActivatedEvent(publicId,
+                target.getName(), 8, com.pte.TestClocks.fixed().instant()));
+    }
+
+    @Test
     void invalidActivation_isRecordedWithoutLeakingQuestionContent() {
         UUID publicId = UUID.randomUUID();
         ExamDefinition invalid = new ExamDefinition();

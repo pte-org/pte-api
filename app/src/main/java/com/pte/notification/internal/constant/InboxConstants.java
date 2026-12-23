@@ -78,6 +78,9 @@ public final class InboxConstants {
             "Exam session '%s' (%s) is ready. Log in to PTE App as a host to preview it without changing the exam status.";
     public static final String EXAM_INCIDENT_REPORTED_NOTIFICATION_TITLE = "Exam incident reported";
     public static final String EXAM_INCIDENT_REPORTED_NOTIFICATION_BODY = "A %s incident was reported: %s";
+    public static final String EXAM_TEMPLATE_CHANGED_NOTIFICATION_TITLE = "Default exam template changed";
+    public static final String EXAM_TEMPLATE_CHANGED_NOTIFICATION_BODY = "'%s' version %d is now the default exam "
+            + "template. New exams use it; exams already generated and your own templates do not change.";
     /** Incident severities shown as important in the inbox. */
     public static final java.util.Set<String> IMPORTANT_INCIDENT_SEVERITIES = java.util.Set.of("HIGH", "CRITICAL");
     public static final String SUPPORT_TICKET_SUBMITTED_NOTIFICATION_TITLE = "New feedback received";

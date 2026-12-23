@@ -139,6 +139,7 @@ public class QuestionController {
             case PUBLISH -> itembankService.publish(publicId, caller);
             case ARCHIVE -> itembankService.archive(publicId, caller);
             case UNARCHIVE -> itembankService.unarchive(publicId, caller);
+            case WITHDRAW -> itembankService.withdraw(publicId, caller);
         });
     }
 

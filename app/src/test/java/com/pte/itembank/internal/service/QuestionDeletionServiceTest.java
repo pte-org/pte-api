@@ -44,6 +44,23 @@ class QuestionDeletionServiceTest {
         verify(repository, never()).delete(any());
     }
 
+    @Test void academicManagerDeletesTheirOwnDraft() {
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        Question question = draft();
+        question.setAuthorUserPublicId(manager.userId());
+        service.deleteDraft(question.getPublicId(), manager);
+        assertThat(question.isDeleted()).isTrue();
+    }
+
+    @Test void academicManagerCannotDeleteSomeoneElsesDraft() {
+        CurrentUser manager = new CurrentUser(UUID.randomUUID(), null, List.of("ACADEMIC_MANAGER"));
+        Question question = draft();
+        question.setAuthorUserPublicId(UUID.randomUUID());
+        assertThatThrownBy(() -> service.deleteDraft(question.getPublicId(), manager))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThat(question.isDeleted()).isFalse();
+    }
+
     @Test void unknownAndPublishedHistoryFailClosed() {
         for (Boolean provenance : new Boolean[] {null, true}) {
             Question question = draft();

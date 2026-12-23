@@ -34,8 +34,9 @@ public class QuestionDeletionService {
     public void deleteDraft(UUID publicId, CurrentUser caller) {
         // Reject callers that can never delete an academic draft before
         // looking up the resource. This preserves the deny-by-default
-        // boundary and avoids leaking whether an arbitrary id exists.
-        if (!SecurityPolicy.canModifyAcademicDraft(caller, null)) {
+        // boundary and avoids leaking whether an arbitrary id exists. Ownership is checked once the row is known:
+        // asking "may this caller modify an ownerless draft?" here wrongly refused every academic manager.
+        if (!SecurityPolicy.canCreateAcademicDraft(caller)) {
             throw new AccessDeniedException(SharedConstants.ACCESS_DENIED);
         }
         Question question = questions.findByPublicIdForUpdate(publicId).orElseThrow(QuestionNotFoundException::new);
