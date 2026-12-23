@@ -2,6 +2,7 @@ package com.pte.assessment.internal.service.standard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pte.assessment.dto.response.CefrTargetResponse;
 import com.pte.assessment.dto.response.ExamDefinitionItemResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.dto.response.ExamTimeFrameResponse;
@@ -25,6 +26,18 @@ class HostTemplateStandardCheckTest {
         return new ExamDefinitionResponse(UUID.randomUUID(), "T", 1, "T", "ACTIVE", null, List.of(items),
                 "STANDARD_PTE", null, null, null, null, null, null, frame);
     }
+
+    private static ExamDefinitionResponse withMix(ExamDefinitionResponse template, CefrTargetResponse... mix) {
+        return new ExamDefinitionResponse(template.publicId(), template.code(), template.version(), template.name(),
+                template.status(), template.rejectionReason(), template.items(), template.templatePolicy(),
+                template.tenantId(), template.baseDefinitionPublicId(), template.createdAt(), template.updatedAt(),
+                template.authorUserPublicId(), template.authorName(), template.timeFrame(), null, List.of(),
+                List.of(mix), null);
+    }
+
+    private static final CefrTargetResponse[] EVEN_MIX = {
+            new CefrTargetResponse("B1", 25), new CefrTargetResponse("B2", 25),
+            new CefrTargetResponse("C1", 25), new CefrTargetResponse("C2", 25)};
 
     private static ExamDefinitionResponse base() {
         return template(FRAME,
@@ -98,6 +111,35 @@ class HostTemplateStandardCheckTest {
 
         assertThat(changed.deviations()).contains(HostTemplateStandardCheck.WEIGHTS_CHANGED + "READ_ALOUD");
         assertThat(sameWeight.standard()).isTrue();
+    }
+
+    @Test
+    void theSameCefrMixInAnotherOrderOrWithLevelsAtZeroIsStillStandard() {
+        ExamDefinitionResponse host = withMix(base(), new CefrTargetResponse("A1", 0),
+                new CefrTargetResponse("C2", 25), new CefrTargetResponse("C1", 25),
+                new CefrTargetResponse("B2", 25), new CefrTargetResponse("B1", 25));
+
+        StandardCheckResult result = HostTemplateStandardCheck.evaluate(host, withMix(base(), EVEN_MIX), Map.of());
+
+        assertThat(result.standard()).isTrue();
+    }
+
+    @Test
+    void changingTheCefrMixLosesTheLabel() {
+        ExamDefinitionResponse host = withMix(base(), new CefrTargetResponse("B1", 40),
+                new CefrTargetResponse("B2", 25), new CefrTargetResponse("C1", 25), new CefrTargetResponse("C2", 10));
+
+        StandardCheckResult result = HostTemplateStandardCheck.evaluate(host, withMix(base(), EVEN_MIX), Map.of());
+
+        assertThat(result.standard()).isFalse();
+        assertThat(result.deviations()).containsExactly(HostTemplateStandardCheck.CEFR_MIX_CHANGED);
+    }
+
+    @Test
+    void aMixWhereTheOriginalHasNoneLosesTheLabel() {
+        StandardCheckResult result = check(withMix(base(), EVEN_MIX));
+
+        assertThat(result.deviations()).containsExactly(HostTemplateStandardCheck.CEFR_MIX_CHANGED);
     }
 
     @Test

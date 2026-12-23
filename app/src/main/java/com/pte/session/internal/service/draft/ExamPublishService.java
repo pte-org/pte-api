@@ -131,7 +131,7 @@ public class ExamPublishService {
         ExamScoringPins.Pins pins = scoringPins.active();
         SnapshotResponse exam = assessmentService.generateDeterministic(session.getName(),
                 session.getExamDefinitionPublicId(), secureRandom.nextLong(), caller, session.getSelectedSkills(),
-                SessionMapper.cefrTargetsOf(session), session.isAvoidRepeatedQuestions());
+                session.isAvoidRepeatedQuestions());
         session.setExamVersionPublicId(exam.publicId());
         pins.applyTo(session);
         session.setStatus(SessionStatus.READY);

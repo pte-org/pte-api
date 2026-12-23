@@ -1,5 +1,6 @@
 package com.pte.assessment.internal.service;
 
+import com.pte.assessment.domain.ExamCefrTarget;
 import com.pte.assessment.domain.ExamDefinition;
 import com.pte.assessment.domain.ExamDefinitionItem;
 import com.pte.assessment.domain.enums.ExamDefinitionStatus;
@@ -8,6 +9,8 @@ import com.pte.assessment.domain.enums.TemplatePolicy;
 import com.pte.assessment.dto.request.CreateHostExamTemplateRequest;
 import com.pte.assessment.dto.request.ExamDefinitionItemRequest;
 import com.pte.assessment.dto.request.ReplaceExamDefinitionItemsRequest;
+import com.pte.assessment.dto.request.UpdateCefrTargetsRequest;
+import com.pte.assessment.dto.response.CefrTargetResponse;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.internal.exception.ExamDefinitionNotDraftException;
 import com.pte.assessment.internal.exception.ExamDefinitionNotFoundException;
@@ -32,6 +35,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -276,6 +280,70 @@ class HostExamTemplateServiceTest {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThat(service.activate(draft.getPublicId(), host).status()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void replaceItems_withACefrMix_replacesTheMix() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        draft.setCefrTargets(new java.util.ArrayList<>(List.of(new ExamCefrTarget("B1", 50),
+                new ExamCefrTarget("B2", 50))));
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Mixed", List.of(itemRequest("CUSTOM_B", 0, "WRITING")),
+                        "CUSTOM", null, null, List.of(new UpdateCefrTargetsRequest.Target("b1", 40),
+                                new UpdateCefrTargetsRequest.Target("C2", 60))), host);
+
+        assertThat(response.cefrTargets()).extracting(CefrTargetResponse::level, CefrTargetResponse::percent)
+                .containsExactly(tuple("B1", 40), tuple("C2", 60));
+    }
+
+    @Test
+    void replaceItems_withoutACefrMix_keepsTheMix() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        draft.setCefrTargets(new java.util.ArrayList<>(List.of(new ExamCefrTarget("B1", 50),
+                new ExamCefrTarget("B2", 50))));
+        stubOwned(draft);
+        stubBase(base);
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ExamDefinitionResponse response = service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Kept", List.of(itemRequest("CUSTOM_B", 0, "WRITING")),
+                        "CUSTOM"), host);
+
+        assertThat(response.cefrTargets()).extracting(CefrTargetResponse::level).containsExactly("B1", "B2");
+    }
+
+    @Test
+    void replaceItems_withACefrMixNotTotalling100_changesNothing() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+
+        assertThatThrownBy(() -> service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Bad", List.of(itemRequest("CUSTOM_B", 0, "WRITING")),
+                        "CUSTOM", null, null, List.of(new UpdateCefrTargetsRequest.Target("B1", 40),
+                                new UpdateCefrTargetsRequest.Target("B2", 65))), host))
+                .isInstanceOf(ExamDefinitionValidationException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void replaceItems_withACefrLevelTwice_changesNothing() {
+        ExamDefinition base = defaultTemplate();
+        ExamDefinition draft = hostTemplate(base, ExamDefinitionStatus.DRAFT, "HOST_A");
+        stubOwned(draft);
+
+        assertThatThrownBy(() -> service.replaceItems(draft.getPublicId(),
+                new ReplaceExamDefinitionItemsRequest("Bad", List.of(itemRequest("CUSTOM_B", 0, "WRITING")),
+                        "CUSTOM", null, null, List.of(new UpdateCefrTargetsRequest.Target("B1", 50),
+                                new UpdateCefrTargetsRequest.Target("B1", 50))), host))
+                .isInstanceOf(ExamDefinitionValidationException.class);
+        verify(repository, never()).save(any());
     }
 
     private void assertRaisedItemRejected(ExamDefinitionItemRequest raised) {

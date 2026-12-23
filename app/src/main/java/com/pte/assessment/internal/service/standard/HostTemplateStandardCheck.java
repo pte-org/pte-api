@@ -11,12 +11,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Decides whether a host template is still "Pearson standard": a template is free to change, but it keeps the
  * label only while it holds every task type of the platform template it was cloned from with the same timing,
- * a count range inside the original, the same weights, and counts that can still fit the original's time
- * windows. The order of the task types does not matter, since exams always put them in the standard order.
+ * a count range inside the original, the same weights, the same CEFR mix, and counts that can still fit the
+ * original's time windows. The order of the task types does not matter, since exams always put them in the standard order.
  */
 public final class HostTemplateStandardCheck {
 
@@ -25,6 +26,7 @@ public final class HostTemplateStandardCheck {
     public static final String COUNT_OUTSIDE_STANDARD = "COUNT_OUTSIDE_STANDARD:";
     public static final String WEIGHTS_CHANGED = "WEIGHTS_CHANGED:";
     public static final String TIME_FRAME_INFEASIBLE = "TIME_FRAME_INFEASIBLE:";
+    public static final String CEFR_MIX_CHANGED = "CEFR_MIX_CHANGED";
 
     private HostTemplateStandardCheck() {
     }
@@ -40,6 +42,9 @@ public final class HostTemplateStandardCheck {
                 continue;
             }
             compareItem(baseItem, hostItem, deviations);
+        }
+        if (!cefrMix(host).equals(cefrMix(base))) {
+            deviations.add(CEFR_MIX_CHANGED);
         }
         if (base.timeFrame() != null) {
             PartTimeReport.of(ExamTimeModel.partRanges(host.items(), stimulusBeforeTimerSeconds), base.timeFrame())
@@ -78,6 +83,16 @@ public final class HostTemplateStandardCheck {
     // compareTo, not equals: 4.0 and 4.00 are the same weight.
     private static boolean sameWeight(BigDecimal first, BigDecimal second) {
         return first.compareTo(second) == 0;
+    }
+
+    // Percent per level; order and levels at 0 do not change a mix.
+    private static Map<String, Integer> cefrMix(ExamDefinitionResponse template) {
+        Map<String, Integer> mix = new TreeMap<>();
+        if (template.cefrTargets() != null) {
+            template.cefrTargets().stream().filter(target -> target.percent() > 0)
+                    .forEach(target -> mix.put(target.level(), target.percent()));
+        }
+        return mix;
     }
 
     private static Map<String, ExamDefinitionItemResponse> byKey(ExamDefinitionResponse template) {

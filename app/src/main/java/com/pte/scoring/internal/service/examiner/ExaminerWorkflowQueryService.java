@@ -5,6 +5,7 @@ import com.pte.assessment.ExamDefinitionService;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.scoring.domain.GradingAssignment;
 import com.pte.scoring.domain.GradingIssue;
+import com.pte.scoring.domain.enums.ExaminerGradingIssueStatus;
 import com.pte.attempt.AttemptService;
 import com.pte.scoring.domain.AiEvaluation;
 import com.pte.scoring.domain.ExaminerEvaluation;
@@ -127,6 +128,11 @@ public class ExaminerWorkflowQueryService {
             }
         }
 
+        if (blockingReason == null && assignment.isStarted()
+                && issueRepository.existsByTenantIdAndAssignmentIdAndStatusAndDeletedFalse(
+                        tenantId, assignment.getId(), ExaminerGradingIssueStatus.OPEN)) {
+            blockingReason = ExaminerScoringConstants.OPEN_GRADING_ISSUES_BLOCKING_REASON;
+        }
         if (blockingReason == null && drafts.stream().anyMatch(ExaminerDraftResponse::carriedOver)) {
             blockingReason = ExaminerScoringConstants.CARRIED_OVER_DRAFTS_BLOCKING_REASON;
         }

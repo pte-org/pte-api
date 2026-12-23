@@ -3,15 +3,18 @@ package com.pte.scoring.internal.service.examiner;
 import com.pte.scoring.internal.service.grading.SessionGradingGateway;
 import com.pte.scoring.domain.GradingAssignment;
 import com.pte.scoring.domain.GradingIssue;
+import com.pte.scoring.domain.enums.ExaminerGradingIssueStatus;
 import com.pte.scoring.domain.enums.ExaminerGradingOperation;
 import com.pte.scoring.domain.enums.ExaminerWorkflowStatus;
 import com.pte.scoring.dto.request.ReportGradingIssueRequest;
 import com.pte.scoring.dto.request.ResolveGradingIssueRequest;
 import com.pte.scoring.dto.request.StartExaminerWorkRequest;
+import com.pte.scoring.dto.request.WithdrawGradingIssueRequest;
 import com.pte.scoring.dto.response.ExaminerCommandReceiptResponse;
 import com.pte.scoring.dto.response.ExaminerCommandResponse;
 import com.pte.scoring.dto.response.ExaminerGradingIssueResponse;
 import com.pte.scoring.dto.response.ExaminerWorkflowView;
+import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.internal.repository.GradingAssignmentRepository;
 import com.pte.scoring.internal.repository.GradingIssueRepository;
 import com.pte.scoring.dto.response.ExaminerGradingAuditMetadata;
@@ -35,6 +38,7 @@ public class ExaminerWorkflowCommandService {
     private final SessionService sessionService;
     private final GradingAssignmentRepository assignmentRepository;
     private final GradingIssueRepository issueRepository;
+    private final AiEvaluationRepository answerRepository;
     private final SessionGradingGateway gateway;
     private final ExaminerWorkflowQueryService workflowQueryService;
     private final ExaminerWorkRecorder recorder;
@@ -44,6 +48,7 @@ public class ExaminerWorkflowCommandService {
             SessionService sessionService,
             GradingAssignmentRepository assignmentRepository,
             GradingIssueRepository issueRepository,
+            AiEvaluationRepository answerRepository,
             SessionGradingGateway gateway,
             ExaminerWorkflowQueryService workflowQueryService,
             ExaminerWorkRecorder recorder,
@@ -51,6 +56,7 @@ public class ExaminerWorkflowCommandService {
         this.sessionService = sessionService;
         this.assignmentRepository = assignmentRepository;
         this.issueRepository = issueRepository;
+        this.answerRepository = answerRepository;
         this.gateway = gateway;
         this.workflowQueryService = workflowQueryService;
         this.recorder = recorder;
@@ -142,6 +148,10 @@ public class ExaminerWorkflowCommandService {
         if (request.expectedWorkVersion() != work.getWorkVersion()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.WORK_VERSION_MISMATCH);
         }
+        if (!answerRepository.existsByTenantIdAndSessionPublicIdAndAttemptPublicIdAndAnswerPublicIdAndDeletedFalse(
+                user.tenantId(), sessionPublicId, attemptPublicId, request.answerPublicId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ExaminerScoringConstants.ANSWER_NOT_IN_ATTEMPT);
+        }
 
         String fingerprint = ExaminerWorkRecorder.fingerprint(ExaminerScoringConstants.FINGERPRINT_REPORT_ISSUE + user.tenantId() + ":" + assignment.getPublicId()
                 + ":" + request.requestPublicId() + ":" + request.type() + ":" + request.description().trim());
@@ -152,6 +162,11 @@ public class ExaminerWorkflowCommandService {
         if (replay.isPresent()) {
             return new ExaminerCommandResponse(replay.get(),
                     workflowQueryService.buildWorkflowView(assignment, user.tenantId()), null);
+        }
+
+        if (issueRepository.existsByTenantIdAndAssignmentIdAndAnswerPublicIdAndStatusAndDeletedFalse(
+                user.tenantId(), work.getId(), request.answerPublicId(), ExaminerGradingIssueStatus.OPEN)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.ANSWER_HAS_OPEN_ISSUE);
         }
 
         GradingIssue issue = new GradingIssue(
@@ -173,6 +188,53 @@ public class ExaminerWorkflowCommandService {
         return new ExaminerCommandResponse(receipt, currentView, null);
     }
 
+    /** The assigned examiner takes back one of their own open issues; the answer unlocks for grading again. */
+    @Transactional
+    public ExaminerCommandResponse withdrawIssue(UUID sessionPublicId, UUID attemptPublicId, UUID issuePublicId,
+            WithdrawGradingIssueRequest request, CurrentUser user) {
+        sessionService.lockForScoreReviewMutation(sessionPublicId, user.tenantId());
+
+        GradingAssignment assignment = requireAssignment(sessionPublicId, attemptPublicId, user);
+        assertNotPublished(user.tenantId(), sessionPublicId);
+
+        GradingAssignment work = lock(assignment);
+        GradingIssue issue = issueRepository
+                .findByTenantIdAndPublicIdAndDeletedFalse(user.tenantId(), issuePublicId)
+                .filter(found -> found.getAssignmentId().equals(work.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, ExaminerScoringConstants.GRADING_ISSUE_NOT_FOUND));
+
+        String fingerprint = ExaminerWorkRecorder.fingerprint(ExaminerScoringConstants.FINGERPRINT_WITHDRAW_ISSUE
+                + user.tenantId() + ":" + assignment.getPublicId() + ":" + request.requestPublicId() + ":" + issuePublicId);
+        Instant now = clock.instant();
+        Optional<ExaminerCommandReceiptResponse> replay = recorder.replayOrBegin(user, assignment.getPublicId(),
+                request.requestPublicId(), fingerprint, now);
+        if (replay.isPresent()) {
+            return new ExaminerCommandResponse(replay.get(),
+                    workflowQueryService.buildWorkflowView(assignment, user.tenantId()), null);
+        }
+
+        if (work.getStatus() == ExaminerWorkflowStatus.COMPLETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.WORK_FINALIZED_NO_ISSUE_CHANGES);
+        }
+        if (!issue.isOpen()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.GRADING_ISSUE_NOT_OPEN);
+        }
+        issue.withdraw(user.userId(), now);
+        issueRepository.save(issue);
+
+        ExaminerCommandReceiptResponse receipt = new ExaminerCommandReceiptResponse(
+                request.requestPublicId(), ExaminerGradingOperation.WITHDRAW_ISSUE, now,
+                work.getWorkVersion(), issue.getAnswerPublicId(), null, Collections.emptyList());
+        recorder.record(user, assignment.getPublicId(), request.requestPublicId(),
+                ExaminerScoringConstants.AUDIT_WITHDRAWN_ISSUE_FORMAT.formatted(issuePublicId, attemptPublicId),
+                new ExaminerWorkRecorder.Entry(issue.getAnswerPublicId(), ExaminerGradingOperation.WITHDRAW_ISSUE,
+                        work.getWorkVersion(), null,
+                        metadata(user, assignment, ExaminerScoringConstants.AUDIT_ISSUE_WITHDRAWN)));
+        recorder.complete(user, assignment.getPublicId(), request.requestPublicId(), receipt);
+
+        return new ExaminerCommandResponse(receipt, workflowQueryService.buildWorkflowView(assignment, user.tenantId()), null);
+    }
+
     @Transactional
     public ExaminerGradingIssueResponse resolveIssue(
             UUID issuePublicId, ResolveGradingIssueRequest request, CurrentUser user) {
@@ -186,6 +248,9 @@ public class ExaminerWorkflowCommandService {
 
         sessionService.lockForScoreReviewMutation(work.getSessionPublicId(), user.tenantId());
 
+        if (!issue.isOpen()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ExaminerScoringConstants.GRADING_ISSUE_NOT_OPEN);
+        }
         Instant now = clock.instant();
         issue.resolve(user.userId(), request.resolution().trim(), now);
         issueRepository.save(issue);

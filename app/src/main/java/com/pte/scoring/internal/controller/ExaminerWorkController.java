@@ -2,6 +2,7 @@ package com.pte.scoring.internal.controller;
 
 import com.pte.scoring.dto.request.FinalizeExaminerWorkRequest;
 import com.pte.scoring.dto.request.ReportGradingIssueRequest;
+import com.pte.scoring.dto.request.WithdrawGradingIssueRequest;
 import com.pte.scoring.dto.request.SaveExaminerDraftRequest;
 import com.pte.scoring.dto.request.StartExaminerWorkRequest;
 import com.pte.scoring.dto.request.SubmitExaminerScoreRequest;
@@ -212,6 +213,16 @@ public class ExaminerWorkController {
             @PathVariable UUID attemptPublicId,
             @Valid @RequestBody ReportGradingIssueRequest request) {
         return ApiResponse.success(workflowCommandService.reportIssue(sessionPublicId, attemptPublicId, request, currentUser()));
+    }
+
+    @PostMapping("/{sessionPublicId}/{attemptPublicId}/issues/{issuePublicId}/withdraw")
+    public ApiResponse<ExaminerCommandResponse> withdrawIssue(
+            @PathVariable UUID sessionPublicId,
+            @PathVariable UUID attemptPublicId,
+            @PathVariable UUID issuePublicId,
+            @Valid @RequestBody WithdrawGradingIssueRequest request) {
+        return ApiResponse.success(workflowCommandService.withdrawIssue(sessionPublicId, attemptPublicId, issuePublicId,
+                request, currentUser()));
     }
 
     @GetMapping("/{sessionPublicId}/{attemptPublicId}/issues")

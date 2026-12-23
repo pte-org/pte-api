@@ -2,16 +2,19 @@ package com.pte.scoring.internal.service.examiner;
 
 import com.pte.scoring.domain.GradingAssignment;
 import com.pte.scoring.domain.GradingIssue;
+import com.pte.scoring.domain.enums.ExaminerGradingIssueStatus;
 import com.pte.scoring.domain.enums.ExaminerGradingIssueType;
 import com.pte.scoring.domain.enums.ExaminerGradingOperation;
 import com.pte.scoring.domain.enums.ExaminerWorkflowStatus;
 import com.pte.scoring.dto.request.ReportGradingIssueRequest;
 import com.pte.scoring.dto.request.ResolveGradingIssueRequest;
 import com.pte.scoring.dto.request.StartExaminerWorkRequest;
+import com.pte.scoring.dto.request.WithdrawGradingIssueRequest;
 import com.pte.scoring.dto.response.ExaminerCommandReceiptResponse;
 import com.pte.scoring.dto.response.ExaminerCommandResponse;
 import com.pte.scoring.dto.response.ExaminerGradingIssueResponse;
 import com.pte.scoring.internal.constant.ExaminerScoringConstants;
+import com.pte.scoring.internal.repository.AiEvaluationRepository;
 import com.pte.scoring.internal.repository.GradingAssignmentRepository;
 import com.pte.scoring.internal.repository.GradingIssueRepository;
 import com.pte.scoring.internal.service.grading.SessionGradingGateway;
@@ -56,6 +59,8 @@ class ExaminerWorkflowCommandServiceTest {
     @Mock
     private GradingIssueRepository issueRepository;
     @Mock
+    private AiEvaluationRepository answerRepository;
+    @Mock
     private SessionGradingGateway gateway;
     @Mock
     private ExaminerWorkflowQueryService workflowQueryService;
@@ -71,7 +76,7 @@ class ExaminerWorkflowCommandServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ExaminerWorkflowCommandService(sessionService, assignmentRepository, issueRepository, gateway,
+        service = new ExaminerWorkflowCommandService(sessionService, assignmentRepository, issueRepository, answerRepository, gateway,
                 workflowQueryService, recorder, Clock.fixed(NOW, ZoneOffset.UTC));
         tenantId = UUID.randomUUID();
         sessionId = UUID.randomUUID();
@@ -80,6 +85,7 @@ class ExaminerWorkflowCommandServiceTest {
         assignment = new GradingAssignment(tenantId, sessionId, attemptId, examiner.userId(), 3,
                 UUID.randomUUID(), NOW.minusSeconds(600));
         assignment.setPublicId(UUID.randomUUID());
+        assignment.setId(7L);
     }
 
     private void assignmentFound() {
@@ -227,6 +233,11 @@ class ExaminerWorkflowCommandServiceTest {
         assertThat(service.getCommand(sessionId, attemptId, requestId, examiner).receipt()).isSameAs(stored);
     }
 
+    private void answerInAttempt(ReportGradingIssueRequest request, boolean belongs) {
+        when(answerRepository.existsByTenantIdAndSessionPublicIdAndAttemptPublicIdAndAnswerPublicIdAndDeletedFalse(
+                tenantId, sessionId, attemptId, request.answerPublicId())).thenReturn(belongs);
+    }
+
     private ReportGradingIssueRequest issueRequest(long expectedVersion) {
         return new ReportGradingIssueRequest(UUID.randomUUID(), expectedVersion, UUID.randomUUID(),
                 ExaminerGradingIssueType.AUDIO_UNAVAILABLE, "  No sound  ");
@@ -277,6 +288,7 @@ class ExaminerWorkflowCommandServiceTest {
         lockReturnsAssignment();
         noReplay();
         ReportGradingIssueRequest request = issueRequest(1);
+        answerInAttempt(request, true);
 
         ExaminerCommandResponse response = service.reportIssue(sessionId, attemptId, request, examiner);
 
@@ -298,9 +310,124 @@ class ExaminerWorkflowCommandServiceTest {
                 ExaminerGradingOperation.REPORT_ISSUE, NOW, 1L, null, null, Collections.emptyList());
         when(recorder.replayOrBegin(eq(examiner), eq(assignment.getPublicId()), any(UUID.class), anyString(), eq(NOW)))
                 .thenReturn(Optional.of(stored));
+        ReportGradingIssueRequest request = issueRequest(1);
+        answerInAttempt(request, true);
 
-        assertThat(service.reportIssue(sessionId, attemptId, issueRequest(1), examiner).receipt()).isSameAs(stored);
+        assertThat(service.reportIssue(sessionId, attemptId, request, examiner).receipt()).isSameAs(stored);
         verify(issueRepository, never()).save(any());
+    }
+
+    @Test
+    void reportIssue_answerOutsideTheAttempt_isNotFound() {
+        assignment.start(NOW.minusSeconds(60));
+        assignmentFound();
+        lockReturnsAssignment();
+        ReportGradingIssueRequest request = issueRequest(1);
+        answerInAttempt(request, false);
+
+        assertThatThrownBy(() -> service.reportIssue(sessionId, attemptId, request, examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.ANSWER_NOT_IN_ATTEMPT);
+                });
+        verify(issueRepository, never()).save(any());
+    }
+
+    @Test
+    void reportIssue_answerAlreadyHasAnOpenIssue_isConflict() {
+        assignment.start(NOW.minusSeconds(60));
+        assignmentFound();
+        lockReturnsAssignment();
+        noReplay();
+        ReportGradingIssueRequest request = issueRequest(1);
+        answerInAttempt(request, true);
+        when(issueRepository.existsByTenantIdAndAssignmentIdAndAnswerPublicIdAndStatusAndDeletedFalse(
+                tenantId, 7L, request.answerPublicId(), ExaminerGradingIssueStatus.OPEN)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.reportIssue(sessionId, attemptId, request, examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.ANSWER_HAS_OPEN_ISSUE);
+                });
+        verify(issueRepository, never()).save(any());
+    }
+
+    private GradingIssue issueOn(Long assignmentId) {
+        GradingIssue issue = new GradingIssue(tenantId, assignmentId, UUID.randomUUID(),
+                ExaminerGradingIssueType.AUDIO_UNAVAILABLE, "No sound", examiner.userId(), NOW.minusSeconds(30));
+        issue.setPublicId(UUID.randomUUID());
+        when(issueRepository.findByTenantIdAndPublicIdAndDeletedFalse(tenantId, issue.getPublicId()))
+                .thenReturn(Optional.of(issue));
+        return issue;
+    }
+
+    private WithdrawGradingIssueRequest withdrawRequest() {
+        return new WithdrawGradingIssueRequest(UUID.randomUUID());
+    }
+
+    @Test
+    void withdrawIssue_ownOpenIssue_isWithdrawnAndAudited() {
+        assignment.start(NOW.minusSeconds(60));
+        assignmentFound();
+        lockReturnsAssignment();
+        noReplay();
+        GradingIssue issue = issueOn(7L);
+
+        ExaminerCommandResponse response = service.withdrawIssue(sessionId, attemptId, issue.getPublicId(),
+                withdrawRequest(), examiner);
+
+        assertThat(issue.getStatus()).isEqualTo(ExaminerGradingIssueStatus.WITHDRAWN);
+        assertThat(issue.getResolvedAt()).isEqualTo(NOW);
+        assertThat(issue.getResolution()).isNull();
+        verify(issueRepository).save(issue);
+        assertThat(response.receipt().operation()).isEqualTo(ExaminerGradingOperation.WITHDRAW_ISSUE);
+        assertThat(response.receipt().answerPublicId()).isEqualTo(issue.getAnswerPublicId());
+    }
+
+    @Test
+    void withdrawIssue_issueOfAnotherAssignment_isNotFound() {
+        assignment.start(NOW.minusSeconds(60));
+        assignmentFound();
+        lockReturnsAssignment();
+        GradingIssue issue = issueOn(99L);
+
+        assertThatThrownBy(() -> service.withdrawIssue(sessionId, attemptId, issue.getPublicId(),
+                withdrawRequest(), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThat(issue.isOpen()).isTrue();
+    }
+
+    @Test
+    void withdrawIssue_alreadyResolved_isConflict() {
+        assignment.start(NOW.minusSeconds(60));
+        assignmentFound();
+        lockReturnsAssignment();
+        noReplay();
+        GradingIssue issue = issueOn(7L);
+        issue.resolve(UUID.randomUUID(), "Fixed", NOW.minusSeconds(10));
+
+        assertThatThrownBy(() -> service.withdrawIssue(sessionId, attemptId, issue.getPublicId(),
+                withdrawRequest(), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.GRADING_ISSUE_NOT_OPEN));
+        verify(issueRepository, never()).save(any());
+    }
+
+    @Test
+    void withdrawIssue_onFinalizedWork_isConflict() {
+        assignment.start(NOW.minusSeconds(60));
+        assignment.finalizeGrading(NOW.minusSeconds(30));
+        assignmentFound();
+        lockReturnsAssignment();
+        noReplay();
+        GradingIssue issue = issueOn(7L);
+
+        assertThatThrownBy(() -> service.withdrawIssue(sessionId, attemptId, issue.getPublicId(),
+                withdrawRequest(), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.WORK_FINALIZED_NO_ISSUE_CHANGES));
+        assertThat(issue.isOpen()).isTrue();
     }
 
     @Test
@@ -349,6 +476,22 @@ class ExaminerWorkflowCommandServiceTest {
                 org.mockito.ArgumentCaptor.forClass(ExaminerWorkRecorder.Entry.class);
         verify(recorder).record(eq(examiner), eq(assignment.getPublicId()), isNull(), anyString(), entry.capture());
         assertThat(entry.getValue().metadata().actorRole()).isEqualTo("HOST_ADMIN");
+    }
+
+    @Test
+    void resolveIssue_alreadyWithdrawn_isConflictAndKeepsTheIssue() {
+        GradingIssue issue = issueOn(7L);
+        issue.withdraw(examiner.userId(), NOW.minusSeconds(10));
+        when(assignmentRepository.findById(7L)).thenReturn(Optional.of(assignment));
+
+        assertThatThrownBy(() -> service.resolveIssue(issue.getPublicId(),
+                new ResolveGradingIssueRequest(UUID.randomUUID(), "Fixed"), examiner))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getReason()).isEqualTo(ExaminerScoringConstants.GRADING_ISSUE_NOT_OPEN);
+                });
+        assertThat(issue.getStatus()).isEqualTo(ExaminerGradingIssueStatus.WITHDRAWN);
+        verify(issueRepository, never()).save(any());
     }
 
     @Test
