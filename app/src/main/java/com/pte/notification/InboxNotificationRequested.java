@@ -44,6 +44,8 @@ public record InboxNotificationRequested(int schemaVersion, String eventKey, Inb
             case APPLICATION_SUBMITTED -> category == InboxCategory.APPLICATION && target == InboxTargetType.APPLICATION;
             case PLATFORM_ANNOUNCEMENT -> (category == InboxCategory.SYSTEM_NOTICE || category == InboxCategory.MAINTENANCE)
                     && target == InboxTargetType.ANNOUNCEMENT;
+            case EXAM_TEMPLATE_CHANGED -> category == InboxCategory.SYSTEM_NOTICE
+                    && target == InboxTargetType.EXAM_TEMPLATE;
             case SESSION_CLOSING_SOON, SESSION_GRADING_COMPLETED, SESSION_PREVIEW_READY, EXAM_INCIDENT_REPORTED ->
                     category == InboxCategory.SESSION && target == InboxTargetType.SESSION;
             case COMMERCIAL_OUTCOME_CONFIRMED -> category == InboxCategory.BILLING &&

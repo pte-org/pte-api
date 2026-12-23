@@ -13,6 +13,7 @@ import com.pte.assessment.dto.request.RejectExamDefinitionRequest;
 import com.pte.assessment.dto.request.ReplaceExamDefinitionItemsRequest;
 import com.pte.assessment.dto.request.UpdateCefrTargetsRequest;
 import com.pte.assessment.dto.request.UpdateExamTimeFrameRequest;
+import com.pte.assessment.dto.event.ExamTemplateActivatedEvent;
 import com.pte.assessment.dto.response.ExamDefinitionResponse;
 import com.pte.assessment.internal.exception.ExamDefinitionNotFoundException;
 import com.pte.assessment.internal.mapper.ExamDefinitionMapper;
@@ -21,6 +22,7 @@ import com.pte.shared.audit.AuditLogChangeWriter;
 import com.pte.shared.audit.AuditLogService;
 import com.pte.shared.security.CurrentUser;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +50,7 @@ public class ExamDefinitionAdminService {
     private final ExamDefinitionItemMapper itemMapper;
     private final ExamDefinitionCommandService commandService;
     private final ExamDefinitionApprovalWorkflow approvalWorkflow;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** Compatibility constructor for callers that do not check time frames against audio lengths. */
     public ExamDefinitionAdminService(ExamDefinitionRepository repository, QuestionTypeService questionTypeService,
@@ -59,13 +62,25 @@ public class ExamDefinitionAdminService {
                 observability, itembankService, clock, null, null);
     }
 
-    @Autowired
+    /** Compatibility constructor for callers that do not announce activations. */
     public ExamDefinitionAdminService(ExamDefinitionRepository repository, QuestionTypeService questionTypeService,
             TaskRuntimeProfileService runtimeProfileService, AuditLogService auditLogService,
             TaskRuntimeContractService runtimeContractService,
             TaskTypeObservability observability, ItembankService itembankService,
             Clock clock, TaskTypeStimulusService stimulusService,
             AuditLogChangeWriter auditLogChangeWriter) {
+        this(repository, questionTypeService, runtimeProfileService, auditLogService, runtimeContractService,
+                observability, itembankService, clock, stimulusService, auditLogChangeWriter, null);
+    }
+
+    @Autowired
+    public ExamDefinitionAdminService(ExamDefinitionRepository repository, QuestionTypeService questionTypeService,
+            TaskRuntimeProfileService runtimeProfileService, AuditLogService auditLogService,
+            TaskRuntimeContractService runtimeContractService,
+            TaskTypeObservability observability, ItembankService itembankService,
+            Clock clock, TaskTypeStimulusService stimulusService,
+            AuditLogChangeWriter auditLogChangeWriter, ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.repository = repository;
         this.questionTypeService = questionTypeService;
         this.runtimeProfileService = runtimeProfileService;
@@ -204,7 +219,12 @@ public class ExamDefinitionAdminService {
     @Transactional
     public ExamDefinitionResponse activate(UUID publicId, CurrentUser caller) {
         ExamDefinition target = findByPublicId(publicId);
-        return approvalWorkflow.activate(target, caller);
+        ExamDefinitionResponse activated = approvalWorkflow.activate(target, caller);
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new ExamTemplateActivatedEvent(activated.publicId(), activated.name(),
+                    activated.version(), clock.instant()));
+        }
+        return activated;
     }
 
     private ExamDefinition findByPublicId(UUID publicId) {
