@@ -142,7 +142,8 @@ public class PracticeProgressService {
                 countScoring(items, PracticeScoringStatus.FAILED),
                 estimate == null ? null : estimate.overall(),
                 estimate == null ? null : estimate.scale(),
-                (int) items.stream().filter(scoringStateService::isRetryable).count());
+                (int) items.stream().filter(scoringStateService::isRetryable).count(),
+                session.effectiveTimingMode().name());
     }
 
     /** An answered speaking/writing item still waiting for the student's "Chấm điểm" request. */
