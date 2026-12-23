@@ -17,6 +17,8 @@ import java.util.List;
 @Component
 public class DraftParser {
 
+    private static final String TOPIC_HINT_UNCLEAR = "topicHintUnclear";
+
     private final JsonMapper mapper;
 
     public DraftParser(JsonMapper mapper) {
@@ -34,6 +36,19 @@ public class DraftParser {
             throw new GenerationRequestInvalidException(
                     QuestionGenerationConstants.GENERATION_SCHEMA_INVALID,
                     QuestionGenerationConstants.DRAFT_JSON_UNREADABLE);
+        }
+    }
+
+    /**
+     * Whether the writer said the topic hint named no subject at all, so it chose the topic itself. Optional: a reply
+     * without it, or with anything but true, keeps the topic as asked; it never fails a draft.
+     */
+    public boolean parseTopicHintUnclear(String json) {
+        try {
+            JsonNode flag = mapper.readTree(json).path(TOPIC_HINT_UNCLEAR);
+            return flag.isBoolean() ? flag.asBoolean() : "true".equalsIgnoreCase(flag.asText(""));
+        } catch (Exception unreadable) {
+            return false;
         }
     }
 

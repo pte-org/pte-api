@@ -67,10 +67,18 @@ final class DraftChecks {
                         output == null ? 0 : output.length())));
     }
 
-    /** The JSON was read: every field the model filled in is listed. */
-    static void jsonRead(ItemDraft draft, AnswerHint hint) {
+    /**
+     * The JSON was read: every field the model filled in is listed, and the topic the writer chose itself when the
+     * topic hint named no subject ({@code chosenTopic}, else null), so the person learns why the topic differs.
+     */
+    static void jsonRead(ItemDraft draft, AnswerHint hint, String chosenTopic) {
+        List<LiveEvent.CheckDetail> details = new ArrayList<>(DraftMeasures.present(draft, hint));
+        if (chosenTopic != null && !chosenTopic.isBlank()) {
+            details.add(DraftMeasures.line(GenerationLiveConstants.DETAIL_TOPIC_UNCLEAR,
+                    GenerationLiveConstants.UNIT_TEXT, chosenTopic, null));
+        }
         report(GenerationLiveConstants.CHECK_JSON, GenerationLiveConstants.CHECK_PASSED,
-                Map.of(GenerationLiveConstants.FACT_RETRY, String.valueOf(false)), DraftMeasures.present(draft, hint));
+                Map.of(GenerationLiveConstants.FACT_RETRY, String.valueOf(false)), details);
     }
 
     /** @param retry the JSON was broken and the model is asked once more */

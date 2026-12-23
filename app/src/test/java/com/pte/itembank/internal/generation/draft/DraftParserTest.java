@@ -199,4 +199,19 @@ class DraftParserTest {
     void changedIndexes_DifferentWordCountsHaveNoPositions() {
         assertArrayEquals(new int[0], HiwWordDiff.changedIndexes("one two three", "one two"));
     }
+
+    @Test
+    void theWriterSaysWhenTheTopicHintNamedNoSubject() {
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": true}")).isTrue();
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": \"true\"}"))
+                .isTrue();
+    }
+
+    @Test
+    void aReplyWithoutTheFlagOrWithAnythingElseKeepsTheTopicAsAsked() {
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topic\": \"Pottery\"}")).isFalse();
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("{\"topicHintUnclear\": \"no\"}"))
+                .isFalse();
+        org.assertj.core.api.Assertions.assertThat(parser.parseTopicHintUnclear("not json")).isFalse();
+    }
 }

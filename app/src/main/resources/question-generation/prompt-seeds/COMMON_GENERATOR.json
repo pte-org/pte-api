@@ -54,6 +54,24 @@
       ]
     },
     {
+      "id": "topic-hint",
+      "title": "Topic Hint",
+      "blocks": [
+        {
+          "type": "LIST",
+          "label": "",
+          "text": "",
+          "items": [
+            "If the topic hint is not a clear subject, write about the closest meaningful subject it suggests (for example, \"haha\" or \"hihi\" suggest laughter or comedy)",
+            "If the topic hint suggests no subject at all, choose a suitable everyday topic yourself",
+            "Add a boolean field \"topicHintUnclear\" at the root of the JSON: true only when the topic hint suggested no subject at all and you chose the topic yourself, otherwise false"
+          ],
+          "levels": [],
+          "sentToAi": true
+        }
+      ]
+    },
+    {
       "id": "json-format",
       "title": "JSON Format",
       "blocks": [

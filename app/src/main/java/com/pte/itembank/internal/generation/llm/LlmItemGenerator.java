@@ -144,15 +144,17 @@ public class LlmItemGenerator implements ItemGenerator {
     }
 
     private static ParsedDraft checked(ParsedDraft parsed) {
-        DraftChecks.jsonRead(parsed.draft(), parsed.hint());
+        DraftChecks.jsonRead(parsed.draft(), parsed.hint(), parsed.topicHintUnclear() ? parsed.draft().topic() : null);
         return parsed;
     }
 
     private ParsedDraft parse(String json, String taskTypeKey) {
-        return new ParsedDraft(draftParser.parse(json, taskTypeKey), draftParser.parseHint(json));
+        return new ParsedDraft(draftParser.parse(json, taskTypeKey), draftParser.parseHint(json),
+                draftParser.parseTopicHintUnclear(json));
     }
 
-    private record ParsedDraft(ItemDraft draft, AnswerHint hint) {
+    /** {@code topicHintUnclear}: the topic hint named no subject, so the writer chose {@code draft.topic()} itself. */
+    private record ParsedDraft(ItemDraft draft, AnswerHint hint, boolean topicHintUnclear) {
     }
 
     private String extractStimulusText(ItemDraft draft) {

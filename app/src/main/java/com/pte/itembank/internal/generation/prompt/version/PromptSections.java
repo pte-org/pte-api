@@ -31,7 +31,7 @@ public final class PromptSections {
     private static final Set<String> WRITER_SYSTEM = Set.of("output", "instructions", "cefr-difficulty",
             "image-settings", "validation-rules-enforced-after-generation");
     private static final Set<String> SHARED_EXPERT = Set.of("guidelines", "answer-hint-style");
-    private static final Set<String> SHARED_SYSTEM = Set.of("context", "json-format", "answer-hints");
+    private static final Set<String> SHARED_SYSTEM = Set.of("context", "topic-hint", "json-format", "answer-hints");
     private static final Set<String> REVIEWER_EXPERT = Set.of("checklist");
     private static final Set<String> REVIEWER_SYSTEM = Set.of("judging", "student-hints", "hidden-data", "output",
             "task-requirements", "checklist-answers");
