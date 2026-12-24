@@ -25,8 +25,11 @@ final class DraftChecks {
     }
 
     /** The prompt is put together: both prompts, the level, the topic asked for, the topics avoided, any feedback. */
-    /** The writer prompt is put together; {@code requirements} are its Requirements lines by check key. */
-    static void prompt(GenerationRequest request, String systemPrompt, String userPrompt,
+    /**
+     * The writer prompt is put together; {@code intro} is the opening an editor wrote, {@code requirements} its
+     * Requirements lines by check key and {@code sections} its other editor sections by title.
+     */
+    static void prompt(GenerationRequest request, String systemPrompt, String userPrompt, String intro,
                        Map<String, String> requirements, Map<String, String> sections) {
         String hint = request.topicHint() == null ? "" : request.topicHint();
         List<String> avoided = topics(request.avoidTopics());
@@ -54,6 +57,9 @@ final class DraftChecks {
         }
         if (feedback) {
             details.add(text(GenerationLiveConstants.DETAIL_FEEDBACK, request.feedback()));
+        }
+        if (intro != null && !intro.isBlank()) {
+            details.add(text(GenerationLiveConstants.DETAIL_INTRO, intro));
         }
         requirements.forEach((key, line) ->
                 details.add(text(GenerationLiveConstants.DETAIL_REQUIREMENT_PREFIX + key, line)));

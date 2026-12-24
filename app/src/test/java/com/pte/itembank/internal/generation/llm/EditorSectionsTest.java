@@ -28,5 +28,15 @@ class EditorSectionsTest {
     @Test
     void noPromptListsNothing() {
         assertThat(EditorSections.of("ANSWER_SHORT_QUESTION", null)).isEmpty();
+        assertThat(EditorSections.introOf(null)).isEmpty();
+    }
+
+    @Test
+    void theOpeningAnEditorWroteIsListedEvenWhenItIsAllThatIsLeft() {
+        PromptContent prompt = new PromptContent("Describe Image (Picture)", List.of(Block.text("", "hihi")), List.of(
+                new PromptContent.Section("output", "Output", List.of(Block.text("", "JSON only")))));
+
+        assertThat(EditorSections.introOf(prompt)).isEqualTo("hihi");
+        assertThat(EditorSections.of("DESCRIBE_IMAGE_PICTURE", prompt)).isEmpty();
     }
 }
