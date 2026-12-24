@@ -21,7 +21,7 @@
           "text": "",
           "items": [
             "Passage: 150-250 words",
-            "Blanks: 4-6 (indicated as __BLANK__)",
+            "Blanks: 4-6, each written as __BLANK__ in passageWithSlots. Before the review the platform renumbers every blank into a numbered slot marker (a digit inside double curly braces) in reading order, so a passage that shows numbered slot markers instead of __BLANK__ is in the right format.",
             "Each blank has 1 correct answer and 3 distractors",
             "Distractors must be wrong (no duplicates with answer)",
             "Different parts of speech recommended for variety"
