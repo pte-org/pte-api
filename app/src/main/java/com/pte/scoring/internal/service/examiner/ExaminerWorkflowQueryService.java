@@ -202,19 +202,14 @@ public class ExaminerWorkflowQueryService {
         List<GradingIssue> issues = issueRepository
                 .findByTenantIdAndAssignmentIdAndDeletedFalseOrderByReportedAtAsc(user.tenantId(), assignment.getId());
 
-        return issues.stream()
-                .map(i -> new ExaminerGradingIssueResponse(
-                        i.getPublicId(),
-                        assignment.getSessionPublicId(),
-                        assignment.getAttemptPublicId(),
-                        i.getAnswerPublicId(),
-                        i.getType(),
-                        i.getDescription(),
-                        i.getStatus(),
-                        i.getReportedAt(),
-                        i.getResolvedAt(),
-                        i.getResolution()))
-                .toList();
+        return issues.stream().map(issue -> issueResponse(issue, assignment)).toList();
+    }
+
+    /** One issue as the examiner and the host see it, placed on the assignment's session and attempt. */
+    static ExaminerGradingIssueResponse issueResponse(GradingIssue issue, GradingAssignment assignment) {
+        return new ExaminerGradingIssueResponse(issue.getPublicId(), assignment.getSessionPublicId(),
+                assignment.getAttemptPublicId(), issue.getAnswerPublicId(), issue.getType(), issue.getDescription(),
+                issue.getStatus(), issue.getReportedAt(), issue.getResolvedAt(), issue.getResolution());
     }
 
     public ExaminerGuidelinesResponse getGuidelines(UUID sessionPublicId, UUID attemptPublicId, CurrentUser user) {

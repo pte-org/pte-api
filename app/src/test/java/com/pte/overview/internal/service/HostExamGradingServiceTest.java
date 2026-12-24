@@ -1,7 +1,7 @@
 package com.pte.overview.internal.service;
 
-import com.pte.overview.internal.dto.response.ExamGradingStage;
-import com.pte.overview.internal.dto.response.ExamGradingStatusResponse;
+import com.pte.overview.internal.dto.response.grading.ExamGradingStage;
+import com.pte.overview.internal.dto.response.grading.ExamGradingStatusResponse;
 import com.pte.reporting.ReportingOverviewService;
 import com.pte.scoring.ScoringOverviewService;
 import com.pte.scoring.ScoringOverviewService.SessionBacklog;
