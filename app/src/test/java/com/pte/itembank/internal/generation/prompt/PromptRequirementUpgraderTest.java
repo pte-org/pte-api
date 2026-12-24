@@ -81,6 +81,21 @@ class PromptRequirementUpgraderTest {
     }
 
     @Test
+    void aSystemSectionShippedAfterThePromptWasStoredIsPutInAtItsShippedPlace() {
+        PromptContent shipped = ReviewPromptDefaults.content();
+        PromptContent stored = new PromptContent("My reviewer", shipped.intro(), shipped.sections().stream()
+                .filter(section -> !section.id().equals("student-hints")).toList());
+        live(AiPromptKind.REVIEWER, "REVIEWER", stored);
+
+        assertThat(upgrader.syncSystemSections(AiPromptKind.REVIEWER, "REVIEWER", shipped)).isEqualTo(1);
+
+        ArgumentCaptor<AiPromptVersion> saved = ArgumentCaptor.forClass(AiPromptVersion.class);
+        verify(versions).save(saved.capture());
+        assertThat(codec.read(saved.getValue().getContent()).sections()).extracting(PromptContent.Section::id)
+                .containsExactlyElementsOf(shipped.sections().stream().map(PromptContent.Section::id).toList());
+    }
+
+    @Test
     void aReviewerWhoseSystemSectionsAreShippedIsLeftAlone() {
         live(AiPromptKind.REVIEWER, "REVIEWER", ReviewPromptDefaults.content());
 
