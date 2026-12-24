@@ -62,8 +62,9 @@ public class PromptRequirementUpgrader {
     }
 
     /**
-     * Brings the system sections of a live prompt to their shipped text. An editor can neither see nor change them,
-     * so the code is their only author: a wording the code changed would otherwise stay in every stored version.
+     * Brings the system sections of a live prompt to their shipped text, and adds the ones shipped since. An editor can
+     * neither see nor change them, so the code is their only author: a wording the code changed, or a section it
+     * added, would otherwise never reach a stored version.
      * Returns 1 when a version was added.
      */
     @Transactional
@@ -75,15 +76,45 @@ public class PromptRequirementUpgrader {
         }
         PromptContent current = codec.read(live.getContent());
         Set<String> system = PromptSections.shippedSystem(kind, promptKey);
-        List<PromptContent.Section> sections = current.sections().stream()
+        List<PromptContent.Section> sections = new ArrayList<>(current.sections().stream()
                 .map(section -> !system.contains(section.id()) ? section : shipped.sections().stream()
                         .filter(candidate -> candidate.id().equals(section.id())).findFirst().orElse(section))
-                .toList();
+                .toList());
+        addMissingSystemSections(sections, shipped, system);
         if (sections.equals(current.sections())) {
             return 0;
         }
         replaceLive(kind, promptKey, new PromptContent(current.title(), current.intro(), sections));
         return 1;
+    }
+
+    /**
+     * A system section the code ships but the live prompt lacks (shipped after the prompt was stored) is put in, after
+     * the shipped section that comes before it, or first when none of those is there.
+     */
+    private static void addMissingSystemSections(List<PromptContent.Section> sections, PromptContent shipped,
+                                                 Set<String> system) {
+        List<PromptContent.Section> order = shipped.sections();
+        for (int at = 0; at < order.size(); at++) {
+            PromptContent.Section candidate = order.get(at);
+            if (!system.contains(candidate.id()) || indexOf(sections, candidate.id()) >= 0) {
+                continue;
+            }
+            int after = -1;
+            for (int before = at - 1; before >= 0 && after < 0; before--) {
+                after = indexOf(sections, order.get(before).id());
+            }
+            sections.add(after + 1, candidate);
+        }
+    }
+
+    private static int indexOf(List<PromptContent.Section> sections, String id) {
+        for (int at = 0; at < sections.size(); at++) {
+            if (sections.get(at).id().equals(id)) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     /** Removes output fields no code reads from every live writer prompt; returns how many versions were added. */
