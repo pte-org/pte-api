@@ -45,4 +45,13 @@ class ReviewerEditorSectionsTest {
 
         assertThat(ReviewerEditorSections.of(prompt)).isEmpty();
     }
+
+    @Test
+    void theReviewersOpeningIsWhatTheEditorWroteThere() {
+        assertThat(ReviewerEditorSections.introOf(ReviewPromptDefaults.content()))
+                .isEqualTo(ReviewPromptContent.ROLE);
+        assertThat(ReviewerEditorSections.introOf(new PromptContent("Reviewer", List.of(Block.text("", "hihi")),
+                List.of()))).isEqualTo("hihi");
+        assertThat(ReviewerEditorSections.introOf(null)).isEmpty();
+    }
 }

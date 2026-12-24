@@ -74,6 +74,7 @@ public class AiPromptVersion extends BaseEntity {
     @Column(name = "retired_at")
     private Instant retiredAt;
 
+    // The prompt test was removed: these columns only keep what earlier versions recorded and are no longer written.
     @Column(name = "test_passed")
     private Boolean testPassed;
 
@@ -121,7 +122,7 @@ public class AiPromptVersion extends BaseEntity {
         return version;
     }
 
-    /** New content for a draft (or a rejected version, which goes back to draft); any earlier test no longer counts. */
+    /** New content for a draft (or a rejected version, which goes back to draft). */
     public void replaceContent(String contentJson, String newHash, UUID editorUserPublicId) {
         this.content = contentJson;
         this.contentHash = newHash;
@@ -130,19 +131,6 @@ public class AiPromptVersion extends BaseEntity {
         this.rejectionReason = null;
         this.submittedAt = null;
         this.decidedAt = null;
-    }
-
-    public void recordTest(boolean passed, String note, UUID testerUserPublicId, Instant now) {
-        this.testPassed = passed;
-        this.testedContentHash = contentHash;
-        this.testNote = note;
-        this.testedByUserPublicId = testerUserPublicId;
-        this.testedAt = now;
-    }
-
-    /** True when the last test passed on exactly the content the version has now. */
-    public boolean hasPassingTest() {
-        return Boolean.TRUE.equals(testPassed) && contentHash.equals(testedContentHash);
     }
 
     public void submit(Instant now) {
