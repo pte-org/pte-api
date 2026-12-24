@@ -51,6 +51,19 @@ final class ReviewerEditorSections {
         return sections;
     }
 
+    /**
+     * The opening of the reviewer prompt, before its first section: an editor writes it (the reviewer's role), so the
+     * live view shows it with the review. Empty when there is none.
+     */
+    static String introOf(PromptContent reviewerPrompt) {
+        if (reviewerPrompt == null) {
+            return "";
+        }
+        String intro = reviewerPrompt.intro().stream().filter(PromptDocument.Block::sentToAi)
+                .map(ReviewerEditorSections::blockText).filter(part -> !part.isBlank()).collect(Collectors.joining(LINE));
+        return intro.length() > MAX_TEXT ? intro.substring(0, MAX_TEXT) : intro;
+    }
+
     /** "Title: body", or the body alone when the title is blank or the body is empty. */
     private static String textOf(PromptContent.Section section) {
         String body = section.blocks().stream()

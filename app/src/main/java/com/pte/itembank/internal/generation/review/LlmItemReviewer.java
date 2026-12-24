@@ -74,7 +74,8 @@ public class LlmItemReviewer {
                 + ReviewRequirements.block(requirements);
 
         ReviewChecks.prompt(taskTypeKey, cefrLevel, systemPrompt, userPrompt, hint != null,
-                fixSuggestion != null && !fixSuggestion.isBlank(), checklist, requirements);
+                fixSuggestion != null && !fixSuggestion.isBlank(), checklist, requirements,
+                promptBuilder.reviewerIntro());
 
         ReviewChecks.reviewing();
         String jsonResponse = llmGateway.completeJson(LlmRole.REVIEWER, systemPrompt, userPrompt);
