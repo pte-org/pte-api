@@ -9,7 +9,6 @@ import com.pte.itembank.ScoringPromptSource;
 import com.pte.itembank.internal.generation.prompt.PromptContentCodec;
 import com.pte.itembank.internal.generation.prompt.PromptSeeder;
 import com.pte.itembank.internal.generation.prompt.PromptTextAssembler;
-import com.pte.itembank.internal.generation.prompt.version.dto.PromptTestInfo;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionResponse;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptVersionSummary;
 import com.pte.itembank.internal.generation.prompt.version.dto.PromptChecklistRow;
@@ -51,15 +50,14 @@ class PromptVersionMapper {
                 PromptTextAssembler.placeholdersOf(assembled), names.nameOf(version.getAuthorUserPublicId()),
                 version.getAuthorUserPublicId(), names.nameOf(version.getApproverUserPublicId()),
                 version.getRejectionReason(), version.getCreatedAt(), version.getSubmittedAt(),
-                version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(), testInfo(version),
+                version.getDecidedAt(), version.getActivatedAt(), version.getLockVersion(),
                 usage(version.getKind(), version.getPromptKey(), content), checklist);
     }
 
     PromptVersionSummary toSummary(AiPromptVersion version) {
         return new PromptVersionSummary(version.getPublicId(), version.getVersionNo(), version.getStatus().name(),
                 names.nameOf(version.getAuthorUserPublicId()), names.nameOf(version.getApproverUserPublicId()),
-                version.getCreatedAt(), version.getSubmittedAt(), version.getActivatedAt(),
-                version.hasPassingTest());
+                version.getCreatedAt(), version.getSubmittedAt(), version.getActivatedAt());
     }
 
     /**
@@ -110,14 +108,5 @@ class PromptVersionMapper {
         }
         content.sections().forEach(section -> usage.put(section.id(), PromptSections.usage(kind, section.id())));
         return usage;
-    }
-
-    private PromptTestInfo testInfo(AiPromptVersion version) {
-        if (version.getTestedAt() == null) {
-            return null;
-        }
-        return new PromptTestInfo(Boolean.TRUE.equals(version.getTestPassed()),
-                version.getContentHash().equals(version.getTestedContentHash()), version.getTestNote(),
-                version.getTestedAt(), names.nameOf(version.getTestedByUserPublicId()));
     }
 }

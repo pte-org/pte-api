@@ -40,18 +40,6 @@ final class PromptWorkflowPolicy {
         }
     }
 
-    /** Prompts whose answer can be tried on a sample; a change to the others is sent for approval without a test. */
-    /**
-     * Whether a version must pass a test before it is sent for approval. The scorer and chatbot prompts have no test,
-     * and neither has the chart image reviewer: the test runs on text, and that reviewer needs a picture.
-     */
-    static boolean testable(AiPromptKind kind, String promptKey) {
-        if (kind == AiPromptKind.REVIEWER) {
-            return QuestionGenerationConstants.PROMPT_KEY_REVIEWER.equals(promptKey);
-        }
-        return kind != AiPromptKind.SCORER && kind != AiPromptKind.CHATBOT;
-    }
-
     static boolean isAdmin(CurrentUser caller) {
         return caller.hasRole(SecurityRoles.PLATFORM_ADMIN);
     }
