@@ -40,6 +40,19 @@ final class EditorSections {
         return sections;
     }
 
+    /**
+     * The opening of the prompt, before its first section: written by an editor too (it may be all they left), so the
+     * live view shows it with the sections. Empty when there is none.
+     */
+    static String introOf(PromptContent content) {
+        if (content == null) {
+            return "";
+        }
+        String intro = content.intro().stream().filter(PromptDocument.Block::sentToAi).map(EditorSections::text)
+                .filter(part -> !part.isBlank()).collect(Collectors.joining("\n"));
+        return intro.length() > MAX_TEXT ? intro.substring(0, MAX_TEXT) : intro;
+    }
+
     private static String text(PromptDocument.Block block) {
         return switch (block.type()) {
             case TEXT, CODE -> block.text() == null ? "" : block.text().strip();

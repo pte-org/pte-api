@@ -129,10 +129,6 @@ public class AiPromptVersionCommandService {
         PromptWorkflowPolicy.editor(caller, version);
         requireStatus(version, Set.of(AiPromptStatus.DRAFT), PromptVersionConstants.TRANSITION_INVALID,
                 PromptVersionConstants.TRANSITION_INVALID_MESSAGE);
-        if (PromptWorkflowPolicy.testable(version.getKind(), version.getPromptKey()) && !version.hasPassingTest()
-                && !PromptWorkflowPolicy.isAdmin(caller)) {
-            throw conflict(PromptVersionConstants.TEST_REQUIRED, PromptVersionConstants.TEST_REQUIRED_MESSAGE);
-        }
         version.submit(clock.instant());
     }
 

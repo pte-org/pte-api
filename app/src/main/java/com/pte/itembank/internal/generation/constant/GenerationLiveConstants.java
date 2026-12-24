@@ -79,6 +79,8 @@ public final class GenerationLiveConstants {
     public static final String DETAIL_REQUIREMENT_PREFIX = "requirement.";
     /** A section an editor wrote in the writer prompt, "section.<title>" → its text. */
     public static final String DETAIL_SECTION_PREFIX = "section.";
+    /** On the prompt check: the opening of the writer prompt an editor wrote, before its first section. */
+    public static final String DETAIL_INTRO = "intro";
     /** "true" when the reviewer prompt has no criterion, so the question was kept without a review. */
     public static final String DETAIL_NOT_REVIEWED = "notReviewed";
     public static final String DETAIL_CRITERIA = "criteria";

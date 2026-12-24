@@ -79,6 +79,12 @@ public class ReviewPromptBuilder {
         return prompt.replace(SHIPPED_REPLY_EXAMPLE, PromptFieldsJson.compose(fields));
     }
 
+    /** The opening an editor wrote for the reviewer prompt in use (the reviewer's role); empty when there is none. */
+    public String reviewerIntro() {
+        return ReviewerEditorSections.introOf(
+                promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));
+    }
+
     /** The names the editor gave the criteria of the reviewer prompt in use, by the key the reviewer answers with. */
     public Map<String, String> checklistNames() {
         return ReviewChecklist.names(promptRegistry.reviewerContent().orElseGet(ReviewPromptDefaults::content));

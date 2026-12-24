@@ -13,50 +13,27 @@ public final class PromptVersionConstants {
     public static final String CATEGORY_SHARED = "SHARED";
     public static final String CATEGORY_SCORING = "SCORING";
     public static final String CATEGORY_CHATBOT = "CHATBOT";
-    /** The task type whose prompt is used to try out a changed shared block. */
-    public static final String SHARED_TEST_TASK_TYPE = "MC_READING_SINGLE";
-    public static final String TEST_CEFR_LEVEL = "B2";
-
-    // The sample question a changed reviewer prompt is tried on
-    public static final String SAMPLE_TOPIC = "Coral reefs";
-    public static final String SAMPLE_PASSAGE = "Coral reefs support thousands of marine species, but rising ocean "
-            + "temperatures and acidification are bleaching and weakening them across the world.";
-    public static final String SAMPLE_QUESTION = "Which of the following is named as a threat to coral reefs?";
-    public static final List<String> SAMPLE_OPTIONS = List.of("Rising ocean temperatures", "Growing fish populations",
-            "Cooler currents", "Lower tides");
-    public static final int SAMPLE_CORRECT_INDEX = 0;
-
     // Error codes (machine readable)
     public static final String VERSION_NOT_FOUND = "AI_PROMPT_VERSION_NOT_FOUND";
     public static final String CATEGORY_NOT_EDITABLE = "AI_PROMPT_CATEGORY_NOT_EDITABLE";
     public static final String NOT_EDITABLE = "AI_PROMPT_VERSION_NOT_EDITABLE";
     public static final String CONTENT_INVALID = "AI_PROMPT_CONTENT_INVALID";
-    public static final String TEST_REQUIRED = "AI_PROMPT_TEST_REQUIRED";
     public static final String SELF_APPROVAL_FORBIDDEN = "AI_PROMPT_SELF_APPROVAL_FORBIDDEN";
     public static final String REASON_REQUIRED = "AI_PROMPT_REASON_REQUIRED";
     public static final String TRANSITION_INVALID = "AI_PROMPT_TRANSITION_INVALID";
     public static final String CONCURRENT_CHANGE = "AI_PROMPT_CONCURRENT_CHANGE";
-    public static final String TEST_UNAVAILABLE = "AI_PROMPT_TEST_UNAVAILABLE";
     public static final String AUTHOR_ONLY = "AI_PROMPT_AUTHOR_ONLY";
     public static final String NO_CHANGE = "AI_PROMPT_NO_CHANGE";
-    public static final String TEST_NOT_SUPPORTED = "AI_PROMPT_TEST_NOT_SUPPORTED";
-    public static final String TEST_DAILY_LIMIT_REACHED = "AI_PROMPT_TEST_DAILY_LIMIT_REACHED";
 
     // Messages shown to the user
     public static final String VERSION_NOT_FOUND_MESSAGE = "Prompt version not found.";
     public static final String CATEGORY_NOT_EDITABLE_MESSAGE = "This kind of prompt cannot be edited yet.";
     public static final String NOT_EDITABLE_MESSAGE = "A proposal that is waiting for approval cannot be edited.";
-    public static final String TEST_REQUIRED_MESSAGE = "Run the prompt test and pass it before sending for approval.";
     public static final String SELF_APPROVAL_FORBIDDEN_MESSAGE = "You cannot approve your own change.";
     public static final String REASON_REQUIRED_MESSAGE = "A reason is required to reject a version.";
     public static final String TRANSITION_INVALID_MESSAGE = "This version cannot move to that status.";
     public static final String CONCURRENT_CHANGE_MESSAGE =
             "The prompt was changed by someone else. Reload it and try again.";
-    public static final String TEST_UNAVAILABLE_MESSAGE = "The AI provider is not available, so the prompt cannot be tested.";
-    public static final String TEST_NOT_SUPPORTED_MESSAGE =
-            "Testing a scoring prompt is not available yet; an admin can apply the change without a test.";
-    public static final String TEST_DAILY_LIMIT_REACHED_MESSAGE =
-            "You have used all of today's prompt tests. Try again tomorrow.";
     public static final String NO_CHANGE_MESSAGE = "Nothing changed compared with the version in use.";
     public static final String AUTHOR_ONLY_MESSAGE = "Only the author, a manager or an admin can change this version.";
 
@@ -71,8 +48,6 @@ public final class PromptVersionConstants {
     public static final int MAX_ITEM_LENGTH = 2_000;
     public static final int MAX_ASSEMBLED_LENGTH = 60_000;
     public static final int MAX_REASON_LENGTH = 1_000;
-    public static final int MAX_TEST_NOTE_LENGTH = 480;
-    public static final int MAX_SAMPLE_LENGTH = 4_000;
 
     /** The tokens the generator fills in, all of which the shared block must keep. */
     public static final List<String> SHARED_REQUIRED_TOKENS =

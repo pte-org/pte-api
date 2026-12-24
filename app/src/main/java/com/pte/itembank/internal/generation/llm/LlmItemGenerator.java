@@ -73,8 +73,8 @@ public class LlmItemGenerator implements ItemGenerator {
         // What the editor wrote for the writer, listed so the live view shows it reached the prompt: each requirement
         // line (the reviewer judges them) and every other section an editor writes or added.
         PromptContent edited = promptRegistry.generatorContent(taskTypeKey).orElse(null);
-        DraftChecks.prompt(request, systemPrompt, userPrompt, ReviewRequirements.of(edited),
-                EditorSections.of(taskTypeKey, edited));
+        DraftChecks.prompt(request, systemPrompt, userPrompt, EditorSections.introOf(edited),
+                ReviewRequirements.of(edited), EditorSections.of(taskTypeKey, edited));
 
         ParsedDraft parsed = callAndParse(systemPrompt, userPrompt, taskTypeKey, budget);
         ItemDraft draft = parsed.draft();

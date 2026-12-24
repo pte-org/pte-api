@@ -38,10 +38,6 @@ class AiPromptVersionCommandServiceTest {
         return kit.commands.changeStatus(version.publicId(), new PromptStatusRequest(action, "reason"), caller);
     }
 
-    private void passTest(PromptVersionResponse version, CurrentUser tester) {
-        row(version).recordTest(true, "ok", tester.userId(), PromptVersionTestKit.CLOCK.instant());
-    }
-
     @Test
     void theFirstSaveStartsAProposalThatTakesTheNextVersionNumber() {
         PromptVersionResponse proposal = proposeBy(staff());
@@ -49,7 +45,6 @@ class AiPromptVersionCommandServiceTest {
         assertThat(proposal.status()).isEqualTo("DRAFT");
         assertThat(proposal.versionNo()).isEqualTo(2);
         assertThat(proposal.assembledText()).contains("A new line.");
-        assertThat(proposal.test()).isNull();
         assertThat(kit.live(AiPromptKind.GENERATOR, KEY).getVersionNo()).isEqualTo(1);
     }
 
@@ -77,21 +72,6 @@ class AiPromptVersionCommandServiceTest {
     }
 
     @Test
-    void aSavedTestStopsCountingAfterTheContentChanges() {
-        CurrentUser author = staff();
-        PromptVersionResponse proposal = proposeBy(author);
-        passTest(proposal, author);
-        assertThat(row(proposal).hasPassingTest()).isTrue();
-
-        PromptVersionResponse saved = kit.commands.saveProposal(CATEGORY, KEY,
-                new PromptProposalRequest(kit.changed(AiPromptKind.GENERATOR, KEY, "Changed again."),
-                        row(proposal).getLockVersion()), author);
-
-        assertThat(saved.test().current()).isFalse();
-        assertThat(row(saved).hasPassingTest()).isFalse();
-    }
-
-    @Test
     void aLostUpdateIsRefused() {
         CurrentUser author = staff();
         PromptVersionResponse proposal = proposeBy(author);
@@ -115,7 +95,6 @@ class AiPromptVersionCommandServiceTest {
     void aProposalWaitingForApprovalCannotBeEdited() {
         CurrentUser author = staff();
         PromptVersionResponse proposal = proposeBy(author);
-        passTest(proposal, author);
         change(proposal, Action.SUBMIT, author);
 
         assertThatThrownBy(() -> proposeBy(author)).isInstanceOfSatisfying(AiPromptException.class,
@@ -123,20 +102,15 @@ class AiPromptVersionCommandServiceTest {
     }
 
     @Test
-    void sendingForApprovalNeedsAPassingTestUnlessTheSenderIsAnAdmin() {
+    void aStaffMemberSendsAProposalForApprovalWithoutATest() {
         CurrentUser author = staff();
         PromptVersionResponse proposal = proposeBy(author);
 
-        assertThatThrownBy(() -> change(proposal, Action.SUBMIT, author)).isInstanceOfSatisfying(
-                AiPromptException.class,
-                failure -> assertThat(failure.getCode()).isEqualTo(PromptVersionConstants.TEST_REQUIRED));
-
-        passTest(proposal, author);
         assertThat(change(proposal, Action.SUBMIT, author).status()).isEqualTo("PENDING");
     }
 
     @Test
-    void anAdminMayApplyAProposalWithoutATest() {
+    void anAdminMayApplyAProposalDirectly() {
         PromptVersionResponse proposal = proposeBy(admin());
 
         assertThat(change(proposal, Action.APPROVE, admin()).status()).isEqualTo("ACTIVE");
@@ -147,7 +121,6 @@ class AiPromptVersionCommandServiceTest {
         CurrentUser author = staff();
         AiPromptVersion before = kit.live(AiPromptKind.GENERATOR, KEY);
         PromptVersionResponse proposal = proposeBy(author);
-        passTest(proposal, author);
         change(proposal, Action.SUBMIT, author);
 
         PromptVersionResponse accepted = change(proposal, Action.APPROVE, manager());
@@ -162,7 +135,6 @@ class AiPromptVersionCommandServiceTest {
     void aManagerCannotAcceptTheirOwnProposalButAnAdminCan() {
         CurrentUser manager = manager();
         PromptVersionResponse proposal = proposeBy(manager);
-        passTest(proposal, manager);
         change(proposal, Action.SUBMIT, manager);
 
         assertThatThrownBy(() -> change(proposal, Action.APPROVE, manager)).isInstanceOfSatisfying(
@@ -175,7 +147,6 @@ class AiPromptVersionCommandServiceTest {
     void staffCannotAcceptOrReturn() {
         CurrentUser author = staff();
         PromptVersionResponse proposal = proposeBy(author);
-        passTest(proposal, author);
         change(proposal, Action.SUBMIT, author);
 
         assertThatThrownBy(() -> change(proposal, Action.APPROVE, staff())).isInstanceOf(AccessDeniedException.class);
@@ -186,7 +157,6 @@ class AiPromptVersionCommandServiceTest {
     void returningNeedsAReasonAndEditingAReturnedProposalReopensIt() {
         CurrentUser author = staff();
         PromptVersionResponse proposal = proposeBy(author);
-        passTest(proposal, author);
         change(proposal, Action.SUBMIT, author);
 
         assertThatThrownBy(() -> kit.commands.changeStatus(proposal.publicId(),
