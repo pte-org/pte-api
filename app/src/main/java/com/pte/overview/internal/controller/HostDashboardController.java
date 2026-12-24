@@ -1,6 +1,6 @@
 package com.pte.overview.internal.controller;
 
-import com.pte.overview.internal.dto.response.ExamGradingStatusResponse;
+import com.pte.overview.internal.dto.response.grading.ExamGradingStatusResponse;
 import com.pte.overview.internal.service.HostExamGradingService;
 import java.util.List;
 

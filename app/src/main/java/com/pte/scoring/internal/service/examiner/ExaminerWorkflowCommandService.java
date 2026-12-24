@@ -262,18 +262,7 @@ public class ExaminerWorkflowCommandService {
                                 work.getPublicId(), null, null, 1L,
                                 ExaminerScoringConstants.AUDIT_RESOLUTION_PREFIX + request.resolution().trim())));
 
-        return new ExaminerGradingIssueResponse(
-                issue.getPublicId(),
-                work.getSessionPublicId(),
-                work.getAttemptPublicId(),
-                issue.getAnswerPublicId(),
-                issue.getType(),
-                issue.getDescription(),
-                issue.getStatus(),
-                issue.getReportedAt(),
-                issue.getResolvedAt(),
-                issue.getResolution()
-        );
+        return ExaminerWorkflowQueryService.issueResponse(issue, work);
     }
 
     private GradingAssignment requireAssignment(UUID sessionPublicId, UUID attemptPublicId, CurrentUser user) {

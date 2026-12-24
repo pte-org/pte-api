@@ -1,4 +1,4 @@
-package com.pte.scoring.internal.service.examiner;
+package com.pte.scoring.internal.service.examiner.issue;
 
 import com.pte.attempt.AttemptService;
 import com.pte.attempt.dto.response.AttemptExaminerPromptView;

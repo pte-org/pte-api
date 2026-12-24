@@ -115,8 +115,8 @@ class HostDashboardControllerTest {
     void hostAdminGetsTheGradingStageOfTheirOwnTenantsExams() throws Exception {
         UUID exam = UUID.randomUUID();
         when(examGrading.statuses(TENANT)).thenReturn(java.util.List.of(
-                new com.pte.overview.internal.dto.response.ExamGradingStatusResponse(exam,
-                        com.pte.overview.internal.dto.response.ExamGradingStage.FAILED, 2, 1, true, 0)));
+                new com.pte.overview.internal.dto.response.grading.ExamGradingStatusResponse(exam,
+                        com.pte.overview.internal.dto.response.grading.ExamGradingStage.FAILED, 2, 1, true, 0)));
         authenticate(TENANT, "HOST_ADMIN");
 
         mvc.perform(get(PATH + "/exam-grading").param("tenantId", OTHER_TENANT.toString()))

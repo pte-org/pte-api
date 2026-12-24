@@ -1,4 +1,4 @@
-package com.pte.overview.internal.dto.response;
+package com.pte.overview.internal.dto.response.grading;
 
 /**
  * Where an exam's results still wait, most urgent first: an exam is placed in the first stage that applies to it.
