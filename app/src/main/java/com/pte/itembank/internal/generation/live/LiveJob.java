@@ -134,6 +134,11 @@ final class LiveJob {
     }
 
     /** A finished job is kept a while for late watchers; an unwatched job nothing writes to is dropped too. */
+    /** Nothing of a run is held: no question has sent anything yet, or the run was dropped from memory. */
+    synchronized boolean hasNoRun() {
+        return items.isEmpty() && !held;
+    }
+
     /** The job told its watchers it ended; its state is only kept for late watchers. */
     synchronized boolean isFinished() {
         return finishedAt != null;
