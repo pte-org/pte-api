@@ -1,4 +1,4 @@
-package com.pte.overview.internal.dto.response;
+package com.pte.overview.internal.dto.response.grading;
 
 import java.util.UUID;
 

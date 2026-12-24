@@ -4,7 +4,7 @@ import com.pte.scoring.dto.request.ResolveGradingIssueRequest;
 import com.pte.scoring.dto.response.ExaminerGradingIssueResponse;
 import com.pte.scoring.dto.response.HostGradingIssueResponse;
 import com.pte.scoring.internal.service.examiner.ExaminerWorkflowCommandService;
-import com.pte.scoring.internal.service.examiner.HostGradingIssueQueryService;
+import com.pte.scoring.internal.service.examiner.issue.HostGradingIssueQueryService;
 import com.pte.shared.security.CurrentUser;
 import com.pte.shared.security.CurrentUserContext;
 import com.pte.shared.web.ApiResponse;
